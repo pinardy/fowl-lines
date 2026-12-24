@@ -1,0 +1,68 @@
+import type { FlockId, GameEvent } from "../game/types";
+import { RAIDERS } from "../game/raiders";
+import { play, type SfxName } from "../audio/sounds";
+
+// What everything sounds like. The sounds themselves are made in audio/sounds.ts.
+
+const lastPlayed: Partial<Record<SfxName, number>> = {};
+/** Plays a sound, but not again within `gap` milliseconds. */
+export function sound(name: SfxName, gap: number = 0) {
+  const now = performance.now();
+  if (gap && now - (lastPlayed[name] ?? 0) < gap) return;
+  lastPlayed[name] = now;
+  play(name);
+}
+
+/** What always sounds the same. A number is the gap to leave before the same sound again. */
+const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, number])[]>> = {
+  hit: [["splat", 110]],
+  clang: [["guard", 90]],
+  land: [["thump", 80]],
+  leaves: [["flap", 160]],
+  bite: [["peck", 120]],
+  nip: [["peck", 120]],
+  nibble: [["peck", 160]],
+  honk: [["dizzy", 400]],
+  swoop: [["wallop", 120]],
+  crow: [["crow", 300]],
+  corn: [["crate", 200]],
+  lay: ["cheep"],
+  up: ["crate"],
+  friends: ["cheep"],
+  gone: ["down"],
+  spared: ["splat"],
+  burst: ["dizzy"],
+  dash: ["yip"],
+  swat: ["wallop"],
+  spoon: ["swingHeavy"],
+  roused: ["wallop", "guard"],
+  grab: ["yip"],
+  fled: ["crack"],
+  saved: ["cheep"],
+  snatched: ["yip", "dizzy"],
+  returned: ["cheep", "pick"],
+  taken: ["down"],
+  cart: ["crate", "bell3"],
+  emptied: ["down"],
+  rain: ["dirt"],
+  held: ["bell"],
+  won: ["win"],
+  lost: ["lose"],
+};
+
+/** What each trick sounds like, if not like a throw. */
+const TRICKS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop", goose: "dizzy", owl: "look" };
+
+/** Makes the noise for something that has happened, if there is one. The market's bell is rung as its sheet goes up. */
+export function hear(e: GameEvent) {
+  if (e.t === "throw") sound(e.kind === "boot" ? "swingHeavy" : "egg", 90);
+  else if (e.t === "off") sound(RAIDERS[e.kind].boss ? "bigBoom" : "pop", 70);
+  else if (e.t === "boom") sound(e.big ? "bigBoom" : "boom");
+  else if (e.t === "trick") sound(TRICKS[e.kind] ?? "throw");
+  else if (e.t === "in") {
+    if (e.eggs) sound("crack");
+  } else if (e.t === "round") {
+    sound(e.boss ? "yip" : "round");
+    if (e.early !== undefined) sound("crate");
+  } else for (const noise of NOISES[e.t] ?? []) typeof noise === "string" ? sound(noise) : sound(...noise);
+}

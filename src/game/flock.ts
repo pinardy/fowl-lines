@@ -636,3 +636,6 @@ export const SCRATCHES = 4;
 export const SCRATCH_EVERY = 5;
 /** The share of what was spent on a bird that comes back when she is sold. */
 export const SELL_BACK = 0.7;
+
+/** For whoever is talking about a bird. */
+export const himOrHer = (kind: FlockId): "him" | "her" => (FLOCK[kind].breed === "rooster" ? "him" : "her");

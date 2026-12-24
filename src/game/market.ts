@@ -1,5 +1,6 @@
 import type { Bird, FlockId, Game, PerkId } from "./types";
 import { FLOCK, FLOCK_ORDER } from "./flock";
+import { isFull } from "./honours";
 import { MARKET_LATER, PERKS, isPerk, type Perk } from "./perks";
 import { restat } from "./restat";
 import { everyBird, has } from "./state";
@@ -84,6 +85,9 @@ const tidy = (corn: number): number => Math.round(corn / 5) * 5;
 
 /** What a bird costs now. */
 export const birdCost = (g: Game, kind: FlockId): number => (has(g, "faces") && !g.had.includes(kind) ? tidy(FLOCK[kind].cost * NEW_FACE) : FLOCK[kind].cost);
+
+/** Whether there is corn for one more of a kind of bird, and room for her under the handicaps. */
+export const canBuy = (g: Game, kind: FlockId): boolean => g.corn >= birdCost(g, kind) && !isFull(g, kind);
 
 /** What a step on one of a bird's paths costs now. */
 export function stepCost(g: Game, kind: FlockId, path: number, i: number): number {
