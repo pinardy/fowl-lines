@@ -5,6 +5,7 @@ import { canLight, putBrazier } from "../game/braziers";
 import { FLOCK } from "../game/flock";
 import { liftOf } from "../game/ground";
 import { canBuy } from "../game/market";
+import { GUEST, settle } from "../game/season";
 import { birdOf } from "../game/state";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { unlockAudio } from "../audio/sounds";
@@ -86,7 +87,7 @@ export function useHand(given: Given) {
   const { game, particles } = given;
   const fit = useFit();
   const [placing, setPlacing] = useState<Held | null>(null);
-  // The bird the one in hand is, if she has been picked up off the bank of the river and not bought.
+  // The bird the one in hand is, if she has been picked up off the bank of the river, or has come along from the yard before, and not bought.
   const [moving, setMoving] = useState(0);
   const now = useLatest({ ...given, placing, moving });
   // Where the bird in hand is, on the yard, and whether that is over it.
@@ -120,13 +121,13 @@ export function useHand(given: Given) {
       sound("pick");
       particles.current.dust(moved.x, moved.y, "#e9d9b8", 7);
     } else {
-      const bird = place(g, kind, x, y);
+      const bird = moving === GUEST ? settle(g, x, y) : place(g, kind, x, y);
       if (!bird) return sound("tick");
       const wet = FLOCK[kind].ground === "water";
       sound(wet ? "splat" : "pick");
       particles.current.dust(bird.x, bird.y, wet ? "#cfe8f2" : "#e9d9b8", 7);
       // The ones who only do one thing are often wanted again.
-      more = !!FLOCK[kind].once && canBuy(g, kind);
+      more = !!FLOCK[kind].once && !moving && canBuy(g, kind);
     }
     if (!more) hold(null);
     onChange();
@@ -184,10 +185,19 @@ export function useHand(given: Given) {
     sound("tap");
     hold(b.kind, id);
   };
-  // She has to be put down before anybody comes.
+  /** Takes the bird who has come along in hand, from her button: a tap or a drag, like a card. */
+  const pressGuest = (e: ReactPointerEvent) => {
+    const { guest } = game.current;
+    unlockAudio();
+    if (!guest) return;
+    sound("tap");
+    hold(guest.kind, GUEST);
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true };
+  };
+  // One off the bank has to be put down before anybody comes.
   const quiet = game.current.phase === "build";
   useEffect(() => {
-    if (moving && !quiet) hold(null);
+    if (moving && moving !== GUEST && !quiet) hold(null);
   }, [moving, quiet, hold]);
 
   /** What the yard itself listens for. */
@@ -224,5 +234,5 @@ export function useHand(given: Given) {
     },
   };
 
-  return { placing, moving, pointer, hold, pickUp, pressCard, onYard };
+  return { placing, moving, pointer, hold, pickUp, pressCard, pressGuest, onYard };
 }

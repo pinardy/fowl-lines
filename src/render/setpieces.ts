@@ -1,6 +1,7 @@
 import type { Cart, Game, RaiderId } from "../game/types";
 import { latestRound } from "../game/overlap";
 import { waysIn } from "../game/fork";
+import { ownRound } from "../game/legs";
 import { queueFor } from "../game/rounds";
 import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
@@ -144,12 +145,13 @@ export function drawGaps(ctx: Ctx, g: Game) {
   const { lanes } = YARDS[g.map];
   if (g.phase !== "build" || waysIn(g.map) < 2) return;
   const round = latestRound(g) + 1;
-  const key = `${g.map}:${round}`;
+  const own = ownRound(g, round);
+  const key = `${g.map}:${own}`;
   if (behind.key !== key) {
-    const queue = queueFor(g.map, round, 0);
+    const queue = queueFor(g.map, own, 0);
     behind = { key, lanes: lanes.map((_, lane) => [...new Set(queue.filter((c) => c.lane === lane).map((c) => c.kind))].slice(0, FACES)) };
   }
-  const cart = setPieceOf(g.map, round) === "cart" ? cartLane(g.map, round) : -1;
+  const cart = setPieceOf(g.map, own) === "cart" ? cartLane(g.map, own) : -1;
   behind.lanes.forEach((kinds, lane) => {
     const at = pointAt(pathOf(g.map, lane), 0);
     at.y -= doorLift(g.map, lane);

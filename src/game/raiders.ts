@@ -39,7 +39,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     climbs: true,
     thief: true,
     girth: 16,
-    blurb: "Steals an egg and runs for the hedge. See it off to get the egg back.",
+    blurb: "Steals an egg and runs off with it. See it off to get the egg back.",
   },
   mole: {
     id: "mole",

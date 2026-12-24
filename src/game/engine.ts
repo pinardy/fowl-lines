@@ -2,7 +2,8 @@ import type { Game } from "./types";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
 import { halved, medalsFor } from "./honours";
-import { isMarketRound, openMarket } from "./market";
+import { marketAfter, openMarket } from "./market";
+import { lastRound, ownRound, payIn } from "./legs";
 import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
@@ -14,19 +15,18 @@ import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
 import { isRaining, rainsIn } from "./river";
-import { HZ, queueFor, roundPay } from "./rounds";
+import { HZ, queueFor } from "./rounds";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { tickAbilities } from "./tricks";
 import { runBirds } from "./turns";
-import { ROUNDS } from "./yards";
 
 // A game, moved on by one tick at a time, and the rounds it is made of. A game is plain data, so it can be saved as it
 // stands. Nothing in this folder draws or makes a sound: what happens goes in `events`, for the screen to pick up.
 //
 // Every file here only asks things of the ones below it, never the other way about. From the bottom: the tables (flock,
-// raiders, yards, plans, rounds), what is asked about a game (state, ground, frost, river, perks), what is done to a
+// raiders, yards, plans, rounds, legs), what is asked about a game (state, ground, frost, river, perks), what is done to a
 // raider (blows, aim, shots, sorties, abilities), `restat`, whose turn it is (march, turns, tricks), and this. What the
 // player does is in birds, braziers and market.
 
@@ -53,7 +53,8 @@ function callRound(g: Game, round: number, early?: number) {
   const dry = !isRaining(g);
   g.phase = "wave";
   g.sent = round;
-  const fresh = queueFor(g.map, round, g.tick);
+  const own = ownRound(g, round);
+  const fresh = queueFor(g.map, own, g.tick).map((c) => ({ ...c, round }));
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
   for (const b of everyBird(g)) {
@@ -71,17 +72,17 @@ function callRound(g: Game, round: number, early?: number) {
     // Tom only gets his breath back in the quiet, or calling a round would be a way to heal him in the thick of it.
     if (b.s.mend && quiet) b.hp = b.s.hp;
   }
-  const piece = setPieceOf(g.map, round);
+  const piece = setPieceOf(g.map, own);
   if (piece === "cart") sendCart(g, round);
   // How far everybody sees may have changed with the weather.
   else if (piece) restat(g);
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
-  if (dry && rainsIn(g.map, round)) g.events.push({ t: "rain" });
+  if (dry && rainsIn(g.map, own)) g.events.push({ t: "rain" });
 }
 
 /** Carries on past the last round. */
 export function playOn(g: Game) {
-  if (g.phase === "won") {
+  if (g.phase === "won" && !g.season) {
     g.onward = true;
     g.phase = "build";
     openMarket(g);
@@ -142,7 +143,7 @@ function settle(g: Game) {
   // Anybody at all holds up the last round out, whichever they came with.
   while (g.round < last && (clear || (g.round + 1 < last && !isAbout(g, g.round + 1)))) {
     g.round++;
-    const bonus = halved(g, roundPay(g.round));
+    const bonus = halved(g, payIn(g, g.round));
     g.corn += bonus;
     for (const b of g.towers) {
       if (!b.s.lay || g.eggs >= MAX_EGGS) continue;
@@ -150,13 +151,13 @@ function settle(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     perkPay(g);
-    if (isMarketRound(g.round)) g.owed++;
+    if (marketAfter(g, g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
   }
   if (clear) {
     g.shots.length = 0;
     g.fallen.length = 0;
-    if (g.round === ROUNDS && !g.onward) {
+    if (g.round === lastRound(g) && !g.onward) {
       g.phase = "won";
       g.medals = medalsFor(g);
       g.events.push({ t: "won" });
@@ -167,7 +168,7 @@ function settle(g: Game) {
   }
   // The fog lifts with the round it came with.
   for (let round = from + 1; round <= g.round; round++)
-    if (setPieceOf(g.map, round)) {
+    if (setPieceOf(g.map, ownRound(g, round))) {
       restat(g);
       break;
     }

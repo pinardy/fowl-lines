@@ -65,6 +65,6 @@ export function carryOff(g: Game, r: Raider) {
 export function cryFor(g: Game): string {
   const birds = carried(g);
   if (!birds.length) return "";
-  if (birds.length === 1) return `A raccoon has ${FLOCK[birds[0].kind].name}! See him off before the hedge.`;
-  return `Raccoons have ${birds.length} of your chickens! See them off before the hedge.`;
+  if (birds.length === 1) return `A raccoon has ${FLOCK[birds[0].kind].name}! See him off before he gets away.`;
+  return `Raccoons have ${birds.length} of your chickens! See them off before they get away.`;
 }

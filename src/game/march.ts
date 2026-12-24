@@ -18,6 +18,7 @@ import { restat } from "./restat";
 import { isUp, wadeShare } from "./river";
 import { pinch } from "./rook";
 import { HZ } from "./rounds";
+import { ownRound } from "./legs";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
 import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
@@ -45,7 +46,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0 || r.leap || isHuddled(g, r)) return 0;
   const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
-  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
+  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r, ownRound(g, r.round)) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
   if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;

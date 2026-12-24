@@ -47,13 +47,15 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }:
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;
   const busy = g.phase === "wave";
   if (busy && armed) return earlyHint(g, met);
+  // By the second yard of a season they know how it goes, and the rain does not keep to every fourth round there.
+  if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
   const stolen = busy && eggsOut(g);
   const lastEgg = stolen && g.eggs <= 0;
   if (busy && cryFor(g) && !lastEgg) return cryFor(g);
-  if (lastEgg) return "A stoat has your last egg! If it gets back to the hedge, that is the end.";
-  if (stolen) return "A stoat has an egg. See it off before it gets back to the hedge.";
+  if (lastEgg) return "A stoat has your last egg! If it gets away, that is the end.";
+  if (stolen) return "A stoat has an egg. See it off before it gets away.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";

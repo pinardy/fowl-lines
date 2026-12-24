@@ -1,4 +1,5 @@
 import type { Game, Raider } from "../game/types";
+import { ownRound } from "../game/legs";
 import { latestRound } from "../game/overlap";
 import { kindsIn } from "../game/rounds";
 import { type Crossing, crossingOf, inPond } from "../game/strays";
@@ -196,7 +197,7 @@ function routeFor(g: Game): (Crossing & { done: number }) | null {
   const waiting = g.queue.find((c) => c.kind === "heron");
   if (waiting) return on(waiting.lane);
   if (g.phase === "wave") return null;
-  const next = latestRound(g) + 1;
+  const next = ownRound(g, latestRound(g) + 1);
   const key = `${g.map}:${next}`;
   if (looked.key !== key) looked = { key, comes: kindsIn(g.map, next).includes("heron") };
   return looked.comes ? on(0) : null;

@@ -1,9 +1,10 @@
-import type { FlockId, Game, RaiderId } from "./types";
+import type { FlockId, Game, RaiderId, Season } from "./types";
 import { FLOCK } from "./flock";
+import { legRounds, lastRound, ownRound } from "./legs";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
-import { ROUNDS, YARDS } from "./yards";
+import { YARDS } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -26,7 +27,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
   magpie: { text: "Flies fast, too high for boots. Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
   stoat: {
-    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom and Mabel hold it up both ways.",
+    text: "Takes an egg, then runs back up the path with it. See it off before it gets away and you get the egg back. Tom and Mabel hold it up both ways.",
     bring: ["tom", "goose", "clover"],
     ahead: 1,
   },
@@ -48,7 +49,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 1,
   },
   raccoon: {
-    text: "Runs off with a chicken from beside the path. See him off before the hedge to get her back.",
+    text: "Runs off with a chicken from beside the path. See him off before he gets away to get her back.",
     bring: ["tom", "goose", "clover"],
     ahead: 1,
   },
@@ -110,7 +111,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     bring: ["duke", "rusty", "pepper"],
     ahead: 1,
   },
-  rook: { text: "Flies off with your corn, and leaves the eggs. See her off before the hedge to get it back.", bring: ["dot", "owl", "ziggy"], ahead: 1 },
+  rook: { text: "Flies off with your corn, and leaves the eggs. See her off in time to get it back.", bring: ["dot", "owl", "ziggy"], ahead: 1 },
   boar: {
     text: "The last boss. He runs at apple trees, and the apples stun chickens near them. Keep clear, or stun him first.",
     bring: ["ziggy", "duke", "rusty"],
@@ -134,14 +135,15 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
 /** Who to bring for a kind of raider. For some, anybody will do. */
 export const bringFor = (kind: RaiderId): readonly FlockId[] => ADVICE[kind]?.bring ?? [];
 
-const firsts = new Map<number, Map<RaiderId, number>>();
-/** The round each kind of raider is first seen in, in one yard. */
-function firstsIn(map: number): Map<RaiderId, number> {
-  let all = firsts.get(map);
+const firsts = new Map<string, Map<RaiderId, number>>();
+/** The round each kind of raider is first seen in, in one yard, or in a leg of a season there. */
+function firstsIn(map: number, season: Season | null = null): Map<RaiderId, number> {
+  const key = `${map}${season ? `:${legRounds(season)}` : ""}`;
+  let all = firsts.get(key);
   if (all) return all;
-  firsts.set(map, (all = new Map()));
-  for (let round = ROUNDS; round >= 1; round--)
-    for (const k of kindsIn(map, round)) {
+  firsts.set(key, (all = new Map()));
+  for (let round = lastRound({ season }); round >= 1; round--)
+    for (const k of kindsIn(map, ownRound({ season }, round))) {
       all.set(k, round);
       // Piglets are not down to come at all. They are first seen when their mother is.
       const { litter } = RAIDERS[k];
@@ -181,12 +183,14 @@ export function warnings(g: Game, met: readonly string[], read: ReadonlySet<stri
     const advice = ADVICE[kind];
     if (!advice) continue;
     let round = soonest;
-    while (round <= soonest + advice.ahead && !kindsIn(g.map, round).includes(kind)) round++;
+    while (round <= soonest + advice.ahead && !kindsIn(g.map, ownRound(g, round)).includes(kind)) round++;
     if (round > soonest + advice.ahead || read.has(warningKey({ kind, round }))) continue;
     const bring = advice.bring.map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
     const ready = !bring.length || bring.some((b) => b.have) || (kind === "bucket" && g.towers.some((b) => b.s.bucket > 1));
-    if (round === firstRound(kind, g.map) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
+    if (round === firstsIn(g.map, g.season).get(kind) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
       continue;
+    // A season meets everybody all over again in every yard, so there it is only said if it matters.
+    if (g.season && met.includes(kind) && (ready || !advice.grave)) continue;
     out.push({ kind, round, next: round === soonest, text: advice.text, bring, ready, wait: !!advice.grave && !ready && round === soonest });
   }
   return out.sort((a, b) => a.round - b.round);

@@ -11,6 +11,7 @@ import { plightOf } from "../game/plight";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
+import { GUEST, guestSpot } from "../game/season";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
@@ -137,7 +138,7 @@ export function useLoop(given: Given) {
         backdrop,
         k,
         words: isSmall(fit.current) ? 1.4 : 1,
-        ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
+        ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : moving === GUEST && g.guest ? guestSpot(g, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.

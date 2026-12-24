@@ -60,6 +60,13 @@ export function Medal({ id, size, off }: { id: MedalId; size: number; off?: bool
   );
 }
 
+/** A line through whatever is not to be had. */
+const STRUCK = (
+  <>
+    <path d="M-6.4 6.4 L6.4 -6.4" stroke="#3f2316" strokeWidth="4" strokeLinecap="round" />
+    <path d="M-6.4 6.4 L6.4 -6.4" stroke="#e0523f" strokeWidth="1.8" strokeLinecap="round" />
+  </>
+);
 const PLATES: Record<RuleId, ReactNode> = {
   lean: (
     <>
@@ -79,6 +86,18 @@ const PLATES: Record<RuleId, ReactNode> = {
     <>
       <g transform="translate(-3.6 -0.6) scale(0.72)">{CHICK}</g>
       <g transform="translate(2.6 1.6) scale(0.72)">{CHICK}</g>
+    </>
+  ),
+  notricks: (
+    <>
+      <path d="M0 -6.6 L1.9 -2.2 L6.6 -1.8 L3 1.4 L4.1 6 L0 3.5 L-4.1 6 L-3 1.4 L-6.6 -1.8 L-1.9 -2.2 Z" fill={STRAW} />
+      {STRUCK}
+    </>
+  ),
+  nostop: (
+    <>
+      <path d="M-4.6 -5.4 H-1.4 V5.4 H-4.6 Z M1.4 -5.4 H4.6 V5.4 H1.4 Z" fill={CREAM_DEEP} />
+      {STRUCK}
     </>
   ),
 };
@@ -118,6 +137,20 @@ export function Pinned({ medals, ruled }: { medals: readonly MedalId[]; ruled: r
   );
 }
 
+/** The handicaps something is or was done under, as their plates, and what to say about them. */
+export function Plates({ rules, says }: { rules: readonly RuleId[]; says: string }) {
+  const label = `${says} ${ruleNames(rules)}`;
+  return (
+    <span className="pinned" role="img" aria-label={label} title={label}>
+      <span>
+        {RULES.filter((r) => rules.includes(r.id)).map((r) => (
+          <Plate key={r.id} id={r.id} size={24} />
+        ))}
+      </span>
+    </span>
+  );
+}
+
 /** All the medals in a row on the end sheet, the new ones picked out. */
 export function MedalRow({ medals, fresh }: { medals: readonly MedalId[]; fresh: readonly MedalId[] }) {
   return (
@@ -143,20 +176,22 @@ export function Handicaps({ rules, onRules, onClose }: { rules: readonly RuleId[
     <div className="sheet-back">
       <div className="sheet handicaps" role="dialog" aria-label="Handicaps">
         <h2>Handicaps</h2>
-        <p>For when a yard has got too easy. They apply to every yard you start, until you switch them off.</p>
-        {RULES.map((r) => {
-          const on = rules.includes(r.id);
-          return (
-            <button key={r.id} className={`rule${on ? " on" : ""}`} aria-pressed={on} onClick={() => onRules(on ? rules.filter((id) => id !== r.id) : [...rules, r.id])}>
-              <Plate id={r.id} size={44} />
-              <span>
-                <b>{r.name}</b>
-                {r.text}
-              </span>
-              <em>{on ? "On" : "Off"}</em>
-            </button>
-          );
-        })}
+        <p>For when a yard has got too easy. They apply to every yard or season you start.</p>
+        <div className="rules">
+          {RULES.map((r) => {
+            const on = rules.includes(r.id);
+            return (
+              <button key={r.id} className={`rule${on ? " on" : ""}`} aria-pressed={on} onClick={() => onRules(on ? rules.filter((id) => id !== r.id) : [...rules, r.id])}>
+                <Plate id={r.id} size={44} />
+                <span>
+                  <b>{r.name}</b>
+                  {r.text}
+                </span>
+                <em>{on ? "On" : "Off"}</em>
+              </button>
+            );
+          })}
+        </div>
         <button className="big" onClick={onClose}>
           Done
         </button>

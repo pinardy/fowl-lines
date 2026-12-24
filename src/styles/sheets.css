@@ -418,7 +418,14 @@
 }
 
 .sheet.handicaps {
-  width: 560px;
+  width: 860px;
+}
+
+.rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 6px;
 }
 
 .rule {
@@ -433,6 +440,7 @@
 
 .rule span {
   flex: 1;
+  text-wrap: balance;
   font-size: 15px;
   line-height: 1.25;
   color: var(--cream-deep);
@@ -471,15 +479,19 @@
 }
 
 .phone .sheet.handicaps {
-  width: 860px;
+  width: 1120px;
+}
+
+.phone .rule {
+  min-height: 112px;
 }
 
 .phone .rule span {
-  font-size: 21px;
+  font-size: 23px;
 }
 
 .phone .rule b {
-  font-size: 26px;
+  font-size: 29px;
 }
 
 .phone .rule em {

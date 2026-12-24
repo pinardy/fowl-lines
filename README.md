@@ -16,6 +16,8 @@ There are eight yards of thirty rounds, each with its own raiders:
 | Short Cut | Hard |
 | Two Gaps | Hard. Two ways in |
 
+The long season plays all of them in a row, ten rounds in each, with your eggs and one bird coming along.
+
 Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends.
 
 ## Running it

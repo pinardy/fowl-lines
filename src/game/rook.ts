@@ -1,4 +1,5 @@
 import type { Game, Raider } from "./types";
+import { ownRound } from "./legs";
 import { RAIDERS } from "./raiders";
 import { pathOf } from "./yards";
 
@@ -11,7 +12,7 @@ const LEAST = 5;
 export const mostIn = (round: number): number => 10 + round * 2;
 
 /** What she would take now. It is never more than there is. */
-export const beakful = (g: Game, r: Raider): number => Math.floor(Math.min(g.corn, mostIn(r.round), Math.max(LEAST, g.corn * SHARE)));
+export const beakful = (g: Game, r: Raider): number => Math.floor(Math.min(g.corn, mostIn(ownRound(g, r.round)), Math.max(LEAST, g.corn * SHARE)));
 
 /** At the store, she helps herself and turns round. Returns false if she is no rook, or it is bare. */
 export function pinch(g: Game, r: Raider): boolean {

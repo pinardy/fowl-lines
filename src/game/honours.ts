@@ -25,8 +25,8 @@ export const MEDALS: readonly Medal[] = [
   { id: "hurry", name: "In a hurry", text: `Send ${HURRIED} rounds early, with half the last one left.`, won: (g) => g.hurried >= HURRIED },
 ];
 
-/** The medals a game has earned, asked once, as the last round is held. One that was begun before anybody was counting only gets the first. */
-export const medalsFor = (g: Game): MedalId[] => MEDALS.filter((m) => m.id === "held" || (g.watched && m.won(g))).map((m) => m.id);
+/** The medals a game has earned, asked once, as the last round is held. One that was begun before anybody was counting only gets the first, and a leg of a season gets none. */
+export const medalsFor = (g: Game): MedalId[] => g.season ? [] : MEDALS.filter((m) => m.id === "held" || (g.watched && m.won(g))).map((m) => m.id);
 
 /** The bird who has seen off the most of those with a place in the yard, or nobody if none of them has. Of two as good as each other, it is whoever was there first. */
 export const bestBird = (g: Game): Bird | undefined => everyBird(g).reduce<Bird | undefined>((best, b) => (b.tally > (best?.tally ?? 0) || (b.tally > 0 && b.tally === best?.tally && b.id < best.id) ? b : best), undefined);
@@ -42,6 +42,8 @@ export const RULES: readonly Rule[] = [
   { id: "swift", name: "Swift raiders", text: "Every raider is a quarter faster." },
   { id: "keeps", name: "For keeps", text: "No selling." },
   { id: "pairs", name: "Two of a kind", text: "No more than two of any chicken." },
+  { id: "notricks", name: "No tricks", text: "Chickens can't do their tricks." },
+  { id: "nostop", name: "No stopping", text: "The yard can't be paused." },
 ];
 
 /** How much faster swift raiders go. */
@@ -54,5 +56,5 @@ export const isRule = (id: unknown): id is RuleId => RULES.some((r) => r.id === 
 
 /** What a raider or a round pays in this yard. */
 export const halved = (g: Game, corn: number): number => (g.rules.includes("lean") ? Math.floor(corn / 2) : corn);
-/** There are as many of this bird as the handicaps allow. */
-export const isFull = (g: Game, kind: FlockId): boolean => g.rules.includes("pairs") && everyBird(g).filter((b) => b.kind === kind).length >= PAIR;
+/** There are as many of this bird as the handicaps allow, one who has come along and is still waiting counted in. */
+export const isFull = (g: Game, kind: FlockId): boolean => g.rules.includes("pairs") && everyBird(g).filter((b) => b.kind === kind).length + Number(g.guest?.kind === kind) >= PAIR;

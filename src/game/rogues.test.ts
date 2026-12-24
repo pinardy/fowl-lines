@@ -69,7 +69,7 @@ describe("the raccoon", () => {
     const from = r.d;
     run(g, 60);
     expect(from - r.d).toBeCloseTo(RAIDERS.raccoon.speed * LADEN, 0);
-    expect(cryFor(g)).toBe("A raccoon has Ziggy! See him off before the hedge.");
+    expect(cryFor(g)).toBe("A raccoon has Ziggy! See him off before he gets away.");
     expect(toGo(g)).toBe(1);
   });
 

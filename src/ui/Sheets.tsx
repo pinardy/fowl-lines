@@ -2,7 +2,7 @@ import type { Game, MedalId } from "../game/types";
 import { latestRound, roundsOut } from "../game/overlap";
 import { YARDS } from "../game/yards";
 import { PerkList } from "./Market";
-import { MedalRow, ruleNames } from "./Medals";
+import { MedalRow, Plates } from "./Medals";
 import { Score } from "./Score";
 import { useTwice } from "./useTwice";
 
@@ -22,13 +22,14 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
       <div className={`sheet${g.perks.length ? " with-perks" : ""}`} role="dialog" aria-label="Paused">
         <h2>Paused</h2>
         <p>
+          {g.season && `Yard ${g.season.leg + 1} of ${g.season.route.length}: `}
           {YARDS[g.map].name}
           {latestRound(g) > g.round + 1 ? ", rounds " : ", round "}
           {roundName(g, " to ")}
           {". "}
           {g.eggs}
           {" eggs left."}
-          {g.rules.length > 0 && ` Playing with ${ruleNames(g.rules)}.`}
+          {g.rules.length > 0 && <Plates rules={g.rules} says="Playing with" />}
         </p>
         {g.perks.length > 0 && <PerkList perks={g.perks} />}
         <button className="big" onClick={onResume}>
@@ -37,9 +38,12 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
         <button className="big plain" onClick={onHow}>
           How to play
         </button>
-        <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
-          {again.armed ? "Tap again to start over" : "Start this yard again"}
-        </button>
+        {/* Not in a season, or a yard that was going badly would only be a practice. */}
+        {!g.season && (
+          <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
+            {again.armed ? "Tap again to start over" : "Start this yard again"}
+          </button>
+        )}
         <button className="big plain" onClick={onQuit}>
           Save and leave
         </button>
