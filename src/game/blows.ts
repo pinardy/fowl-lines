@@ -27,6 +27,10 @@ interface Blow {
   from?: number;
 }
 
+/** The corn for seeing a raider off where it is now. Double, while a Goldie has the harvest in. Nobody is paid for twice. */
+export const pays = (g: Game, r: Raider): number =>
+  r.risen ? 0 : halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r));
+
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0) return;
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
@@ -40,8 +44,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   r.hp -= dmg;
   r.flash = 5;
   if (r.hp <= 0) {
-    // Double, while a Goldie has the harvest in. Nobody is paid for twice.
-    const corn = r.risen ? 0 : halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r));
+    const corn = pays(g, r);
     g.corn += corn;
     if (!r.risen) g.seenOff++;
     // She gets it even from under a raccoon's arm.

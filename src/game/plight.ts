@@ -1,0 +1,22 @@
+import type { Game, Raider } from "./types";
+import { isSliding } from "./frost";
+import { isUp, isWading } from "./river";
+import { isUnder, onFoot } from "./state";
+
+/** What has become of a raider just now, for its panel. */
+export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding";
+
+export function plightOf(g: Game, r: Raider): Plight[] {
+  const walks = onFoot(g, r);
+  const slides = walks && isSliding(g, r);
+  const all: [Plight, boolean][] = [
+    ["under", isUnder(g, r)],
+    ["stunned", r.stunUntil > g.tick],
+    // It has nothing to hold on to on ice, nor on one who is running.
+    ["honeyed", r.slowUntil > g.tick && r.dash <= 0 && !slides],
+    ["burning", r.burnUntil > g.tick],
+    ["wading", walks && isUp(g) && isWading(g.map, r)],
+    ["sliding", slides],
+  ];
+  return all.filter(([, so]) => so).map(([what]) => what);
+}

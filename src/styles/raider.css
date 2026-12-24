@@ -1,0 +1,137 @@
+/* The panel for a raider who has been picked. The bars and the blurb are the ones in side.css, only bigger. */
+.mugshot {
+  position: relative;
+  flex: none;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.mugshot canvas {
+  display: block;
+  margin-right: 42px;
+  max-width: calc(100% - 44px);
+  object-fit: contain;
+}
+
+.mugshot b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.mugshot .round-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.raider .health {
+  flex: none;
+}
+
+.raider .health i {
+  background: var(--barn);
+}
+
+.raider .tin i {
+  background: #66707a;
+}
+
+.stakes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stakes span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.stakes .has {
+  background: var(--barn);
+}
+
+.raider .blurb {
+  font-size: 17px;
+}
+
+.raider .answers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.raider .answers div {
+  display: flex;
+  gap: 5px;
+}
+
+.raider .answers canvas {
+  border-radius: 10px;
+  background: var(--cream);
+}
+
+.plights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+.plights svg {
+  width: 38px;
+  height: 38px;
+  padding: 6px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.phone .mugshot b {
+  font-size: 27px;
+}
+
+.phone .mugshot .round-btn {
+  width: 64px;
+  height: 64px;
+}
+
+.phone .mugshot canvas {
+  margin-right: 66px;
+  max-width: calc(100% - 68px);
+}
+
+.phone .raider .health span {
+  font-size: 22px;
+}
+
+.phone .stakes {
+  font-size: 26px;
+}
+
+.phone .raider .blurb {
+  font-size: 23px;
+}
+
+.phone .raider .answers {
+  font-size: 23px;
+}
+
+.phone .plights svg {
+  width: 44px;
+  height: 44px;
+}
