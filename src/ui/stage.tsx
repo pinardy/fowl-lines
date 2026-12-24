@@ -3,9 +3,21 @@ import type { Point } from "../game/types";
 
 // Everything is laid out on a stage of 1280 by 720, scaled to fit the screen. On a phone held upright the whole
 // stage is turned a quarter, so it fills the screen once the phone is turned, whether or not the phone turns its own.
+//
+// A phone shrinks the stage to about half, so there the writing on it is made bigger (".phone" in index.css). Most
+// phones are also longer than 16 by 9, and the stage is widened to match, which all goes to the side panel.
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
+/** The widest it gets, on a phone. */
+const STAGE_MOST = 1480;
+/** From this width there is room for the wide side panel (".roomy" in index.css). */
+const ROOMY = 1400;
+/** Drawn smaller than this, it is on a phone. */
+const PHONE = 0.7;
+
+/** Whether the stage is shrunk so far that writing on it has to be bigger to be read. */
+export const isSmall = (fit: Fit): boolean => fit.scale < PHONE;
 
 /** How the stage sits on the screen: its scale, and where its top left corner is. */
 export interface Fit {
@@ -29,19 +41,25 @@ export function Stage({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   const fit = useRef<Fit>({ scale: 1, turned: false, ox: 0, oy: 0 });
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
+  const [kind, setKind] = useState("");
   useEffect(() => {
     const el = frame.current!;
     const measure = () => {
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const turned = box.height > box.width * 1.05;
-      const scale = turned ? Math.min(box.height / STAGE_W, box.width / STAGE_H) : Math.min(box.width / STAGE_W, box.height / STAGE_H);
-      const w = (turned ? STAGE_H : STAGE_W) * scale;
-      const h = (turned ? STAGE_W : STAGE_H) * scale;
+      const long = turned ? box.height : box.width;
+      const short = turned ? box.width : box.height;
+      const scale = Math.min(long / STAGE_W, short / STAGE_H);
+      const phone = scale < PHONE;
+      const across = phone ? Math.min(STAGE_MOST, Math.floor(long / scale)) : STAGE_W;
+      const w = (turned ? STAGE_H : across) * scale;
+      const h = (turned ? across : STAGE_H) * scale;
       const left = (box.width - w) / 2;
       const top = (box.height - h) / 2;
       fit.current = { scale, turned, ox: box.left + left + (turned ? w : 0), oy: box.top + top };
-      setStyle({ transform: `translate(${left + (turned ? w : 0)}px, ${top}px) rotate(${turned ? 90 : 0}deg) scale(${scale})` });
+      setKind(`${phone ? " phone" : ""}${across >= ROOMY ? " roomy" : ""}`);
+      setStyle({ width: across, transform: `translate(${left + (turned ? w : 0)}px, ${top}px) rotate(${turned ? 90 : 0}deg) scale(${scale})` });
       window.dispatchEvent(new Event("stagefit"));
     };
     measure();
@@ -57,7 +75,7 @@ export function Stage({ children }: { children: ReactNode }) {
     <div className="viewport">
       <div className="fit" ref={frame}>
         <FitContext.Provider value={fit}>
-          <div className="stage" style={style}>
+          <div className={`stage${kind}`} style={style}>
             {children}
           </div>
         </FitContext.Provider>

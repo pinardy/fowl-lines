@@ -20,7 +20,7 @@ import { Scout } from "./Scout";
 import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable } from "./Shop";
-import { toStage, useFit } from "./stage";
+import { isSmall, toStage, useFit } from "./stage";
 import { copyGame, live, type Change, type Store } from "./store";
 
 /** Milliseconds to a tick. */
@@ -237,6 +237,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             particles: particles.current,
             backdrop: backdrop.current,
             k,
+            words: isSmall(fit.current) ? 1.4 : 1,
             ghost: placing ? { kind: placing, spot: spotFor(g, placing, at.x, at.y), show: at.show } : null,
           });
         }
@@ -540,7 +541,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         />
       )}
       {hint && !sheet && <div className="hint">{hint}</div>}
-      <aside className="side">
+      <aside className={`side${chosen ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
         ) : (

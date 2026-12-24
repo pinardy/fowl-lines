@@ -7,7 +7,8 @@
   src: url("../assets/fredoka-latin-wght.woff2") format("woff2");
 }
 
-/* The stage is always 1280 by 720 and scaled to fit (see ui/stage.tsx), so everything in it is in plain pixels. */
+/* The stage is 1280 by 720, wider on a phone, and scaled to fit (see ui/stage.tsx), so everything in it is in plain
+   pixels. A phone shows it at about half size: what is bigger there is at the end, under ".phone". */
 :root {
   color-scheme: dark;
   --table: #5a3421;
@@ -138,7 +139,7 @@ button:focus-visible {
 
 .hud.right {
   left: auto;
-  right: 250px;
+  right: calc(100% - 1030px);
   pointer-events: auto;
 }
 
@@ -386,8 +387,8 @@ button:focus-visible {
 .side {
   position: absolute;
   left: 1040px;
+  right: 0;
   top: 0;
-  width: 240px;
   height: 720px;
   padding: 8px 10px;
   background: var(--table);
@@ -891,7 +892,7 @@ button:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
   padding-right: 6px;
   scrollbar-color: var(--straw-deep) transparent;
@@ -1121,4 +1122,378 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.short {
+  display: none;
+}
+
+/* On a phone.
+   The stage is shown at about half size there, so writing needs some 20px here to come out at 10 on the screen.
+   Pictures are canvases with their size set on them, which is what the !importants are for. */
+.phone .long {
+  display: none;
+}
+
+.phone .short,
+.phone.roomy .long {
+  display: inline;
+}
+
+.phone.roomy .short {
+  display: none;
+}
+
+.phone .chip {
+  height: 50px;
+  padding: 0 16px 0 11px;
+  border-radius: 25px;
+  font-size: 22px;
+}
+
+.phone .chip b {
+  font-size: 28px;
+}
+
+.phone .round-btn {
+  width: 54px;
+  height: 54px;
+}
+
+.phone .round-btn.small {
+  width: 48px;
+  height: 48px;
+}
+
+.phone .hud.right {
+  gap: 12px;
+}
+
+.phone .banner small {
+  font-size: 32px;
+}
+
+.phone .hint {
+  padding: 9px 20px;
+  border-radius: 24px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+/* Warnings. */
+.phone .scout {
+  left: 120px;
+  top: 74px;
+  width: 800px;
+}
+
+.phone .scout h3 {
+  font-size: 26px;
+}
+
+.phone .scout h3 em {
+  font-size: 20px;
+  border-radius: 13px;
+}
+
+.phone .scout p {
+  font-size: 22px;
+}
+
+.phone .bring {
+  gap: 8px;
+  font-size: 21px;
+}
+
+.phone .bring button,
+.phone .bring .have {
+  height: 50px;
+  padding: 0 14px 0 8px;
+}
+
+/* The shop: her name, her picture beside what she costs, and what she does. */
+.phone .shop {
+  grid-auto-rows: 85px;
+  gap: 6px 8px;
+}
+
+.phone .card {
+  display: grid;
+  grid-template: "name name" 24px "picture cost" 1fr "role role" 21px / 46px 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+.phone .card canvas {
+  grid-area: picture;
+  width: 53px !important;
+  height: 37px !important;
+  margin: 0;
+}
+
+.phone .card-name {
+  grid-area: name;
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.phone .card-cost {
+  grid-area: cost;
+  font-size: 21px;
+}
+
+.phone .card-role {
+  grid-area: role;
+  position: static;
+  font-size: 17px;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+/* With a wide side panel the picture goes down the left. */
+.roomy .card {
+  grid-template: "picture name" 28px "picture cost" 1fr "picture role" 26px / 74px 1fr;
+  justify-items: start;
+}
+
+.roomy .card canvas {
+  width: 72px !important;
+  height: 50px !important;
+}
+
+.roomy .card-name {
+  font-size: 22px;
+}
+
+.roomy .card-cost {
+  font-size: 23px;
+}
+
+.roomy .card-role {
+  font-size: 19px;
+}
+
+/* A bird. */
+.phone .panel {
+  height: 540px;
+}
+
+.phone .panel-head b {
+  font-size: 24px;
+}
+
+.phone .panel-head span {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.phone:not(.roomy) .panel-head {
+  gap: 6px;
+}
+
+.phone:not(.roomy) .panel-head canvas {
+  width: 53px !important;
+  height: 48px !important;
+}
+
+.phone:not(.roomy) .panel-head b {
+  font-size: 21px;
+}
+
+.phone:not(.roomy) .panel-head .round-btn {
+  width: 42px;
+  height: 42px;
+}
+
+.phone .aims button {
+  height: 40px;
+  font-size: 18px;
+}
+
+.phone .health {
+  height: 28px;
+  border-radius: 14px;
+}
+
+.phone .health span {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.phone .path b {
+  font-size: 22px;
+}
+
+.phone .path p {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.phone .pips em {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.phone .buy {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+.phone .blurb {
+  font-size: 21px;
+}
+
+.phone .sell {
+  height: 44px;
+  border-radius: 22px;
+  font-size: 21px;
+}
+
+.roomy .panel-head b {
+  font-size: 28px;
+}
+
+.roomy .panel-head span,
+.roomy .aims button {
+  font-size: 21px;
+}
+
+.roomy .path b {
+  font-size: 25px;
+}
+
+.roomy .path p,
+.roomy .blurb {
+  font-size: 23px;
+}
+
+/* Sending the next round. In a narrow panel, a bird needs the room that who is next takes up. */
+.phone:not(.roomy) .side.picked .next {
+  display: none;
+}
+
+.phone:not(.roomy) .side.picked .panel {
+  height: 584px;
+}
+
+.phone .next span {
+  font-size: 19px;
+  letter-spacing: 0;
+}
+
+.phone .go,
+.phone .speed {
+  font-size: 20px;
+}
+
+.phone .go b {
+  font-size: 25px;
+}
+
+.phone .go small {
+  font-size: 20px;
+}
+
+.phone .auto {
+  height: 38px;
+  border-radius: 19px;
+  font-size: 20px;
+}
+
+/* Sheets. */
+.phone .sheet {
+  width: 540px;
+}
+
+.phone .sheet h2 {
+  font-size: 42px;
+}
+
+.phone .sheet p {
+  font-size: 24px;
+}
+
+.phone .big {
+  height: 60px;
+  border-radius: 30px;
+  font-size: 25px;
+}
+
+.phone .sheet.how {
+  width: 1120px;
+  height: 700px;
+}
+
+.phone .tabs button:not(.round-btn) {
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 26px;
+  font-size: 24px;
+}
+
+.phone .steps p {
+  font-size: 25px;
+}
+
+.phone .steps > div > :first-child {
+  width: 60px !important;
+}
+
+.phone .steps canvas {
+  height: auto !important;
+}
+
+.phone .keys {
+  height: 38px;
+  font-size: 20px;
+}
+
+.phone .almanac b {
+  font-size: 26px;
+}
+
+.phone .almanac em {
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+.phone .almanac b span {
+  font-size: 23px;
+}
+
+.phone .almanac p {
+  font-size: 23px;
+}
+
+/* The title. */
+.phone .title {
+  gap: 16px;
+}
+
+.phone .title header p {
+  font-size: 27px;
+}
+
+.phone .thumb {
+  width: 100% !important;
+  height: 236px !important;
+  object-fit: cover;
+}
+
+.phone .map-name {
+  font-size: 30px;
+}
+
+.phone .grade {
+  font-size: 20px;
+  border-radius: 14px;
+}
+
+.phone .map-blurb {
+  font-size: 23px;
+}
+
+.phone .map-best {
+  font-size: 20px;
 }

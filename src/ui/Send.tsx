@@ -51,8 +51,12 @@ export const Send = memo(function Send({ round, phase, left, speed, auto, onSend
       </div>
       <button className={`auto${auto ? " on" : ""}`} onClick={onAuto} aria-pressed={auto}>
         <Icon name="auto" size={15} />
-        {" Send the next round by itself: "}
-        {auto ? "on" : "off"}
+        <span>
+          <span className="long">Send the next round by itself</span>
+          <span className="short">Auto-send</span>
+          {": "}
+          {auto ? "on" : "off"}
+        </span>
       </button>
     </div>
   );
