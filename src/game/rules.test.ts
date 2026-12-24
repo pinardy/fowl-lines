@@ -12,7 +12,7 @@ import { revive } from "./revive";
 import { queueFor, roundPay } from "./rounds";
 import { warnings } from "./scout";
 import { ROUNDS, YARDS } from "./yards";
-import { put, rich, saved } from "./testing";
+import { bare, put, rich, saved } from "./testing";
 
 /** Takes every raider of a round out of the game, wherever it has got to, without paying for any of them. */
 function clear(g: Game, round: number) {
@@ -412,7 +412,7 @@ describe("handicaps", () => {
   });
 
   it("pairs: two of a bird and no more, until one is gone", () => {
-    const g = newGame(0, ["pairs"]);
+    const g = bare(0, ["pairs"]);
     g.corn = RICH;
     const first = place(g, "pip", 800, 300)!;
     expect(place(g, "pip", 880, 300)).not.toBeNull();

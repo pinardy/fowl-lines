@@ -33,7 +33,7 @@ export const YARDS: readonly Yard[] = [
         [40, 260],
       ],
     ],
-    scarecrow: { x: 776, y: 232 },
+    scarecrow: { x: 906, y: 400 },
     ponds: [
       { x: 540, y: 150, rx: 78, ry: 40 },
       { x: 740, y: 470, rx: 44, ry: 60 },
@@ -301,7 +301,7 @@ export const YARDS: readonly Yard[] = [
       ],
     ],
     loft: 1,
-    scarecrow: { x: 946, y: 400 },
+    scarecrow: { x: 812, y: 540 },
     // A drinking trough.
     ponds: [{ x: 776, y: 452, rx: 66, ry: 36 }],
     bales: [

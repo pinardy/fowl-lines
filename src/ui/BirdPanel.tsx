@@ -86,7 +86,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       )}
       {bank && (
         <div className="bank">
-          {isUp(g) ? "Soaked: very slow" : "Floods in the rain"}
+          {isUp(g) ? "Soaked: very slow" : "This bank floods"}
           {onMove && (
             <button onClick={() => onMove(t.id)} aria-label={`Move ${def.name} to a dry spot, free`}>
               Move

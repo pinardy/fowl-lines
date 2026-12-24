@@ -28,7 +28,7 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
           {roundName(g, " to ")}
           {". "}
           {g.eggs}
-          {" eggs left."}
+          {g.eggs === 1 ? " egg left." : " eggs left."}
           {g.rules.length > 0 && <Plates rules={g.rules} says="Playing with" />}
         </p>
         {g.perks.length > 0 && <PerkList perks={g.perks} />}

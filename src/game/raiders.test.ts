@@ -142,6 +142,7 @@ describe("the stoat", () => {
 
   it("is the first to be aimed at near the hedge, and is led the way it is going", () => {
     const g = yard(["stoat", END - 1], ["fox", 330]);
+    g.scarecrow = null;
     until(g, carrying);
     const [thief, fox] = g.raiders;
     Object.assign(thief, { hp: 500, d: 420 });
