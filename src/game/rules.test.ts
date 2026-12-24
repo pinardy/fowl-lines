@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readStore, record } from "../ui/store";
+import { isRecord, readStore, record } from "../ui/store";
 import type { Game, GameEvent } from "./types";
 import { place, sell, spotFor, upgrade } from "./birds";
 import { playOn, sendEarly, sendRound, step } from "./engine";
 import { newGame } from "./fresh";
-import { FEW, HURRIED, MEDALS, RULES, medalsFor } from "./honours";
+import { FEW, HURRIED, MEDALS, RULES, bestBird, medalsFor } from "./honours";
 import { loseEggs } from "./mischief";
 import { EARLY_SHARE, MOST_OUT, earlyCorn, latestRound, roundsOut, shareLeft, whyNotEarly } from "./overlap";
 import { RAIDERS } from "./raiders";
@@ -12,7 +12,7 @@ import { revive } from "./revive";
 import { queueFor, roundPay } from "./rounds";
 import { warnings } from "./scout";
 import { ROUNDS, YARDS } from "./yards";
-import { saved } from "./testing";
+import { put, rich, saved } from "./testing";
 
 /** Takes every raider of a round out of the game, wherever it has got to, without paying for any of them. */
 function clear(g: Game, round: number) {
@@ -446,5 +446,67 @@ describe("what is kept about a yard", () => {
     expect(s.ruled[1]).toEqual(["swift"]);
     expect(s.best[1]).toBe(ROUNDS);
     expect(s.won).toEqual(YARDS.map((_, i) => i === 1));
+  });
+});
+
+describe("the best bird", () => {
+  /** Three hens in a row, who have seen off this many each. */
+  const flock = (...tallies: number[]): Game => {
+    const g = rich();
+    tallies.forEach((tally, i) => (put(g, "henrietta", 300 + i * 50, 340).tally = tally));
+    return g;
+  };
+
+  it("is whoever has seen off the most", () => {
+    const g = flock(3, 9, 4);
+    expect(bestBird(g)).toBe(g.towers[1]);
+  });
+
+  it("is the first to be put down of two as good as each other, whatever order they are in now", () => {
+    const g = flock(2, 7, 7);
+    const second = g.towers[1];
+    expect(bestBird(g)).toBe(second);
+    g.towers.reverse();
+    expect(bestBird(g)).toBe(second);
+  });
+
+  it("is nobody if nobody has seen anybody off, or there is nobody", () => {
+    expect(bestBird(flock(0, 0))).toBeUndefined();
+    expect(bestBird(newGame(0))).toBeUndefined();
+  });
+
+  it("is not one who has been sold", () => {
+    const g = flock(3, 9);
+    sell(g, g.towers[1].id);
+    expect(bestBird(g)).toBe(g.towers[0]);
+  });
+});
+
+describe("a new best", () => {
+  /** What the store has by the time a game has held this many rounds, having begun with `best`. */
+  const after = (best: number, round: number) => {
+    const g = Object.assign(newGame(0), { round });
+    return { g, store: { ...readStore({}), ...record(readStore({ best: [best] }), g) } };
+  };
+
+  it("is measured against how things stood before, as the store has this game in it by the end", () => {
+    const { g, store } = after(8, 12);
+    expect(store.best[0]).toBe(12);
+    expect(isRecord(8, g)).toBe(true);
+    expect(isRecord(12, g)).toBe(false);
+    expect(isRecord(20, g)).toBe(false);
+    expect(isRecord(0, newGame(0))).toBe(false);
+  });
+
+  it("is only claimed by a game that was carried on with if it has held another round since", () => {
+    const { g, store } = after(8, 12);
+    const back = saved(g);
+    expect(isRecord(store.best[0], back)).toBe(false);
+    back.round++;
+    expect(isRecord(store.best[0], back)).toBe(true);
+    // Somebody had got further already.
+    const { g: worse, store: other } = after(20, 12);
+    worse.round++;
+    expect(isRecord(other.best[0], worse)).toBe(false);
   });
 });

@@ -35,11 +35,6 @@
   color: var(--cream-deep);
 }
 
-.end-bird {
-  display: grid;
-  place-items: center;
-}
-
 .phone .sheet {
   width: 540px;
 }

@@ -9,10 +9,10 @@ import { inDark, onBale } from "../game/ground";
 import { halved } from "../game/honours";
 import { birdCost, canBuy, pricesIn, takePerk } from "../game/market";
 import { toGo } from "../game/mischief";
-import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
+import { earlyCorn, headsLeft, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { atRisk, onBank } from "../game/river";
-import { kindsIn, roundPay } from "../game/rounds";
+import { headsIn, kindsIn, roundPay } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
@@ -33,7 +33,7 @@ import { Scout } from "./Scout";
 import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
-import { copyGame, freshSeed, live, record, type Change, type Store } from "./store";
+import { copyGame, freshSeed, isRecord, live, record, type Change, type Store } from "./store";
 import { Banner, TopBar, type Calling } from "./TopBar";
 import { Tricks } from "./Tricks";
 import { UndoButton, useUndo } from "./Undo";
@@ -41,6 +41,7 @@ import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
 import { useLatest } from "./useLatest";
 import { TOP_SPEED, useLoop } from "./useLoop";
+import { useSame } from "./useSame";
 import { ARMED, TOO_SOON } from "./useTwice";
 
 /** The wait after a round before the N key will send another, in milliseconds. */
@@ -102,6 +103,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const sentAt = useRef(0);
   // The medals this yard had when the game began, and the ones it has won since.
   const had = useRef(store.medals[first.map]);
+  // The furthest round it had been held to.
+  const before = useRef(store.best[first.map]);
   const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   const now = useLatest({ auto, sheet, store, onStore, read });
   const g = game.current;
@@ -275,6 +278,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     game.current = newGame(g.map, g.rules, freshSeed());
     particles.current = new Particles();
     had.current = store.medals[g.map];
+    before.current = store.best[g.map];
     setFresh([]);
     setArmed(false);
     hold(null);
@@ -323,6 +327,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   });
 
   const last = latestRound(g);
+  // While the player makes up their mind about the next round, that is the one to show.
+  const ahead = !busy || armed;
+  const heads = useSame(ahead ? headsIn(g.map, last + 1) : headsLeft(g));
   const chosen = birdOf(g, selected);
   const fire = g.braziers.find((z) => z.id === selected);
   const quarry = raiderOf(g, selected);
@@ -386,8 +393,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         )}
         <Send
           map={g.map}
-          round={g.round}
           last={last}
+          heads={heads}
           phase={g.phase}
           left={toGo(g)}
           pay={halved(g, roundPay(last + 1))}
@@ -416,6 +423,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <EndSheet
           g={g}
           won={sheet === "won"}
+          best={store.best[g.map]}
+          record={isRecord(before.current, g)}
           medals={store.medals[g.map]}
           fresh={fresh}
           onAgain={restart}
