@@ -2145,12 +2145,12 @@ button:focus-visible {
 }
 
 .phone .card {
-  grid-template: "name name" 27px "picture cost" 1fr / 47px 1fr;
+  grid-template: "name name" 27px "picture cost" 1fr / 46px 1fr;
 }
 
 .phone .card canvas {
-  width: 53px !important;
-  height: 37px !important;
+  width: 50px !important;
+  height: 35px !important;
 }
 
 .phone .card-name {
@@ -2160,7 +2160,7 @@ button:focus-visible {
 
 .phone:not(.roomy) .card-cost {
   gap: 0;
-  font-size: 20px;
+  font-size: 22px;
 }
 
 .phone.roomy .shop {
