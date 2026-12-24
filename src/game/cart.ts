@@ -3,6 +3,7 @@ import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
 import { cartShare } from "./river";
 import { HZ } from "./rounds";
+import { ownRound } from "./legs";
 import { cartLane } from "./setpieces";
 import { heading } from "./state";
 import { faceAlong, pathOf, pointAt } from "./yards";
@@ -35,8 +36,9 @@ function park(g: Game, cart: Cart) {
 /** Sends the cart out. If there is one on its way still, that one is home. */
 export function sendCart(g: Game, round: number) {
   if (g.cart) home(g, g.cart);
-  const full = loadOf(round);
-  g.cart = { round, lane: cartLane(g.map, round), d: 0, v: 0, x: 0, y: 0, face: -1, load: full, full };
+  const own = ownRound(g, round);
+  const full = loadOf(own);
+  g.cart = { round, lane: cartLane(g.map, own), d: 0, v: 0, x: 0, y: 0, face: -1, load: full, full };
   park(g, g.cart);
 }
 

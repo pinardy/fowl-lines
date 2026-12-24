@@ -9,21 +9,21 @@ import { BirdPicture, RaiderPicture } from "./Pictures";
 // How a game went, for the sheet at the end of it: a picture and a number for everything there is to say.
 
 /** A henhouse, for the rounds it was held. */
-const HOUSE = (
+export const HOUSE = (
   <svg viewBox="-12 -12 24 24" aria-hidden="true">
     <path d="M-8.5 9.5 V-1 L0 -9.5 L8.5 -1 V9.5 Z" fill="#b5392c" stroke="#fff6e3" strokeWidth="1.6" strokeLinejoin="round" />
     <path d="M-3 9 V2.5 H3 V9 Z" fill="#fff6e3" />
   </svg>
 );
 /** An egg nobody will be hatching. */
-const CRACKED = (
+export const CRACKED = (
   <svg viewBox="-12 -12 24 24" aria-hidden="true">
     <path d="M0 -10 C5.5 -10 8.5 -2 8.5 2.6 C8.5 7.4 4.8 10 0 10 C-4.8 10 -8.5 7.4 -8.5 2.6 C-8.5 -2 -5.5 -10 0 -10 Z" fill="#fff6e3" />
     <path d="M-8 -0.6 L-4.2 2.4 L-1.2 -1.8 L1.8 2.6 L4.8 -1.4 L8 1.2" fill="none" stroke="#5a3421" strokeWidth="1.7" strokeLinejoin="round" />
   </svg>
 );
 
-function Tile({ picture, n, name, children }: { picture: ReactNode; n: ReactNode; name: string; children?: ReactNode }) {
+export function Tile({ picture, n, name, children }: { picture: ReactNode; n: ReactNode; name: string; children?: ReactNode }) {
   return (
     <li>
       {picture}

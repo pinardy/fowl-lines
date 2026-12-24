@@ -43,6 +43,8 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }:
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;
   const busy = g.phase === "wave";
   if (busy && armed) return earlyHint(g, met);
+  // By the second yard of a season they know how it goes, and the rain does not keep to every fourth round there.
+  if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
   const stolen = busy && eggsOut(g);

@@ -1,6 +1,7 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
 import { BUCKET_HP, RAIDERS } from "./raiders";
-import { HZ, toughness } from "./rounds";
+import { toughIn } from "./legs";
+import { HZ } from "./rounds";
 import { YARDS, pathOf, pointAt } from "./yards";
 
 // How everything is when it is new: a game, a bird and a raider. Something added to a bird or a raider in types.ts has
@@ -39,6 +40,8 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     offer: [],
     had: [],
     braziers: [],
+    season: null,
+    guest: null,
     events: [],
   };
 }
@@ -95,7 +98,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
 export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
-  const tough = toughness(round);
+  const tough = toughIn(g, round);
   const hp = Math.round(RAIDERS[kind].hp * tough);
   const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
   const { x, y } = pointAt(pathOf(g.map, lane), d);

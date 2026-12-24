@@ -1,10 +1,11 @@
 import type { PointerEvent } from "react";
 import type { Game } from "../game/types";
 import { isWinter } from "../game/frost";
+import { lastRound } from "../game/legs";
 import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
-import { ROUNDS, YARDS } from "../game/yards";
+import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
 import { BrazierButton, type Held } from "./Brazier";
 import { Edges, Eggs } from "./Eggs";
@@ -48,7 +49,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
           {!g.onward && (
             <span>
               {" / "}
-              {ROUNDS}
+              {lastRound(g)}
             </span>
           )}
         </div>
@@ -69,7 +70,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
         <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
           <Icon name={store.muted ? "mute" : "sound"} />
         </button>
-        <Rest busy={g.phase === "wave"} frozen={frozen} onFreeze={onFreeze} onMenu={onMenu} />
+        <Rest busy={g.phase === "wave" && !g.rules.includes("nostop")} frozen={frozen} onFreeze={onFreeze} onMenu={onMenu} />
       </div>
     </>
   );
@@ -83,13 +84,14 @@ export interface Calling {
   early?: number;
 }
 
-export function Banner({ map, n, boss, early }: Calling & { map: number }) {
-  const piece = setPieceOf(map, n);
+/** `own` is which of the yard's own rounds it is. */
+export function Banner({ map, own, n, boss, early }: Calling & { map: number; own: number }) {
+  const piece = setPieceOf(map, own);
   return (
     <div className={`banner${boss ? " boss" : ""}`}>
       {`Round ${n}`}
       {early !== undefined && <small className="early">{`Sent early: +${early} corn`}</small>}
-      {rainsIn(map, n) && !boss && <small>Rain: the river is up</small>}
+      {rainsIn(map, own) && !boss && <small>Rain: the river is up</small>}
       {boss && <small>Something big is coming</small>}
       {piece && <small>{SET_PIECES[piece].text}</small>}
     </div>

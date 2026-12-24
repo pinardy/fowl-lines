@@ -1,0 +1,212 @@
+/* The long season: the bird who comes along, and the sheets between the yards and at the end. */
+.guest {
+  position: absolute;
+  left: 76px;
+  bottom: 12px;
+  height: 64px;
+  padding: 0 24px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 32px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--straw-deep);
+  font-size: 21px;
+  font-weight: 700;
+  animation: wares 1s ease-in-out infinite;
+}
+
+/* Clear of the line of advice, if there is one. */
+.guest.high {
+  bottom: 64px;
+}
+
+.phone .guest {
+  height: 80px;
+  border-radius: 40px;
+  font-size: 28px;
+}
+
+.phone .guest.high {
+  bottom: 100px;
+}
+
+.sheet.leg {
+  width: 860px;
+}
+
+.leg h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+}
+
+.leg h2 span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.leg h2 em {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--straw);
+}
+
+.sheet.leg p {
+  margin: 0;
+}
+
+.route {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.route li {
+  position: relative;
+  flex: 1;
+  max-width: 96px;
+  min-width: 0;
+  opacity: 0.45;
+}
+
+.route canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  background: #70b962;
+}
+
+.route li.held,
+.route li.here {
+  opacity: 1;
+}
+
+.route li.here canvas {
+  outline: 4px solid var(--straw);
+}
+
+.route .medal {
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+}
+
+.along {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.along button {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--cream-deep);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.along button.on {
+  background: var(--straw);
+  box-shadow: 0 4px 0 var(--straw-deep);
+}
+
+.along button:disabled {
+  opacity: 0.5;
+}
+
+.along b {
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.along span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1.25;
+}
+
+.along u {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+}
+
+/* Room for "New best" over the first of the tiles. */
+.season .route {
+  margin-bottom: 18px;
+}
+
+.steps-bought {
+  display: flex;
+  gap: 3px;
+}
+
+.steps-bought i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--barn);
+}
+
+.steps-bought .blue {
+  background: var(--sky);
+}
+
+.phone .sheet.leg,
+.phone .sheet.season {
+  width: 1100px;
+}
+
+.phone .leg {
+  gap: 12px;
+}
+
+.phone .route li {
+  max-width: 108px;
+}
+
+.phone .along button {
+  padding: 8px 4px;
+  font-size: 24px;
+}
+
+.phone .along b {
+  font-size: 26px;
+}
+
+.phone .steps-bought i {
+  width: 19px;
+  height: 19px;
+}
+
+/* On the pause sheet, the handicaps in a row under what it says. */
+.sheet p .pinned {
+  align-items: center;
+  margin-top: 8px;
+}
+
+.sheet p .pinned > span {
+  align-self: center;
+}
+
+/* No stopping: with the menu up during a round, there is no yard behind it to look at. */
+.unseen .sheet-back {
+  background: var(--table-deep);
+}

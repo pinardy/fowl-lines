@@ -1,5 +1,6 @@
 import type { Bird, Cart, Game, Path, Raider } from "./types";
 import { FLOCK } from "./flock";
+import { ownRound } from "./legs";
 import { latestRound, roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
 import { STEP, YARDS, layPath, nearestOn, pathsOf } from "./yards";
@@ -25,12 +26,12 @@ export const rainsIn = (map: number, round: number): boolean => !!YARDS[map].riv
 export function isUp(g: Game): boolean {
   if (!YARDS[g.map].river || g.phase !== "wave") return false;
   const [first, last] = roundsOut(g);
-  for (let round = first; round <= last; round++) if (rainsIn(g.map, round)) return true;
+  for (let round = first; round <= last; round++) if (rainsIn(g.map, ownRound(g, round))) return true;
   return false;
 }
 
 /** Whether it will come up with the next round to be sent. */
-export const rainsNext = (g: Game): boolean => rainsIn(g.map, latestRound(g) + 1);
+export const rainsNext = (g: Game): boolean => rainsIn(g.map, ownRound(g, latestRound(g) + 1));
 
 const courses = new Map<number, Path>();
 /** The middle of a yard's river, from the hills down. */

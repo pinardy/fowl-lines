@@ -38,9 +38,9 @@ export function setPieceOf(map: number, round: number): SetPieceId | null {
   return all[((past - 3) / 4) % all.length];
 }
 
-/** How much faster a wolf goes by the light of a full moon. */
+/** How much faster a wolf goes by the light of a full moon, if there is one in the yard's `own` round that it came with. */
 const HOWLING = 1.15;
-export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">): number => (r.kind === "wolf" && setPieceOf(map, r.round) === "moon" ? HOWLING : 1);
+export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">, own: number = r.round): number => (r.kind === "wolf" && setPieceOf(map, own) === "moon" ? HOWLING : 1);
 
 /** Seconds the cart has to itself before the round comes after it. */
 export const HEAD_START = 7;

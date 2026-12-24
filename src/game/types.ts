@@ -465,7 +465,7 @@ export interface Coming {
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
 export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
-export type RuleId = "lean" | "swift" | "keeps" | "pairs";
+export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
 
 /** What can be had on market day (see market.ts). */
 export type PerkId =
@@ -522,7 +522,17 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** Which leg of a season this is (see season.ts), or null if it is a game by itself. */
+  season: Season | null;
+  /** The bird who came along from the leg before, until she is put down. */
+  guest: Bird | null;
   events: GameEvent[];
+}
+
+/** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
+export interface Season {
+  route: number[];
+  leg: number;
 }
 
 /** Where a bird would go if she were put down here, and why not if she cannot. */

@@ -176,7 +176,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
 
 /** Why a bird cannot do her trick now, or null if she can. */
 export function heldBack(g: Game, b: Bird): "unearned" | "between" | "dizzy" | "resting" | null {
-  if (!ABILITIES[b.kind] || !isPinned(b.up)) return "unearned";
+  if (!ABILITIES[b.kind] || !isPinned(b.up) || g.rules.includes("notricks")) return "unearned";
   if (g.phase !== "wave") return "between";
   if (b.stunUntil > g.tick) return "dizzy";
   return b.rest > 0 ? "resting" : null;
@@ -196,6 +196,7 @@ export interface TrickState {
 /** Every kind with a trick to do, in the order of the shop. */
 export function tricksIn(g: Game): TrickState[] {
   const all: TrickState[] = [];
+  if (g.rules.includes("notricks")) return all;
   for (const kind of FLOCK_ORDER) {
     const trick = ABILITIES[kind];
     const birds = trick ? g.towers.filter((b) => b.kind === kind && isPinned(b.up)) : [];

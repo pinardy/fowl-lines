@@ -40,7 +40,7 @@ export function Tricks({ tricks, onUse }: { tricks: TrickState[]; onUse(kind: Fl
 /** One bird's trick, in her panel: what it is, and the button for it once she has earned it. */
 export function TrickCard({ g, t, onUse }: { g: Game; t: Bird; onUse(id: number): void }) {
   const trick = ABILITIES[t.kind];
-  if (!trick) return null;
+  if (!trick || g.rules.includes("notricks")) return null;
   const held = heldBack(g, t);
   if (held === "unearned")
     return (

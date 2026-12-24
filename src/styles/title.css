@@ -76,9 +76,6 @@
 
 /* The yards, and the one that is picked. */
 .pinned {
-  position: absolute;
-  left: 14px;
-  top: 14px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -97,20 +94,13 @@
   opacity: 0.55;
 }
 
-.yards {
+.yard-list {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 440px;
-  gap: 18px;
-}
-
-.yard-list {
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--across), 1fr);
   grid-auto-rows: 1fr;
-  gap: 12px;
+  gap: 14px 12px;
 }
 
 .yard-list button {
@@ -131,7 +121,8 @@
   box-shadow: 0 5px 0 var(--straw-deep);
 }
 
-.yard-list canvas {
+.yard-list button > canvas,
+.slices {
   flex: 1;
   width: 100%;
   min-height: 0;
@@ -147,6 +138,39 @@
   line-height: 40px;
   text-align: center;
   white-space: nowrap;
+}
+
+/* The season's picture: a few of the yards, cut on the slant and laid edge to edge. */
+.slices {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  gap: 5px;
+  background: var(--cream) !important;
+}
+
+.slices div {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  transform: skewX(-9deg);
+}
+
+.slices div:first-child {
+  margin-left: -20px;
+}
+
+.slices div:last-child {
+  margin-right: -20px;
+}
+
+/* Upright again, and wide enough to fill it. */
+.slices canvas {
+  width: 200%;
+  height: 100%;
+  margin-left: -50%;
+  object-fit: cover;
+  transform: skewX(9deg) scale(1.15);
 }
 
 /* In the corner: held, or how far it got. */
@@ -173,43 +197,30 @@
   top: 12px;
 }
 
+/* The one that is picked. */
 .yard-card {
-  min-height: 0;
+  flex: none;
+  height: 98px;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  align-items: center;
+  gap: 20px;
+  padding: 10px 16px 10px 24px;
   border-radius: 20px;
   background: var(--cream);
   color: var(--ink);
   box-shadow: 0 5px 0 var(--cream-deep);
 }
 
-.yard-view {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
-.yard-view > canvas {
-  width: 100%;
-  height: 100%;
-  border-radius: 12px;
-  background: #70b962;
-  object-fit: cover;
-}
-
-.yard-card .pinned {
-  left: 8px;
-  top: 8px;
+.yard-card > div {
+  margin-right: auto;
+  white-space: nowrap;
 }
 
 .yard-card h2 {
   margin: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   font-size: 34px;
   line-height: 1.1;
 }
@@ -222,16 +233,21 @@
 }
 
 .yard-card .yard-blurb {
-  min-height: 2.5em;
+  max-width: 330px;
   font-size: 17px;
   font-weight: 500;
   line-height: 1.25;
+  text-align: right;
   color: var(--ink);
 }
 
 .yard-card .big {
-  flex: none;
-  width: 100%;
+  min-width: 170px;
+}
+
+.yard-card .big.plain {
+  background: var(--cream-deep);
+  box-shadow: 0 4px 0 #cdb98f;
 }
 
 .yard-card .big:focus-visible {
@@ -254,15 +270,15 @@
 }
 
 .phone .yard-list span {
-  font-size: 25px;
-}
-
-.phone.roomy .yard-list span {
-  font-size: 29px;
+  font-size: 27px;
 }
 
 .phone .yard-list em {
   font-size: 25px;
+}
+
+.phone .yard-card {
+  height: 112px;
 }
 
 .phone .yard-card h2 {
@@ -275,4 +291,11 @@
 
 .phone .yard-card p {
   font-size: 26px;
+}
+
+.phone .yard-card .big {
+  min-width: 210px;
+  height: 72px;
+  border-radius: 36px;
+  font-size: 30px;
 }
