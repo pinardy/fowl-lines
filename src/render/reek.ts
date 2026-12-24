@@ -46,7 +46,7 @@ export function drawHaze(ctx: Ctx, r: Raider, tick: number, k: number) {
   ctx.globalAlpha = 1;
 }
 
-const TALL = { rooster: 72, hen: 62, chick: 44 };
+const TALL = { rooster: 72, hen: 62, chick: 44, goose: 66, owl: 62 };
 
 /** Three wavy lines over a bird who has caught a whiff of it. */
 export function drawWhiff(ctx: Ctx, b: Bird, tick: number) {

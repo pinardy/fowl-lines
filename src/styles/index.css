@@ -437,17 +437,6 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.card-role {
-  position: absolute;
-  left: 5px;
-  top: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #8a6a4e;
-}
-
 .card.poor {
   background: #bfae95;
   box-shadow: 0 3px #9c8b74;
@@ -1319,14 +1308,6 @@ button:focus-visible {
   font-size: 21px;
 }
 
-.phone .card-role {
-  grid-area: role;
-  position: static;
-  font-size: 17px;
-  line-height: 20px;
-  letter-spacing: 0;
-}
-
 /* With a wide side panel the picture goes down the left. */
 .roomy .card {
   grid-template: "picture name" 28px "picture cost" 1fr "picture role" 26px / 74px 1fr;
@@ -1344,10 +1325,6 @@ button:focus-visible {
 
 .roomy .card-cost {
   font-size: 23px;
-}
-
-.roomy .card-role {
-  font-size: 19px;
 }
 
 /* A bird. */
@@ -2139,4 +2116,83 @@ button:focus-visible {
 
 .phone:not(.roomy) .trick {
   min-height: 46px;
+}
+
+/* Slice "birds": a shop for fourteen, and a row of tricks for all of them.
+   Two columns of seven, or on a phone with a wide side panel, three of five. What a card leaves out, the hint says. */
+.shop {
+  grid-auto-rows: 73px;
+  gap: 6px 8px;
+}
+
+.card canvas {
+  margin-top: 1px;
+  width: 57px !important;
+  height: 40px !important;
+}
+
+.card-name {
+  line-height: 14px;
+}
+
+.card-cost {
+  line-height: 17px;
+}
+
+.phone .shop {
+  grid-auto-rows: 72px;
+  gap: 6px 8px;
+}
+
+.phone .card {
+  grid-template: "name name" 27px "picture cost" 1fr / 47px 1fr;
+}
+
+.phone .card canvas {
+  width: 53px !important;
+  height: 37px !important;
+}
+
+.phone .card-name {
+  font-size: 22px;
+  line-height: 26px;
+}
+
+.phone:not(.roomy) .card-cost {
+  gap: 0;
+  font-size: 20px;
+}
+
+.phone.roomy .shop {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 102px;
+  gap: 7px;
+}
+
+.phone.roomy .card {
+  grid-template: "name" 27px "picture" 1fr "cost" 25px / 1fr;
+  justify-items: center;
+}
+
+.phone.roomy .card canvas {
+  width: 69px !important;
+  height: 48px !important;
+}
+
+/* They shrink to fit once there are more than ten. */
+.tricks {
+  max-width: 958px;
+}
+
+.tricks button {
+  flex: 0 1 68px;
+  min-width: 0;
+}
+
+.phone .tricks {
+  gap: 7px;
+}
+
+.phone .tricks button {
+  flex-basis: 86px;
 }

@@ -42,9 +42,9 @@ export const BirdPicture = memo(function BirdPicture({ kind, w, h, className }: 
       const def = FLOCK[kind];
       const rig = RIGS[def.breed];
       const tall = (rig.hipY + rig.bodyUp + rig.headUp + rig.headR * (1.3 + def.look.comb * 0.5)) * def.size;
-      const wide = (rig.rx * 2 + (def.look.tail === "plume" ? 34 : 14) + rig.headR) * def.size;
+      const wide = (rig.wide ?? rig.rx * 2 + (def.look.tail === "plume" ? 34 : 14) + rig.headR) * def.size;
       const scale = Math.min((h - 6) / tall, (w - 4) / wide);
-      ctx.translate(w / 2 + (def.look.tail === "plume" ? 6 : 0) * scale, h - 4);
+      ctx.translate(w / 2 + (def.look.tail === "plume" ? 6 : -(rig.mid ?? 0)) * scale, h - 4);
       drawBirdPicture(ctx, kind, scale);
     },
     [kind],

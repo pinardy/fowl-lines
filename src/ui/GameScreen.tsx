@@ -28,7 +28,7 @@ import { EndSheet, PauseSheet, roundName } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
 import { isSmall, toStage, useFit } from "./stage";
 import { copyGame, live, record, type Change, type Store } from "./store";
-import { TRICK_KEYS, Tricks } from "./Tricks";
+import { CARD_KEYS, TRICK_KEYS, Tricks } from "./Tricks";
 
 /** Milliseconds to a tick. */
 const TICK = 1000 / 60;
@@ -48,7 +48,7 @@ const TOO_SOON = 300;
 const KEY_WAIT = 600;
 
 /** What each trick sounds like, if not like a throw. */
-const TRICK_SOUNDS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop" };
+const TRICK_SOUNDS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop", goose: "dizzy", owl: "look" };
 
 const lastPlayed: Partial<Record<SfxName, number>> = {};
 /** Plays a sound, but not again within `gap` milliseconds. */
@@ -175,7 +175,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               sound("cheep");
               break;
             case "bite":
+            case "nip":
               sound("peck", 120);
+              break;
+            case "honk":
+              sound("dizzy", 400);
+              break;
+            case "swoop":
+              sound("wallop", 120);
               break;
             case "gone":
               sound("down");
@@ -417,11 +424,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     for (const b of game.current.towers) {
       // One on a bale stands higher, and the bale counts as part of her.
       const lift = liftOf(game.current.map, b);
-      if (Math.abs(at.x - b.x) > 26 || at.y < b.y - lift - 60 || at.y > b.y + 16) continue;
-      const dist = Math.hypot(at.x - b.x, at.y - (b.y - lift - 20));
-      if (dist < best) {
-        best = dist;
-        found = b.id;
+      // One who is out can be tapped where she is, or where she lives.
+      for (const [x, y, up] of [[b.x, b.y, lift], ...(b.out ? [[b.out.x, b.out.y, b.out.z]] : [])]) {
+        if (Math.abs(at.x - x) > 26 || at.y < y - up - 60 || at.y > y + 16) continue;
+        const dist = Math.hypot(at.x - x, at.y - (y - up - 20));
+        if (dist < best) {
+          best = dist;
+          found = b.id;
+        }
       }
     }
     if (found && found !== selected) sound("tap");
@@ -541,7 +551,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           const kind = FLOCK_ORDER[TRICK_KEYS.indexOf(e.key.toLowerCase())];
           if (ABILITIES[kind] && game.current.phase === "wave") doKind(kind);
         } else {
-          const i = "1234567890-=".indexOf(e.key);
+          const i = CARD_KEYS.indexOf(e.key.toLowerCase());
           if (i >= 0 && i < FLOCK_ORDER.length) {
             const kind = FLOCK_ORDER[i];
             if (game.current.corn >= FLOCK[kind].cost && !isFull(game.current, kind)) hold(s.placing === kind ? null : kind);

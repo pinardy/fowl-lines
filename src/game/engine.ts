@@ -7,6 +7,7 @@ import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, 
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
+import { feetOf, gripsOn, isOutOfBounds, runGoose, runOwl } from "./sorties";
 import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane, pathOf, pointAt } from "./yards";
 
 // The rules. A game is plain data that `step` moves on by one tick, so it can be saved as it stands.
@@ -80,7 +81,7 @@ export function revive(kept: Game): Game {
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
   g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, spookUntil: 0, swarm: 0 }, r));
-  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0, rest: 0, power: 0, mark: 0, streak: 0, used: 0 }, b));
+  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0, rest: 0, power: 0, mark: 0, streak: 0, used: 0, out: null }, b));
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
   restat(g);
   return g;
@@ -192,6 +193,7 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     mark: 0,
     streak: 0,
     used: 0,
+    out: null,
     s: stats,
     tally: 0,
   };
@@ -424,12 +426,12 @@ function swarmOn(g: Game, from: Raider) {
 }
 
 /** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
-function shove(g: Game, r: Raider, by: number) {
+export function shove(g: Game, r: Raider, by: number) {
   if (r.dash <= 0) r.d = pushedBack(g, r, by * (RAIDERS[r.kind].boss ? 0.25 : 1));
 }
 
 /** Keeps a raider in view, or on the ground, for so many seconds. */
-function show(g: Game, r: Raider, secs: number) {
+export function show(g: Game, r: Raider, secs: number) {
   r.shownUntil = Math.max(r.shownUntil, g.tick + Math.round(secs * HZ));
 }
 
@@ -481,6 +483,7 @@ function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: 
 function moveRaiders(g: Game) {
   const toms = g.towers.filter((b) => b.kind === "tom");
   const pace = g.rules.includes("swift") ? SWIFT : 1;
+  const grips = gripsOn(g);
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
     const def = RAIDERS[r.kind];
@@ -506,14 +509,15 @@ function moveRaiders(g: Game) {
       if (r.windup > 0) {
         if (--r.windup === 0) {
           for (const b of g.towers) {
-            if (Math.hypot(b.x - r.x, b.y - r.y) > SWAT_REACH) continue;
+            const feet = feetOf(b);
+            if (Math.hypot(feet.x - r.x, feet.y - r.y) > SWAT_REACH) continue;
             b.stunUntil = g.tick + SWAT_STUN;
             if (b.kind === "tom" && b.power <= 0) b.hp -= def.bite;
           }
           g.events.push({ t: "swat", x: r.x, y: r.y, r: SWAT_REACH });
         }
       } else if (--r.wait <= 0) {
-        if (g.towers.some((b) => Math.hypot(b.x - r.x, b.y - r.y) <= SWAT_REACH)) {
+        if (g.towers.some((b) => Math.hypot(feetOf(b).x - r.x, feetOf(b).y - r.y) <= SWAT_REACH)) {
           r.windup = WINDUP;
           r.wait = SWAT_EVERY;
         } else r.wait = 20;
@@ -526,6 +530,8 @@ function moveRaiders(g: Game) {
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
     // Mud is only for those on foot, and does no more to a run than honey does.
     if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= mudShare(g.map, r);
+    // With a goose on its leg it goes nowhere, or not as fast.
+    if (r.dash <= 0) v *= 1 - (grips.get(r.id) ?? 0);
     if (dizzy || r.windup > 0) v = 0;
     // A Tom just ahead stops it, unless it is going underneath him and he has not dug in.
     let inWay: Bird | null = null;
@@ -572,8 +578,8 @@ function moveRaiders(g: Game) {
   }
 }
 
-function canAim(g: Game, b: Bird, r: Raider): boolean {
-  return !(r.hp <= 0 || isUnder(g, r) || (((b.kind === "duke" && !b.s.high) || b.kind === "clover") && isFlying(g, r)));
+export function canAim(g: Game, b: Bird, r: Raider): boolean {
+  return !(r.hp <= 0 || isUnder(g, r) || (((b.kind === "duke" && !b.s.high) || b.kind === "clover" || b.kind === "goose") && isFlying(g, r)) || (!!FLOCK[b.kind].goes && isOutOfBounds(r)));
 }
 
 /** The raider a bird would throw at now, leaving out any in `not`. */
@@ -702,6 +708,8 @@ function runBirds(g: Game) {
       }
       continue;
     }
+    // Dizzy or not, she comes down where she went up.
+    if (b.kind === "owl") runOwl(g, b, 1 - reekOn(g, b));
     if (b.stunUntil > g.tick) continue;
     // How much of a tick it is to her, with a skunk about.
     const pace = 1 - reekOn(g, b);
@@ -739,6 +747,9 @@ function runBirds(g: Game) {
         g.events.push({ t: "crow", x: b.x, y: b.y - 40, r: s.range });
         break;
       }
+      case "goose":
+        runGoose(g, b, pace);
+        break;
       default: {
         if (!FLOCK[b.kind].shot || (b.cd -= pace) > 0) break;
         b.cd = 0;

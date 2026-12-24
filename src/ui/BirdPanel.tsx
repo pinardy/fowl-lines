@@ -54,7 +54,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
           <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
         </div>
       )}
-      {def.shot && (
+      {(def.shot || def.goes) && (
         <div className="aims" role="group" aria-label="Aims at">
           {AIMS.map((aim) => (
             <button key={aim} className={t.aim === aim ? "on" : ""} onClick={() => onAim(t.id, aim)} aria-pressed={t.aim === aim}>
