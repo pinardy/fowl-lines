@@ -8,6 +8,7 @@ import { stepCost } from "../game/market";
 import { isOn } from "../game/overlap";
 import { hayOf } from "../game/perks";
 import { isUp } from "../game/river";
+import { EggCorner, Stars } from "./Clutch";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";
@@ -35,15 +36,18 @@ interface Props {
   bank: boolean;
   onMove?(id: number): void;
   onTrick(id: number): void;
+  /** Puts an egg under her. */
+  onSit(id: number): void;
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
-export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onTry, onAim, onSell, onTrick }: Props) {
+export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onTry, onAim, onSell, onTrick, onSit }: Props) {
   const thinkOf = useTry(g, t, onTry);
   const def = FLOCK[t.kind];
   const price = sellPrice(t, g);
   const share = Math.round(((hay ? 1 + hayOf(g) : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
   const friend = friendOf(g, t);
+  const footed = t.s.range > 0 && (dark || hay);
   return (
     <div className="panel">
       <div className="panel-head">
@@ -55,6 +59,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
             <span>
               {t.tally}
               {" seen off"}
+              <Stars n={t.s.stars} />
             </span>
           )}
         </div>
@@ -62,22 +67,26 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
           <Icon name="close" size={18} />
         </button>
       </div>
-      {t.s.range > 0 && (dark || hay) && (
-        <div className={`footing${dark ? " dark" : ""}`}>
-          {dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}
-          <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
-        </div>
-      )}
-      {friend && (
-        <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
-          <BirdPicture kind={friend.bird.kind} w={30} h={30} />
-          <i>♥</i>
-          {friend.says}
+      {(footed || friend) && (
+        <div className={`terms${footed && friend ? " both" : ""}`}>
+          {footed && (
+            <div className={`footing${dark ? " dark" : ""}`}>
+              <span>{dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}</span>
+              <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
+            </div>
+          )}
+          {friend && (
+            <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
+              <BirdPicture kind={friend.bird.kind} w={30} h={30} />
+              <i>♥</i>
+              <span>{friend.says}</span>
+            </div>
+          )}
         </div>
       )}
       {bank && (
         <div className="bank">
-          {isUp(g) ? "Soaked: very slow" : "Floods in the rain"}
+          {isUp(g) ? "Soaked: very slow" : "This bank floods"}
           {onMove && (
             <button onClick={() => onMove(t.id)} aria-label={`Move ${def.name} to a dry spot, free`}>
               Move
@@ -130,7 +139,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
               {next ? (
                 <>
                   <b>{next.name}</b>
-                  <p>{open ? next.blurb : "The other rosette is pinned on. A bird wears only one."}</p>
+                  <p>{open ? next.blurb : "One rosette to a bird."}</p>
                   {open && (
                     <button className={`buy${poor ? " poor" : ""}${cheap ? " cheap" : ""}`} onClick={() => onUpgrade(t.id, path)} aria-disabled={poor}>
                       <Corn size={16} />
@@ -150,14 +159,17 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
-      {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
-      {!def.once && !keeps && (
-        <button className="sell" onClick={() => onSell(t.id)}>
-          {"Sell for "}
-          <Corn size={16} />
-          {price}
-        </button>
-      )}
+      <div className="parting">
+        <EggCorner g={g} t={t} onSit={onSit} />
+        {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
+        {!def.once && !keeps && (
+          <button className="sell" onClick={() => onSell(t.id)}>
+            {"Sell for "}
+            <Corn size={16} />
+            {price}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

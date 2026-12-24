@@ -3,12 +3,14 @@ import { closest, middleOf, pickTarget } from "./aim";
 import { blast, honey, hurt, shove, show, stun } from "./blows";
 import { FLOCK } from "./flock";
 import { liftOf } from "./ground";
+import { knockOff } from "./loft";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
-import { isFlying, isUnder } from "./state";
+import { placeIn } from "./scarecrow";
+import { isFlying, isUnder, isWinged } from "./state";
 import { isClear, stopAt } from "./trees";
-import { HEIGHT, WIDTH, pathOf, pointAt } from "./yards";
+import { HEIGHT, WIDTH } from "./yards";
 
 // Whatever is thrown: how it leaves, how it flies, and what it does when it lands.
 
@@ -27,11 +29,10 @@ const beakOf = (g: Game, b: Bird) => ({ x: b.x + b.face * 9, y: b.y - liftOf(g.m
 /** Which way to throw to hit a raider by the time the shot gets there, and the same along the ground, where the trees are.
     A throw at what flies goes over them, so for that there is none. */
 function aimFrom(g: Game, b: Bird, from: Point, r: Raider, v: number): { angle: number; low: number | null } {
-  const path = pathOf(g.map, r.lane);
   const up = middleOf(g, r);
   let to: Point = r;
   // Aim at where it will be by then. Twice round is near enough.
-  for (let i = 0; i < 2; i++) to = pointAt(path, r.d + r.v * (Math.hypot(to.x - from.x, to.y - up - from.y) / v));
+  for (let i = 0; i < 2; i++) to = placeIn(g, r, Math.hypot(to.x - from.x, to.y - up - from.y) / v);
   return { angle: Math.atan2(to.y - up - from.y, to.x - from.x), low: isFlying(g, r) ? null : Math.atan2(to.y - b.y, to.x - b.x) };
 }
 
@@ -44,7 +45,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   b.cd = Math.max(2, Math.round(HZ / s.rate));
   g.events.push({ t: "throw", kind: def.shot! });
   if (def.shot === "boot") {
-    const to = pointAt(pathOf(g.map, r.lane), r.d + r.v * LOB_TIME);
+    const to = placeIn(g, r, LOB_TIME);
     g.shots.push({
       id: g.nextId++,
       kind: "boot",
@@ -116,22 +117,24 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     else honey(g, r, s);
     return false;
   }
-  const def = RAIDERS[r.kind];
-  hurt(g, r, shot.dmg * (def.flies ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
+  const winged = isWinged(r);
+  hurt(g, r, shot.dmg * (winged ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
   stun(g, r, s.stun);
   if (s.burn) {
     r.burn = Math.max(r.burnUntil > g.tick ? r.burn : 0, s.burn);
     r.burnUntil = g.tick + BURN_FOR * HZ;
   }
-  if (s.ground && def.flies) show(g, r, s.ground);
+  if (s.ground && winged) show(g, r, s.ground);
+  if (shot.kind === "clod") knockOff(g, r);
   if (s.knock) shove(g, r, s.knock);
   // An egg or a clod that bursts does the same to whoever is standing by.
   if (s.splash)
     for (const other of g.raiders) {
       if (other === r || other.hp <= 0 || isUnder(g, other) || Math.hypot(other.x - r.x, other.y - r.y) > s.splash) continue;
-      const flies = RAIDERS[other.kind].flies;
+      const flies = isWinged(other);
       hurt(g, other, shot.dmg * (flies ? s.flyer : 1), { bucket: s.bucket, from: shot.from });
       if (s.ground && flies) show(g, other, s.ground);
+      if (shot.kind === "clod") knockOff(g, other);
     }
   return skip(g, shot, r) || --shot.pierce > 0;
 }
@@ -166,7 +169,7 @@ function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
   });
   if (!next) return false;
   shot.skips--;
-  const to = pointAt(pathOf(g.map, next.lane), next.d + next.v * BOUNCE_TIME);
+  const to = placeIn(g, next, BOUNCE_TIME);
   shot.lob = { sx: tx, sy: ty - 12, tx: to.x, ty: to.y, t: 0, T: BOUNCE_TIME };
   return true;
 }

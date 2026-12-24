@@ -1,15 +1,17 @@
 import type { PointerEvent } from "react";
 import type { Game } from "../game/types";
 import { isWinter } from "../game/frost";
+import { lastRound } from "../game/legs";
 import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
-import { ROUNDS, YARDS } from "../game/yards";
+import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
 import { BrazierButton, type Held } from "./Brazier";
+import { CornChip } from "./CornChip";
 import { Edges, Eggs } from "./Eggs";
 import { Rest } from "./Freeze";
-import { Corn, Icon } from "./Icons";
+import { Icon } from "./Icons";
 import { MarketCorner } from "./Market";
 import { roundName } from "./Sheets";
 import type { Change, Store } from "./store";
@@ -20,6 +22,8 @@ interface Props {
   onStore: Change;
   /** An egg has just gone. */
   alarm: Alarm | null;
+  /** Not 0 when a rook has just been at the corn. */
+  robbed: number;
   /** The brazier is in hand. */
   lit: boolean;
   onPress(kind: Held, e: PointerEvent): void;
@@ -31,7 +35,7 @@ interface Props {
 }
 
 /** Along the top of the yard: the counters, whatever is special about just now, and the buttons for the music, the sound and a rest. */
-export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
+export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
   const winter = isWinter(g.map);
   const music = store.music && !store.muted;
   return (
@@ -39,16 +43,14 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
       <Edges alarm={alarm} />
       <div className={`hud${winter && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
         <Eggs eggs={g.eggs} alarm={alarm} />
-        <div className="chip" title="Corn to spend">
-          <Corn /> <b>{g.corn}</b>
-        </div>
+        <CornChip corn={g.corn} robbed={robbed} />
         <div className="chip round" title={YARDS[g.map].name}>
           {"Round "}
           <b>{roundName(g)}</b>
           {!g.onward && (
             <span>
               {" / "}
-              {ROUNDS}
+              {lastRound(g)}
             </span>
           )}
         </div>
@@ -56,6 +58,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
         {winter && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
         {isOn(g, "fog") && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
         {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
+        {isOn(g, "lamps") && <div className="chip piece lamps">{SET_PIECES.lamps.name}</div>}
         {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className={`hud right${frozen ? " frozen" : ""}`}>
@@ -69,7 +72,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
         <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
           <Icon name={store.muted ? "mute" : "sound"} />
         </button>
-        <Rest busy={g.phase === "wave"} frozen={frozen} onFreeze={onFreeze} onMenu={onMenu} />
+        <Rest busy={g.phase === "wave" && !g.rules.includes("nostop")} frozen={frozen} onFreeze={onFreeze} onMenu={onMenu} />
       </div>
     </>
   );
@@ -83,13 +86,14 @@ export interface Calling {
   early?: number;
 }
 
-export function Banner({ map, n, boss, early }: Calling & { map: number }) {
-  const piece = setPieceOf(map, n);
+/** `own` is which of the yard's own rounds it is. */
+export function Banner({ map, own, n, boss, early }: Calling & { map: number; own: number }) {
+  const piece = setPieceOf(map, own);
   return (
     <div className={`banner${boss ? " boss" : ""}`}>
       {`Round ${n}`}
       {early !== undefined && <small className="early">{`Sent early: +${early} corn`}</small>}
-      {rainsIn(map, n) && !boss && <small>Rain: the river is up</small>}
+      {rainsIn(map, own) && !boss && <small>Rain: the river is up</small>}
       {boss && <small>Something big is coming</small>}
       {piece && <small>{SET_PIECES[piece].text}</small>}
     </div>

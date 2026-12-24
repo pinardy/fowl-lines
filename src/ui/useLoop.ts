@@ -4,20 +4,24 @@ import { heldBack, restLeft, tricksIn } from "../game/abilities";
 import { moveSpot, spotFor } from "../game/birds";
 import { pays } from "../game/blows";
 import { step } from "../game/engine";
+import { whyNotSwing } from "../game/gate";
 import { toGo } from "../game/mischief";
 import { earlyCorn, isOn } from "../game/overlap";
 import { plightOf } from "../game/plight";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
+import { GUEST, guestSpot } from "../game/season";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
+import { strawGhost } from "../render/scarecrow";
 import { clearSprites } from "../render/sprites";
 import { fireGhost } from "../render/winter";
 import { FIRE, type Held } from "./Brazier";
+import { STRAWMAN } from "./Scarecrow";
 import { isSmall, useFit } from "./stage";
 import { useLatest } from "./useLatest";
 
@@ -57,7 +61,7 @@ function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
     `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
@@ -136,9 +140,10 @@ export function useLoop(given: Given) {
         backdrop,
         k,
         words: isSmall(fit.current) ? 1.4 : 1,
-        ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
+        ghost: placing && placing !== FIRE && placing !== STRAWMAN ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : moving === GUEST && g.guest ? guestSpot(g, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        straw: placing === STRAWMAN ? strawGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.
         marks: (g.phase === "build" || frozen) && !sheet && !placing,
         now: awake,

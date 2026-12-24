@@ -51,10 +51,12 @@ function viewOf(map: number, b: Pick<Bird, "x" | "y">): Uint8Array[] {
 }
 
 /** Whether a bird can see a raider who is on the ground. */
-export function canSee(map: number, b: Pick<Bird, "kind" | "x" | "y" | "out">, r: Pick<Raider, "lane" | "d" | "x" | "y">): boolean {
+export function canSee(map: number, b: Pick<Bird, "kind" | "x" | "y" | "out">, r: Pick<Raider, "lane" | "d" | "x" | "y"> & Partial<Pick<Raider, "astray">>): boolean {
   if (!YARDS[map].trees || !needsSight(b.kind)) return true;
   // On the wing, Olive looks from where she has got to.
   if (b.out) return isClear(map, b.out, r);
+  // Nor is a boar always on the path.
+  if (r.astray) return isClear(map, b, r);
   return viewOf(map, b)[r.lane][Math.max(0, Math.min(pathOf(map, r.lane).n - 1, Math.round(r.d / STEP)))] === 1;
 }
 

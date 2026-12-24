@@ -1,6 +1,6 @@
 import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
-import { carried } from "./state";
+import { carried, isAloft } from "./state";
 import { HZ } from "./rounds";
 
 // The raccoon, who has no interest in eggs if there is a chicken to be had. While he has her she is not in the flock at
@@ -23,7 +23,7 @@ const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[
 
 /** Takes the nearest bird in reach, if there is one. Returns whether the flock is one short. */
 export function snatch(g: Game, r: Raider): boolean {
-  if (r.kind !== "raccoon" || r.bird || r.d < NO_SNATCH || r.stunUntil > g.tick) return false;
+  if (r.kind !== "raccoon" || r.bird || r.d < NO_SNATCH || r.stunUntil > g.tick || isAloft(g, r)) return false;
   let prey: Bird | null = null;
   let best = ARM;
   for (const b of g.towers) {
@@ -65,6 +65,6 @@ export function carryOff(g: Game, r: Raider) {
 export function cryFor(g: Game): string {
   const birds = carried(g);
   if (!birds.length) return "";
-  if (birds.length === 1) return `A raccoon has ${FLOCK[birds[0].kind].name}! See him off before the hedge.`;
-  return `Raccoons have ${birds.length} of your chickens! See them off before the hedge.`;
+  if (birds.length === 1) return `A raccoon has ${FLOCK[birds[0].kind].name}! See him off before he gets away.`;
+  return `Raccoons have ${birds.length} of your chickens! See them off before they get away.`;
 }

@@ -1,6 +1,7 @@
 import type { Game, MedalId, RuleId } from "../game/types";
 import { isMedal, isRule } from "../game/honours";
 import { revive } from "../game/revive";
+import { heldSoFar, isOver } from "../game/season";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -22,6 +23,10 @@ export interface Store {
   shown: boolean;
   /** The game that was going on, to carry on with. */
   game: Game | null;
+  /** The same for a season, which is kept apart, so that either can wait for the other. */
+  away: Game | null;
+  /** The most rounds held in one season, whether one has been seen through to the end, and the handicaps that was done under. */
+  season: { best: number; won: boolean; ruled: RuleId[] };
 }
 
 /** Changes some of what is kept, worked out from what is there now. */
@@ -29,7 +34,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] } });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -51,8 +56,13 @@ export function readStore(from?: unknown): Store {
     out.muted = !!raw.muted;
     out.music = raw.music !== false;
     out.shown = !!raw.shown;
-    const game = raw.game;
-    if (game && typeof game == "object" && Array.isArray(game.towers) && Array.isArray(game.raiders) && YARDS[game.map]) out.game = revive(game);
+    if (raw.season && typeof raw.season == "object") out.season = { best: Number(raw.season.best) || 0, won: !!raw.season.won, ruled: only(raw.season.ruled, isRule) };
+    for (const slot of ["game", "away"] as const) {
+      const game = raw[slot];
+      if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !YARDS[game.map]) continue;
+      const g = revive(game);
+      if (slotOf(g) === slot) out[slot] = g;
+    }
   } catch {
     /* no storage, or nonsense in it: start afresh */
   }
@@ -67,14 +77,22 @@ export function writeStore(store: Store) {
   }
 }
 
-/** What a game adds to what is kept about its yard. It can be asked any number of times. */
-export function record(s: Store, g: Game): Pick<Store, "best" | "won" | "medals" | "ruled"> {
+/** Where a game is kept to be carried on with. */
+export const slotOf = (g: Game): "game" | "away" => (g.season ? "away" : "game");
+
+/** What a game adds to what is kept about its yard, or about seasons if it is part of one. It can be asked any number of times. */
+export function record(s: Store, g: Game): Pick<Store, "best" | "won" | "medals" | "ruled" | "season"> {
+  if (g.season) {
+    const { best, won, ruled } = s.season;
+    return { best: s.best, won: s.won, medals: s.medals, ruled: s.ruled, season: { best: Math.max(best, heldSoFar(g)), won: won || isOver(g), ruled: isOver(g) ? [...new Set([...ruled, ...g.rules])] : ruled } };
+  }
   const here = <T,>(all: T[], make: (old: T) => T): T[] => all.map((old, map) => (map === g.map ? make(old) : old));
   return {
     best: here(s.best, (n) => Math.max(n, g.round)),
     won: here(s.won, (won) => won || g.round >= ROUNDS),
     medals: here(s.medals, (had) => [...new Set([...had, ...g.medals])]),
     ruled: here(s.ruled, (had) => (g.medals.length ? [...new Set([...had, ...g.rules])] : had)),
+    season: s.season,
   };
 }
 

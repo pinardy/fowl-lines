@@ -65,6 +65,11 @@
   color: #fbf5dc;
 }
 
+.piece.lamps {
+  background: #3b2d3f;
+  color: #ffe39a;
+}
+
 .piece.cart {
   background: var(--straw);
   color: var(--ink);

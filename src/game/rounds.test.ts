@@ -4,6 +4,7 @@ import { place, sell } from "./birds";
 import { ROOM, loadOf } from "./cart";
 import { sendEarly, sendRound, step } from "./engine";
 import { statsOf } from "./flock";
+import { waysIn } from "./fork";
 import { newGame } from "./fresh";
 import { DARK, inDark } from "./ground";
 import { earlyCorn, headsLeft, isOn, shareLeft } from "./overlap";
@@ -19,6 +20,8 @@ import { bring, run, saved } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
+/** There is no moon indoors. */
+const OUTDOORS = MAPS.filter((map) => YARDS[map].loft === undefined);
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const isBoss = (map: number, round: number) => kindsIn(map, round).some((kind) => RAIDERS[kind].boss);
 /** The first round of a yard with this going on. */
@@ -64,11 +67,13 @@ describe("the rounds of each yard", () => {
     }
   });
 
-  it("have their bosses at the same places, and Bruin last", () => {
+  it("have their bosses at the same places, and one of their own last, or Bruin", () => {
     for (const map of MAPS) {
       expect(upTo(ROUNDS).filter((round) => isBoss(map, round))).toEqual([20, 25, 29, 30]);
-      expect(firstRound("bruin", map)).toBe(ROUNDS);
-      expect(kindsIn(map, ROUNDS + 5)).toContain("bruin");
+      const last = kindsIn(map, ROUNDS).filter((kind) => RAIDERS[kind].boss && kind !== "reynard");
+      expect(last).toHaveLength(1);
+      expect(firstRound(last[0], map)).toBe(ROUNDS);
+      expect(kindsIn(map, ROUNDS + 5)).toContain(last[0]);
     }
   });
 
@@ -123,7 +128,7 @@ describe("set piece rounds", () => {
         expect(isBoss(map, round)).toBe(false);
         if (i) expect(round - later[i - 1]).toBeGreaterThanOrEqual(3);
       }
-      for (const piece of ["cart", "moon"] as const) expect(rounds.map((round) => setPieceOf(map, round))).toContain(piece);
+      for (const piece of ["cart", OUTDOORS.includes(map) ? "moon" : "lamps"] as const) expect(rounds.map((round) => setPieceOf(map, round))).toContain(piece);
     }
     expect(seen.size).toBe(MAPS.length);
   });
@@ -204,14 +209,14 @@ describe("fog", () => {
 
 describe("a full moon", () => {
   it("is mostly wolves, in packs, down every path there is", () => {
-    for (const map of MAPS) {
+    for (const map of OUTDOORS) {
       const queue = queueFor(map, when(map, "moon"), 0);
       const wolves = queue.filter((c) => c.kind === "wolf");
       expect(new Set(queue.map((c) => c.kind))).toEqual(new Set(["wolf", "fox"]));
       expect(wolves.length).toBeGreaterThanOrEqual(4);
       expect(wolves.length * RAIDERS.wolf.hp).toBeGreaterThan(queue.length * RAIDERS.fox.hp);
       expect(wolves.some((c, i) => i > 0 && c.at - wolves[i - 1].at < HZ / 2)).toBe(true);
-      expect(new Set(wolves.map((c) => c.lane)).size).toBe(YARDS[map].lanes.length);
+      expect(new Set(wolves.map((c) => c.lane)).size).toBe(waysIn(map));
     }
   });
 

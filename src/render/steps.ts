@@ -22,7 +22,7 @@ const TURN = Math.PI * 2;
 const RIBBONS = [BARN, "#3a6ea5"] as const;
 const GAINS = ["rgba(255,218,205,0.36)", "rgba(208,226,255,0.4)"] as const;
 
-const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+export const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** An arrow pointing up with its middle at a place, `z` from there to its tip. */
 function traceArrow(ctx: Ctx, x: number, y: number, z: number) {

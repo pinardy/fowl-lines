@@ -54,6 +54,19 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "lay":
         p.word(e.x, e.y - 50, "+1 egg", CREAM, 17);
         break;
+      case "sat":
+        p.word(e.x, e.y - 50, "-1 egg", CREAM, 17);
+        p.dust(e.x, e.y, STRAW, 7);
+        break;
+      case "hatched":
+        p.shards(e.x, e.y - 8, [CREAM, CREAM_DEEP], 12, 3.4);
+        p.stars(e.x, e.y - 14, STRAW, 12);
+        p.feathers(e.x, e.y - 20, FLOCK[e.kind].colors.body, 8, 2.4);
+        break;
+      case "star":
+        p.stars(e.x, e.y - 30, STRAW, 4 + 4 * e.n);
+        p.word(e.x, e.y - 58, "Quicker!", STRAW, 17);
+        break;
       case "honk":
         p.word(e.x, e.y - 58, "Honk!", CREAM, 15);
         break;
@@ -89,6 +102,52 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "swat":
         p.ring(e.x, e.y, e.r, BARN, 0, 20);
         p.thump(e.x, e.y, 40, soil);
+        break;
+      case "jab":
+        p.drops(e.x, e.y, "#cfe8f2", 8);
+        break;
+      case "dunk":
+        p.drops(e.x, e.y - 14, "#cfe8f2", 14);
+        p.ring(e.x, e.y, 44, "#cfe8f2");
+        break;
+      case "flit":
+        p.dust(e.x, e.y - 20, "#eef5d2", 8);
+        break;
+      case "dim":
+        p.dust(e.x, e.y - 24, "#eef5d2", 12);
+        p.word(e.x, Math.max(80, e.y - 142), "Lantern out", "#f6a08e", 18);
+        break;
+      case "howl":
+        p.ring(e.x, e.y - 20, 90, BARN, 0, 24);
+        p.ring(e.x, e.y - 20, 60, BARN, 0, 20);
+        break;
+      case "tumble":
+        p.dust(e.x, e.y, "#e9c888", 6);
+        break;
+      case "thud":
+        p.thump(e.x, e.y, 30, soil);
+        break;
+      case "shed":
+        p.thump(e.x, e.y, 30, soil);
+        p.apples(e.x, e.y, e.r, 26);
+        p.shards(e.x, e.y - 40, ["#439350", "#79c06c", "#2f7a43"], 12, 3);
+        break;
+      case "paw":
+        p.dust(e.x, e.y, soil, 6);
+        break;
+      case "gnaw":
+        p.shards(e.x, e.y - 20, ["#e0bd86", "#b98a54"], 8, 2.6);
+        break;
+      case "dam":
+        p.drops(e.x, e.y, "#cfe8f2", 14);
+        p.ring(e.x, e.y, 60, "#cfe8f2");
+        break;
+      case "bay":
+        for (const size of [50, 80, 110]) p.ring(e.x, e.y - 60, size, "#e6f7fc", 0, 10 + size / 4);
+        break;
+      case "freeze":
+        p.ring(e.x, e.y, 90, "#e6f7fc", 0, 20);
+        p.stars(e.x, e.y - 10, "#ffffff", 14);
         break;
       case "up":
         p.stars(e.x, e.y - 30, STRAW, 10);
@@ -139,7 +198,40 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         break;
       case "taken":
         p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
-        p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        if (e.corn) p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        break;
+      case "curled":
+        p.shards(e.x, e.y - 14, ["#e4c79c", "#7d5a3d"], 5, 2.2);
+        break;
+      case "tipped":
+        p.dust(e.x, e.y, soil, 8);
+        p.stars(e.x, e.y - 18, STRAW, 4);
+        break;
+      case "pinched":
+        p.word(176, Math.min(HEIGHT - 30, e.y - 46), `-${e.n}`, STRAW, 22);
+        p.shards(e.x, e.y - 20, [STRAW, "#c99a2a"], 5, 2.4);
+        break;
+      case "repaid":
+        p.word(e.x, e.y - 58, `+${e.n}`, STRAW, 19);
+        p.shards(e.x, e.y - 24, [STRAW, "#c99a2a"], 6, 2.6);
+        break;
+      case "flown":
+        p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        break;
+      case "swing":
+        p.dust(e.x + 60, e.y, soil, 4);
+        break;
+      case "worn":
+        p.word(e.x, e.y - 58, "Worn out", "#f6a08e", 22);
+        p.dust(e.x + 60, e.y, soil, 9);
+        break;
+      case "rested":
+        p.ring(e.x, e.y - 8, 44, CREAM);
+        break;
+      case "butt":
+        p.word(e.x, e.y - 58, "Stuck!", "#f6a08e", 24);
+        p.shards(e.x + 62, e.y - 14, [CREAM, "#94643a"], 12, 3.4);
+        p.thump(e.x + 62, e.y, 44, soil);
         break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);

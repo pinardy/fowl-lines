@@ -4,6 +4,7 @@ import { pays } from "../game/blows";
 import { FLOCK } from "../game/flock";
 import { plightOf, type Plight } from "../game/plight";
 import { RAIDERS } from "../game/raiders";
+import { beakful } from "../game/rook";
 import { bringFor } from "../game/scout";
 import { Corn, Egg, Icon } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -36,8 +37,42 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
     </>,
   ],
   wading: ["Wading", <path d="M2 8 Q5.3 4 8.7 8 T15.3 8 T22 8 M2 16 Q5.3 12 8.7 16 T15.3 16 T22 16" fill="none" stroke="#3a86b5" strokeWidth="3.2" strokeLinecap="round" />],
+  aloft: [
+    "Up on a beam",
+    <>
+      <path d="M1 14.5 H23 V20 H1 Z" fill="#a56c3d" stroke="#4b2c19" strokeWidth="1.4" />
+      <path d="M12 1.5 L18 8 H14.2 V12.5 H9.8 V8 H6 Z" fill="#3a86b5" />
+    </>,
+  ],
   sliding: ["Sliding on ice", <path d="M12 2.5 V21.5 M3.8 7.2 L20.2 16.8 M20.2 7.2 L3.8 16.8 M9 3.5 L12 6 L15 3.5 M9 20.5 L12 18 L15 20.5" fill="none" stroke="#4a9cc4" strokeWidth="2.4" strokeLinecap="round" />],
+  curled: [
+    "Curled up",
+    <>
+      <path d="M12.0 1.0 L14.1 4.1 L17.5 2.5 L17.8 6.2 L21.5 6.5 L19.9 9.9 L23.0 12.0 L19.9 14.1 L21.5 17.5 L17.8 17.8 L17.5 21.5 L14.1 19.9 L12.0 23.0 L9.9 19.9 L6.5 21.5 L6.2 17.8 L2.5 17.5 L4.1 14.1 L1.0 12.0 L4.1 9.9 L2.5 6.5 L6.2 6.2 L6.5 2.5 L9.9 4.1 Z" fill="#5b3f2b" />
+      <path d="M8 9.5 L9.6 11 M12 7.5 V9.8 M16 9.5 L14.4 11 M8.6 15 L10 13.8 M15.4 15 L14 13.8" stroke="#e4c79c" strokeWidth="1.5" strokeLinecap="round" />
+    </>,
+  ],
+  over: [
+    "Belly up",
+    <>
+      <path d="M20.4 13.3 L22.6 15.6 L19.1 16.5 L19.6 19.3 L16.1 18.8 L14.8 21.4 L12.0 19.6 L9.2 21.4 L7.9 18.8 L4.4 19.3 L4.9 16.5 L1.4 15.6 L3.6 13.3 Z" fill="#5b3f2b" />
+      <path d="M7 12 L6 5.6 M10.4 12 L10 4.6 M13.8 12 L14.4 4.6 M17 12 L18.4 5.6" stroke="#8a6143" strokeWidth="2.4" strokeLinecap="round" />
+      <ellipse cx="12" cy="12.8" rx="8.4" ry="3.8" fill="#f1dcb8" />
+      <circle cx="3.4" cy="11" r="1.9" fill="#2b1a12" />
+    </>,
+  ],
 };
+
+/** What a rook is after, or has already: corn, and no eggs. */
+function Beak({ g, r }: { g: Game; r: Raider }) {
+  const n = r.beak || beakful(g, r);
+  return (
+    <span className={r.beak ? "has" : ""} role="img" aria-label={r.beak ? `Has ${n} of your corn` : `Takes ${n} corn if she gets in`}>
+      <Corn size={30} />
+      {`−${n}`}
+    </span>
+  );
+}
 
 /** What takes the shop's place while a raider is picked: how much is left of it, what it is after and what it pays, and what to do about it. */
 export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): void }) {
@@ -46,6 +81,7 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
   const left = Math.max(1, Math.ceil(r.hp));
   const takes = r.loot || eggs;
   const all = takes > 50;
+  const robs = !!RAIDERS[r.kind].robs;
   // What it has already got hold of, which is lost if it gets back to the hedge.
   const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
   return (
@@ -69,10 +105,14 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
         <span>{left}</span>
       </div>
       <div className="stakes">
-        <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
-          {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} />}
-          {r.bird ? "−1" : all ? "All" : `−${takes}`}
-        </span>
+        {robs ? (
+          <Beak g={g} r={r} />
+        ) : (
+          <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
+            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} />}
+            {r.bird ? "−1" : all ? "All" : `−${takes}`}
+          </span>
+        )}
         <span role="img" aria-label={`Pays ${pays(g, r)} corn`}>
           <Corn size={30} />
           {`+${pays(g, r)}`}

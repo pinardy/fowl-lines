@@ -16,7 +16,7 @@ import { bring, put as putAt, round, run } from "./testing";
 const WITH_PATHS = FLOCK_ORDER.filter((kind) => FLOCK[kind].paths);
 /** Somewhere each sort of bird can go in Long Meadow, all near the first straight down. */
 const SPOTS = { grass: [800, 300], path: [840, 400], water: [740, 460] } as const;
-const put = (g: Game, kind: FlockId, up: Up, [x, y]: readonly [number, number] = SPOTS[FLOCK[kind].ground]): Bird => putAt(Object.assign(g, { corn: 1e6 }), kind, x, y, up);
+const put = (g: Game, kind: FlockId, up: Up, [x, y]: readonly [number, number] = SPOTS[FLOCK[kind].ground]): Bird => putAt(Object.assign(g, { corn: 1e6, scarecrow: null }), kind, x, y, up);
 
 /** Along the first straight down, level with the spots above. */
 const NEAR = 350;

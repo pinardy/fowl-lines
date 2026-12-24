@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game } from "./game/types";
 import { newGame } from "./game/fresh";
+import { newSeason } from "./game/season";
 import { setMusicOn, startMusic } from "./audio/music";
 import { play, setMuted, unlockAudio } from "./audio/sounds";
 import { GameScreen } from "./ui/GameScreen";
@@ -44,6 +45,7 @@ export function App({ first }: { first: Store }) {
           store={store}
           onPlay={(map) => start(newGame(map, store.rules, freshSeed()))}
           onCarryOn={() => store.game && start(copyGame(store.game))}
+          onSeason={(again) => start(store.away && !again ? copyGame(store.away) : newSeason(store.rules, freshSeed()))}
           onRules={(rules) => change(() => ({ rules }))}
           onMute={() => {
             unlockAudio();

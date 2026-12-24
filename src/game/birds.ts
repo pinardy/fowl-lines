@@ -1,26 +1,30 @@
 import type { Aim, Bird, FlockId, Game, Spot } from "./types";
 import { FLOCK, SCRATCH_EVERY, SELL_BACK, canUpgrade, statsOf } from "./flock";
+import { nearGate } from "./fork";
 import { NEW_BIRD } from "./fresh";
 import { reunite } from "./friends";
 import { warmNear } from "./frost";
 import { baleNear } from "./ground";
+import { isHatching } from "./hatch";
 import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
+import { strawNear } from "./scarecrow";
 import { birdOf, carried, everyBird, has } from "./state";
 import { inTree } from "./trees";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, nearestLane, pathOf, pointAt } from "./yards";
 
 // What the player does with the birds: puts them down, sells them, buys them rosettes, and moves them out of the wet.
 
-/** What is in the way of a bird just here: somebody else, a place kept for somebody, or a brazier. Nothing is "". Those on the path are only in each other's way. */
+/** What is in the way of a bird just here: somebody else, a place kept for somebody, the scarecrow, or a brazier. Nothing is "". Those on the path are only in each other's way. */
 function inTheWay(g: Game, kind: FlockId, x: number, y: number): string {
   if (FLOCK[kind].ground === "path") return g.towers.some((b) => FLOCK[b.kind].ground === "path" && Math.hypot(b.x - x, b.y - y) < 40) ? "Somebody is there already" : "";
   const nest = carried(g).find((b) => Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2);
   if (nest) return `That is ${FLOCK[nest.kind].name}'s place`;
   if (g.towers.some((b) => FLOCK[b.kind].ground !== "path" && Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2)) return "Somebody is there already";
+  if (strawNear(g, x, y)) return "The scarecrow is there";
   return warmNear(g, x, y) ? "Too near the brazier" : "";
 }
 
@@ -40,7 +44,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (near.d < 150 || near.d > path.length - 110) return { ...spot, why: "Too near the end of the path" };
     const mid = pointAt(path, near.d);
     Object.assign(spot, { x: mid.x, y: mid.y, d: near.d });
-    const why = inTheWay(g, kind, mid.x, mid.y);
+    const why = nearGate(g.map, mid) ? "Too near the gate" : inTheWay(g, kind, mid.x, mid.y);
     return { ...spot, ok: !why, why };
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
@@ -51,6 +55,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     }
   } else {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
+    if (nearGate(g.map, spot)) return { ...spot, why: "Too near the gate" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
     if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
@@ -90,6 +95,7 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   };
   if (kind === "goldie" && g.phase === "wave") startLate(bird);
   g.corn -= cost;
+  if (g.gift === kind) g.gift = null;
   if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
   g.peak = Math.max(g.peak, everyBird(g).length);
@@ -129,13 +135,14 @@ export function letGo(g: Game, id: number): Sold | null {
 
 export const sell = (g: Game, id: number): boolean => letGo(g, id) !== null;
 
-/** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps. */
+/** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps, and no other egg on the go if she has one. */
 export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
   from === g &&
   (g.phase === "build" || g.phase === "wave") &&
   g.corn >= paid &&
   !birdOf(g, bird.id) &&
   !isFull(g, bird.kind) &&
+  !(bird.sits > 0 && isHatching(g)) &&
   !inTheWay(g, bird.kind, bird.x, bird.y);
 
 /**

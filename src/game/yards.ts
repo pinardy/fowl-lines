@@ -33,6 +33,7 @@ export const YARDS: readonly Yard[] = [
         [40, 260],
       ],
     ],
+    scarecrow: { x: 906, y: 400 },
     ponds: [
       { x: 540, y: 150, rx: 78, ry: 40 },
       { x: 740, y: 470, rx: 44, ry: 60 },
@@ -61,6 +62,7 @@ export const YARDS: readonly Yard[] = [
         [40, 620],
       ],
     ],
+    scarecrow: { x: 868, y: 500 },
     ponds: [{ x: 525, y: 440, rx: 170, ry: 110 }],
     bales: [
       { x: 732, y: 556 },
@@ -86,6 +88,7 @@ export const YARDS: readonly Yard[] = [
         [40, 540],
       ],
     ],
+    scarecrow: { x: 850, y: 446 },
     ponds: [{ x: 570, y: 420, rx: 62, ry: 48 }],
     bales: [
       { x: 636, y: 284 },
@@ -124,6 +127,7 @@ export const YARDS: readonly Yard[] = [
         [40, 400],
       ],
     ],
+    scarecrow: { x: 888, y: 262 },
     ponds: [
       { x: 575, y: 192, rx: 92, ry: 46 },
       { x: 475, y: 595, rx: 84, ry: 44 },
@@ -160,6 +164,7 @@ export const YARDS: readonly Yard[] = [
         [40, 560],
       ],
     ],
+    scarecrow: { x: 918, y: 520 },
     ponds: [{ x: 550, y: 400, rx: 46, ry: 50 }],
     bales: [
       { x: 750, y: 400 },
@@ -204,6 +209,7 @@ export const YARDS: readonly Yard[] = [
         [40, 430],
       ],
     ],
+    scarecrow: { x: 860, y: 258 },
     ponds: [],
     bales: [
       { x: 720, y: 330 },
@@ -244,6 +250,7 @@ export const YARDS: readonly Yard[] = [
       ],
     ],
     // Not frozen over: Puddles has seen to that.
+    scarecrow: { x: 872, y: 588 },
     ponds: [
       { x: 690, y: 440, rx: 84, ry: 52 },
     ],
@@ -263,6 +270,89 @@ export const YARDS: readonly Yard[] = [
         { lane: 0, from: 1450, to: 1590 },
       ],
     },
+  },
+  {
+    name: "The Barn",
+    grade: "Medium",
+    time: "dusk",
+    corn: 400,
+    eggs: 20,
+    blurb: "Some raiders take the short way, along the beams.",
+    tip: "Dot and Rusty knock raiders off the beams.",
+    // Up and down the floor, and nearly straight across overhead.
+    lanes: [
+      [
+        [1070, 570],
+        [880, 570],
+        [880, 190],
+        [670, 190],
+        [670, 600],
+        [410, 600],
+        [410, 230],
+        [200, 230],
+        [200, 470],
+        [40, 470],
+      ],
+      [
+        [1070, 300],
+        [560, 300],
+        [560, 430],
+        [200, 430],
+      ],
+    ],
+    loft: 1,
+    scarecrow: { x: 812, y: 540 },
+    // A drinking trough.
+    ponds: [{ x: 776, y: 452, rx: 66, ry: 36 }],
+    bales: [
+      { x: 776, y: 350 },
+      { x: 540, y: 520 },
+      { x: 304, y: 340 },
+      { x: 300, y: 600 },
+    ],
+    mud: [],
+  },
+  {
+    name: "Crossroads",
+    grade: "Medium",
+    time: "day",
+    corn: 380,
+    eggs: 20,
+    blurb: "The path forks. The gate decides which way they go.",
+    tip: "Tap the gate to send them the long way, until it wears out.",
+    // The short way and the long way. They are one path up to the fork, and again at the henhouse (see fork.ts).
+    lanes: [
+      [
+        [1070, 360],
+        [700, 360],
+        [700, 210],
+        [150, 210],
+        [150, 400],
+        [40, 400],
+      ],
+      [
+        [1070, 360],
+        [700, 360],
+        [700, 500],
+        [870, 500],
+        [870, 630],
+        [150, 630],
+        [150, 400],
+        [40, 400],
+      ],
+    ],
+    scarecrow: { x: 872, y: 428 },
+    ponds: [
+      { x: 835, y: 262, rx: 84, ry: 48 },
+      { x: 440, y: 530, rx: 84, ry: 48 },
+    ],
+    bales: [
+      { x: 785, y: 432 },
+      { x: 440, y: 296 },
+      { x: 236, y: 540 },
+    ],
+    mud: [{ lane: 0, from: 760, to: 920 }],
+    gate: { x: 642, y: 360, post: 44 },
   },
 ];
 
@@ -353,9 +443,27 @@ export function faceAt(map: number, { x, y }: Point): 1 | -1 {
   return pathOf(map, near.lane).xs[Math.round(near.d / STEP)] >= x ? 1 : -1;
 }
 
-/** The nearest place on any of a yard's paths, and which path that is. */
+/** Whether a lane is the one along the beams, where nobody can be put down and nothing lies about. */
+export const isLoft = (map: number, lane: number): boolean => YARDS[map].loft === lane;
+
+const feet = new Map<number, number>();
+/** How far along the floor the beams come down. */
+export function footOf(map: number): number {
+  let foot = feet.get(map);
+  if (foot === undefined) {
+    const { xs, ys, n } = pathOf(map, YARDS[map].loft);
+    feet.set(map, (foot = nearestOn(pathOf(map), xs[n - 1], ys[n - 1]).d));
+  }
+  return foot;
+}
+
+/** How far there is still to go from a place on a path. From the end of the beams there is a bit of floor as well. */
+export const toHenhouse = (map: number, lane: number, d: number): number => pathOf(map, lane).length - d + (isLoft(map, lane) ? pathOf(map).length - footOf(map) : 0);
+
+/** The nearest place on any of a yard's paths, and which path that is. The beams are over everybody's heads, so they do not count. */
 export function nearestLane(map: number, x: number, y: number) {
   return pathsOf(map)
     .map((path, lane) => ({ lane, ...nearestOn(path, x, y) }))
+    .filter(({ lane }) => !isLoft(map, lane))
     .reduce((a, b) => (b.gap < a.gap ? b : a));
 }

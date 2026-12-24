@@ -3,10 +3,12 @@ import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { BRAZIER, isWinter } from "./frost";
 import { HAY, onBale } from "./ground";
 import { halved } from "./honours";
+import { eggsOnce, lastRound, ownRound } from "./legs";
+import { MAX_EGGS } from "./mischief";
 import { RAIDERS } from "./raiders";
 import { kindsIn } from "./rounds";
 import { has, isFlying } from "./state";
-import { ROUNDS, YARDS, pathOf } from "./yards";
+import { YARDS, pathOf, toHenhouse } from "./yards";
 
 // What can be had on market days (see market.ts), and what each of them does. A perk is asked for by name wherever it
 // matters (`has`), and most of it is asked here.
@@ -48,9 +50,9 @@ export interface Perk {
 }
 
 /** Whether a bird can be put anywhere in this yard at all. */
-const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river;
+export const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river;
 /** The rounds there are still to go, playing on not counted. */
-const toCome = (g: Game): number => (g.onward ? MARKET_LATER : ROUNDS - g.round);
+const toCome = (g: Game): number => (g.onward ? MARKET_LATER : lastRound(g) - g.round);
 
 export const PERKS: readonly Perk[] = [
   {
@@ -74,7 +76,7 @@ export const PERKS: readonly Perk[] = [
   { id: "bounce", name: "Rubber eggs", text: "Every egg bounces on to another raider.", sort: "throw" },
   { id: "light", name: "Nowhere to hide", text: "Raiders in Dot's light take a fifth more damage.", sort: "throw" },
   { id: "twice", name: "Second helpings", text: "Shelly and Pepper go off twice.", sort: "help" },
-  { id: "encore", name: "Once more", text: "Every trick can be done twice, then takes a longer rest.", sort: "help", use: (g) => g.towers.some((b) => isPinned(b.up)) },
+  { id: "encore", name: "Once more", text: "Every trick can be done twice, then takes a longer rest.", sort: "help", use: (g) => !g.rules.includes("notricks") && g.towers.some((b) => isPinned(b.up)) },
   { id: "tom", name: "Tough old bird", text: "Tom gets up again once a round.", sort: "help" },
   { id: "nests", name: "Full nests", text: "After each round, one lost egg comes back.", sort: "help" },
 ];
@@ -84,7 +86,7 @@ export const perkOf = (id: PerkId): Perk => BY_ID.get(id)!;
 export const isPerk = (id: unknown): id is PerkId => BY_ID.has(id as PerkId);
 
 function flyersToCome(g: Game): boolean {
-  for (let round = g.round + 1; round <= g.round + toCome(g); round++) if (kindsIn(g.map, round).some((kind) => RAIDERS[kind].flies)) return true;
+  for (let round = g.round + 1; round <= g.round + toCome(g); round++) if (kindsIn(g.map, ownRound(g, round)).some((kind) => RAIDERS[kind].flies)) return true;
   return false;
 }
 
@@ -127,7 +129,7 @@ export function deepMud(g: Game, r: Raider, share: number): number {
 }
 
 /** How far along a path the back door begins. */
-export const backDoor = (map: number, lane: number): number => pathOf(map, lane).length - BACK_DOOR;
+export const backDoor = (map: number, lane: number): number => toHenhouse(map, lane, 0) - BACK_DOOR;
 /** How many times over a raider pays, for where it was seen off. */
 export const doorShare = (g: Game, r: Raider): number => (has(g, "door") && r.d >= backDoor(g.map, r.lane) ? 2 : 1);
 
@@ -140,7 +142,8 @@ export function perkPay(g: Game) {
     g.corn += n;
     if (n) g.events.push({ t: "corn", x, y, n });
   }
-  if (has(g, "nests") && g.eggs < YARDS[g.map].eggs) {
+  // One that was put under a hen is not lost.
+  if (has(g, "nests") && g.eggs + g.sat < Math.min(MAX_EGGS, eggsOnce(g))) {
     g.eggs++;
     g.events.push({ t: "saved", x, y: y - 24, eggs: 1 });
   }

@@ -142,6 +142,7 @@ describe("the stoat", () => {
 
   it("is the first to be aimed at near the hedge, and is led the way it is going", () => {
     const g = yard(["stoat", END - 1], ["fox", 330]);
+    g.scarecrow = null;
     until(g, carrying);
     const [thief, fox] = g.raiders;
     Object.assign(thief, { hp: 500, d: 420 });
@@ -264,7 +265,7 @@ describe("the rounds they come in", () => {
   it("brings them in one new kind at a time, and never a piglet by itself", () => {
     expect([firstRound("stoat", 0), firstRound("skunk", 0), firstRound("sow", 0)]).toEqual([7, 12, 16]);
     expect(firstRound("piglet", 0)).toBe(firstRound("sow", 0));
-    const fresh = RAIDER_ORDER.filter((kind) => kind !== "piglet").map((kind) => firstRound(kind, 0)!);
+    const fresh = RAIDER_ORDER.filter((kind) => kind !== "piglet").flatMap((kind) => firstRound(kind, 0) ?? []);
     expect(new Set(fresh).size).toBe(fresh.length);
     expect(fresh).toEqual([...fresh].sort((a, b) => a - b));
     for (let round = 1; round <= ROUNDS + 40; round++) {

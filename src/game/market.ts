@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, PerkId } from "./types";
 import { FLOCK, FLOCK_ORDER, canUpgrade } from "./flock";
 import { isFull } from "./honours";
+import { lastRound } from "./legs";
 import { MARKET_LATER, PERKS, isPerk, type Perk } from "./perks";
 import { restat } from "./restat";
 import { everyBird, has } from "./state";
@@ -23,9 +24,12 @@ const RIBBON = 0.8;
 
 /** Whether there is a market after this round. */
 export const isMarketRound = (round: number): boolean => (round < ROUNDS ? round > 0 && round % MARKET_EVERY === 0 : round > ROUNDS && (round - ROUNDS) % MARKET_LATER === 0);
+/** The same for a leg of a season, which is short, so they come sooner. There is none for the last round alone. */
+const LEG_EVERY = 3;
+export const marketAfter = (g: Game, round: number): boolean => (g.season ? round > 0 && round % LEG_EVERY === 0 && round < lastRound(g) - 1 : isMarketRound(round));
 
 /** Numbers from 0 to 1, always the same ones for the same seed. */
-function dice(seed: number): () => number {
+export function dice(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -83,8 +87,9 @@ export function mendMarket(g: Game) {
 /** To the nearest 5. */
 const tidy = (corn: number): number => Math.round(corn / 5) * 5;
 
-/** What a bird costs now. */
-export const birdCost = (g: Game, kind: FlockId): number => (has(g, "faces") && !g.had.includes(kind) ? tidy(FLOCK[kind].cost * NEW_FACE) : FLOCK[kind].cost);
+/** What a bird costs to buy, and what one costs now, which is nothing for whoever has just hatched. */
+const fullCost = (g: Game, kind: FlockId): number => (has(g, "faces") && !g.had.includes(kind) ? tidy(FLOCK[kind].cost * NEW_FACE) : FLOCK[kind].cost);
+export const birdCost = (g: Game, kind: FlockId): number => (g.gift === kind ? 0 : fullCost(g, kind));
 
 /** Whether there is corn for one more of a kind of bird, and room for her under the handicaps. */
 export const canBuy = (g: Game, kind: FlockId): boolean => g.corn >= birdCost(g, kind) && !isFull(g, kind);
@@ -100,7 +105,7 @@ export const canStep = (g: Game, b: Bird, path: number): boolean => !!FLOCK[b.ki
 
 /** What it would cost to have a bird like this one again. Nobody sells for more, or a perk would be a way to make corn. */
 export function costAgain(g: Game, b: Bird): number {
-  let sum = birdCost(g, b.kind);
+  let sum = fullCost(g, b.kind);
   for (const path of [0, 1]) for (let i = 0; i < b.up[path]; i++) sum += stepCost(g, b.kind, path, i);
   return sum;
 }

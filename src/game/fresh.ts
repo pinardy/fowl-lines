@@ -1,6 +1,10 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { findTwin } from "./lynx";
+import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
-import { HZ, toughness } from "./rounds";
+import { toughIn } from "./legs";
+import { HZ } from "./rounds";
+import { newScarecrow } from "./scarecrow";
 import { YARDS, pathOf, pointAt } from "./yards";
 
 // How everything is when it is new: a game, a bird and a raider. Something added to a bird or a raider in types.ts has
@@ -39,6 +43,14 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     offer: [],
     had: [],
     braziers: [],
+    dam: 0,
+    glaze: [],
+    gate: freshGate(map),
+    season: null,
+    guest: null,
+    sat: 0,
+    gift: null,
+    scarecrow: newScarecrow(map),
     events: [],
   };
 }
@@ -63,6 +75,8 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   encore: 0,
   out: null,
   tally: 0,
+  dimUntil: 0,
+  sits: 0,
 };
 
 /** The same for a raider. */
@@ -86,16 +100,28 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   bite: -1,
   windup: 0,
   dash: 0,
+  goal: -1,
+  astray: 0,
   v: 0,
   loot: 0,
   shoved: 0,
   bird: null,
   risen: false,
+  off: 0,
+  lamp: 0,
+  twin: 0,
+  wild: false,
+  leap: null,
+  curlUntil: 0,
+  overUntil: 0,
+  curls: 0,
+  beak: 0,
+  balk: 0,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
 export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
-  const tough = toughness(round);
+  const tough = toughIn(g, round);
   const hp = Math.round(RAIDERS[kind].hp * tough);
   const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
   const { x, y } = pointAt(pathOf(g.map, lane), d);
@@ -117,5 +143,6 @@ export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: num
     stride: ((id + 1) * 1.7) % 6,
   };
   g.raiders.push(r);
+  findTwin(g, r);
   return r;
 }

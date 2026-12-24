@@ -1,12 +1,17 @@
 import type { Bird, Game, Raider, Stats } from "./types";
 import { closest } from "./aim";
+import { curlUp, prickly, tipOver } from "./hedgehog";
+import { STARS, starsOf } from "./hands";
 import { halved } from "./honours";
 import { recover } from "./mischief";
+import { enrage } from "./lynx";
+import { heightOf, knockOff } from "./loft";
 import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
+import { repay } from "./rook";
 import { HZ } from "./rounds";
-import { everyBird, isFlying, isUnder, pushedBack } from "./state";
+import { everyBird, isFlying, isUnder, isWinged, pushedBack } from "./state";
 
 // Everything that can be done to a raider: hurting it, pushing it back, holding it up, and showing it to the birds.
 
@@ -21,6 +26,8 @@ const SPOOKED = 1.5;
 interface Blow {
   /** Goes past a bucket as if it were not there. */
   through?: boolean;
+  /** Gets in under a hedgehog's spines: bees, and fire. */
+  under?: boolean;
   /** Damage to a bucket is multiplied by this. */
   bucket?: number;
   /** The bird who gets the credit. */
@@ -34,7 +41,7 @@ export const pays = (g: Game, r: Raider): number =>
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0) return;
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
-  dmg *= litShare(g, r);
+  dmg *= litShare(g, r) * prickly(g, r, how.under);
   if (r.bucket > 0 && !how.through) {
     r.bucket = Math.max(0, r.bucket - dmg * (how.bucket ?? 1));
     r.flash = 3;
@@ -49,12 +56,14 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     if (!r.risen) g.seenOff++;
     // She gets it even from under a raccoon's arm.
     const by = how.from ? everyBird(g).find((b) => b.id === how.from) : undefined;
-    if (by) by.tally++;
+    if (by && ++by.tally && STARS.includes(by.tally)) g.events.push({ t: "star", x: by.x, y: by.y, n: starsOf(by) });
     recover(g, r);
+    repay(g, r);
     sitDown(g, r);
-    g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });
+    enrage(g, r);
+    g.events.push({ t: "off", x: r.x, y: r.y - heightOf(g, r), kind: r.kind, corn });
     if (r.swarm && r.slowUntil > g.tick) swarmOn(g, r);
-  }
+  } else curlUp(g, r);
 }
 
 /** The bees on a raider that has gone move to the nearest one that has none. */
@@ -70,6 +79,7 @@ const heels = (r: Raider): number => Math.min(1, HEELS / Math.max(1, r.shoved));
 
 /** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
 export function shove(g: Game, r: Raider, by: number) {
+  tipOver(g, r);
   if (r.dash > 0) return;
   by *= (RAIDERS[r.kind].boss ? 0.25 : 1) * heels(r);
   r.d = pushedBack(g, r, by);
@@ -107,10 +117,12 @@ export function blast(g: Game, x: number, y: number, radius: number, dmg: number
   for (const r of g.raiders) {
     if (r.hp <= 0 || (!how.air && isFlying(g, r)) || (!how.under && isUnder(g, r)) || Math.hypot(r.x - x, r.y - y) > radius + RAIDERS[r.kind].girth * 0.5)
       continue;
+    tipOver(g, r);
     hurt(g, r, dmg, { bucket: how.bucket, from: how.from });
     if (how.stun) stun(g, r, how.stun);
     if (how.honey?.slow) honey(g, r, how.honey);
-    if (how.ground && RAIDERS[r.kind].flies) show(g, r, how.ground);
+    if (how.ground && isWinged(r)) show(g, r, how.ground);
+    if (how.ground) knockOff(g, r);
   }
 }
 
@@ -121,6 +133,7 @@ export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
     shove(g, r, knock);
     stun(g, r, b.s.stun * heels(r));
     show(g, r, b.s.ground);
+    knockOff(g, r);
     if (b.s.dmg) hurt(g, r, b.s.dmg, { through: true, from: b.id });
     if (b.s.spook) r.spookUntil = g.tick + Math.round(b.s.spook * HZ);
   }

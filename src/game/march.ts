@@ -1,21 +1,30 @@
 import type { Bird, Game, Raider } from "./types";
 import { hurt, shove, show } from "./blows";
-import { BOSS_TURNS } from "./bosses";
+import { charge } from "./boar";
+import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
+import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
+import { leanOn, tickGate } from "./gate";
 import { mudShare } from "./ground";
+import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
+import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
 import { deepMud } from "./perks";
 import { LADEN, snatch } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { restat } from "./restat";
 import { isUp, wadeShare } from "./river";
+import { pinch } from "./rook";
 import { HZ } from "./rounds";
+import { ownRound } from "./legs";
+import { mindHim, placeOf } from "./scarecrow";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
-import { heading, isFlying, isUnder, onFoot } from "./state";
-import { faceAlong, pathOf, pointAt } from "./yards";
+import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
+import { stray } from "./strays";
+import { faceAlong, pathOf } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
 
@@ -29,19 +38,19 @@ const GROUNDED = 0.6;
 /** What bees and burning do to it, once a second. */
 function smart(g: Game, r: Raider) {
   if ((g.tick + r.id) % HZ) return;
-  if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true });
-  if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true });
+  if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true, under: true });
+  if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true, under: true });
 }
 
 /** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
 function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
-  if (r.stunUntil > g.tick || r.windup > 0) return 0;
-  const { speed, flies } = RAIDERS[r.kind];
+  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0 || r.leap || isHuddled(g, r)) return 0;
+  const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
-  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r);
+  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r, ownRound(g, r.round)) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
-  if (flies && r.shownUntil > g.tick) v *= GROUNDED;
+  if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
   return r.dash > 0 ? v : v * (1 - grip);
@@ -49,18 +58,19 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
 
 /** The Tom just ahead of it, if there is one. It can go underneath him, unless he has dug in. */
 function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
+  if (r.off) return undefined;
   const under = isUnder(g, r);
   const reach = 16 + RAIDERS[r.kind].girth * 0.4;
   return toms.filter((b) => {
-    const gap = (b.d - r.d) * heading(r);
-    return b.hp > 0 && (!under || b.power > 0) && b.lane === r.lane && gap >= -6 && gap <= reach;
+    const gap = between(g.map, r, b) * heading(r);
+    return b.hp > 0 && (!under || b.power > 0) && gap >= -6 && gap <= reach;
   }).pop();
 }
 
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.windup > 0) return;
+  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r)) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;
@@ -76,11 +86,12 @@ function bite(g: Game, r: Raider, tom: Bird) {
 
 /** Moves it along its path. */
 function walk(g: Game, r: Raider, v: number) {
+  if (r.off) return stray(g, r, v);
   const way = heading(r);
   r.v = v * way;
   r.d += r.v;
   r.stride += v * 0.3;
-  const at = pointAt(pathOf(g.map, r.lane), r.d);
+  const at = placeOf(g, r, r.d);
   r.x = at.x;
   r.y = at.y;
   r.face = faceAlong(at, way, r.face);
@@ -91,7 +102,7 @@ function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
     flee(g, r, loseEggs(g, r.loot, true));
-  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r)) {
+  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r) && !pinch(g, r)) {
     r.hp = 0;
     const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
     g.events.push({ t: "in", kind: r.kind, eggs });
@@ -99,6 +110,7 @@ function arrive(g: Game, r: Raider) {
 }
 
 export function moveRaiders(g: Game) {
+  tickGate(g);
   const toms = g.towers.filter((b) => b.kind === "tom");
   const grips = gripsOn(g);
   const up = isUp(g);
@@ -109,7 +121,8 @@ export function moveRaiders(g: Game) {
     if (r.flash > 0) r.flash--;
     smart(g, r);
     if (r.hp <= 0) continue;
-    if (r.stunUntil <= g.tick) BOSS_TURNS[r.kind]?.(g, r);
+    holdOn(g, r);
+    (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
     if (tom) {
@@ -119,7 +132,11 @@ export function moveRaiders(g: Game) {
       v = Math.min(v, crawl);
       nibble(g, r);
     } else r.bite = -1;
-    walk(g, r, v);
+    const was = r.d;
+    walk(g, r, mindHim(g, r, v));
+    leanOn(g, r, was);
+    charge(g, r);
+    comeDown(g, r);
     if (snatch(g, r)) restat(g);
     else arrive(g, r);
   }

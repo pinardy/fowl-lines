@@ -1,0 +1,16 @@
+/* A rook at the corn. Like an egg that has been taken (at the end of yard.css), but only half as much of it. */
+.corn {
+  position: relative;
+  transform-origin: 30% 0;
+}
+
+.corn.robbed {
+  box-shadow: 0 0 0 3px var(--straw);
+  animation: robbed 0.5s ease-out;
+}
+
+@keyframes robbed {
+  30% {
+    transform: scale(1.09);
+  }
+}

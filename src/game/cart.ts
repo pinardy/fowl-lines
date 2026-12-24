@@ -1,8 +1,10 @@
 import type { Cart, Game, Raider } from "./types";
+import { between } from "./fork";
 import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
 import { cartShare } from "./river";
 import { HZ } from "./rounds";
+import { ownRound } from "./legs";
 import { cartLane } from "./setpieces";
 import { heading } from "./state";
 import { faceAlong, pathOf, pointAt } from "./yards";
@@ -35,8 +37,9 @@ function park(g: Game, cart: Cart) {
 /** Sends the cart out. If there is one on its way still, that one is home. */
 export function sendCart(g: Game, round: number) {
   if (g.cart) home(g, g.cart);
-  const full = loadOf(round);
-  g.cart = { round, lane: cartLane(g.map, round), d: 0, v: 0, x: 0, y: 0, face: -1, load: full, full };
+  const own = ownRound(g, round);
+  const full = loadOf(own);
+  g.cart = { round, lane: cartLane(g.map, own), d: 0, v: 0, x: 0, y: 0, face: -1, load: full, full };
   park(g, g.cart);
 }
 
@@ -58,7 +61,7 @@ export function rollCart(g: Game, onFoot: (r: Raider) => boolean): readonly Raid
   const { cart } = g;
   if (!cart) return [];
   const hungry = g.raiders.filter((r) => isHungry(r, onFoot));
-  const thieves = hungry.filter((r) => r.lane === cart.lane && r.d - cart.d >= placeAt(r) && r.d - cart.d <= BESIDE).slice(0, ROOM);
+  const thieves = hungry.filter((r) => between(g.map, cart, r) >= placeAt(r) && between(g.map, cart, r) <= BESIDE).slice(0, ROOM);
   const quiet = !hungry.length && !g.queue.length;
   cart.v = (ROLL / HZ) * (thieves.length ? DRAG : quiet ? HURRY : 1) * cartShare(g, cart);
   cart.d += cart.v;

@@ -1,8 +1,17 @@
 import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { beaver } from "./beaver";
+import { boar } from "./boar";
 import { mixHex } from "./chicken";
+import { heron } from "./heron";
+import { lynx } from "./lynx";
+import { moth } from "./moth";
+import { queenie } from "./queenie";
+import { hedgehog, rook } from "./hedgehog-rook";
+import { billhook } from "./goat";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
+import { whitewolf } from "./whitewolf";
 
 // The raiders: flat ovals, no outlines, stick legs, a dot of an eye.
 
@@ -32,8 +41,14 @@ export interface RaiderPose {
   /** Reynard: at full stretch, and which way he is looking while he crouches. */
   dash?: boolean;
   look?: -1 | 0 | 1;
+  /** The moth sitting down, and a lynx who has lost her twin. */
+  sits?: boolean;
+  wild?: boolean;
   /** How far a magpie has bobbed up or down, if that is not to come from the tick. */
   bob?: number;
+  /** A hedgehog: how far he has got with rolling up, and with being knocked over, from 0 to 1. */
+  curl?: number;
+  over?: number;
 }
 
 /** Standing still, for a picture of one. */
@@ -51,12 +66,22 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   mole: { z: 2.1, nose: 20, top: 15 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
+  heron: { z: 3.3, nose: 24, top: 44 },
+  moth: { z: 3.5, nose: 25, top: 36 },
+  lynx: { z: 3.2, nose: 24, top: 36 },
+  queenie: { z: 3.5, nose: 25, top: 33 },
+  boar: { z: 3.9, nose: 26, top: 34 },
+  beaver: { z: 4, nose: 23, top: 33 },
+  whitewolf: { z: 3.8, nose: 26, top: 36 },
+  billhook: { z: 3.9, nose: 27, top: 50 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
   piglet: { z: 1.7, nose: 18, top: 19 },
   raccoon: { z: 2.2, nose: 22, top: 25 },
   ratking: { z: 2.3, nose: 19, top: 45 },
+  hedgehog: { z: 2.3, nose: 21, top: 23 },
+  rook: { z: 2.15, nose: 21, top: 17 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -726,12 +751,22 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   mole,
   reynard,
   bruin,
+  heron,
+  moth,
+  lynx,
+  queenie,
+  boar,
+  beaver,
+  whitewolf,
+  billhook,
   stoat,
   skunk,
   sow,
   piglet,
   raccoon,
   ratking,
+  hedgehog,
+  rook,
 };
 
 /**

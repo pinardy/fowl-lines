@@ -22,6 +22,8 @@ export interface Look {
   shell?: boolean;
   /** A lantern hanging from her beak. */
   lantern?: boolean;
+  /** It has gone out. */
+  unlit?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird. */
@@ -33,7 +35,33 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId =
+  | "fox"
+  | "weasel"
+  | "bucket"
+  | "magpie"
+  | "mole"
+  | "hawk"
+  | "badger"
+  | "wolf"
+  | "reynard"
+  | "bruin"
+  | "heron"
+  | "moth"
+  | "lynx"
+  | "queenie"
+  | "boar"
+  | "beaver"
+  | "whitewolf"
+  | "billhook"
+  | "stoat"
+  | "skunk"
+  | "sow"
+  | "piglet"
+  | "ratking"
+  | "raccoon"
+  | "hedgehog"
+  | "rook";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -123,6 +151,8 @@ export interface Stats {
   calls: number;
   /** A raider Olive leaves with less than this share of its health gives up. */
   daunt: number;
+  /** The stars that are counted in (see hands.ts). */
+  stars: number;
 }
 
 export interface Upgrade {
@@ -165,9 +195,17 @@ export interface RaiderDef {
   bite: number;
   flies?: boolean;
   digs?: boolean;
+  /** Goes along the beams, in a yard that has them (see loft.ts). */
+  climbs?: boolean;
   boss?: boolean;
+  /** At home in the water: a flood does not slow it. */
+  swims?: boolean;
   /** Runs off with what it takes, back the way it came. */
   thief?: boolean;
+  /** Rolls up into a ball when it is hurt (see hedgehog.ts). */
+  curls?: boolean;
+  /** Takes corn, and no eggs, and flies off with it (see rook.ts). */
+  robs?: boolean;
   /** Birds this near it throw slower, by this share. */
   reek?: { reach: number; slower: number };
   /** What bursts out when it is seen off. That kind never comes any other way. */
@@ -197,6 +235,11 @@ export interface Mud {
   lane: number;
   from: number;
   to: number;
+}
+
+/** A stretch of path a white wolf has frozen, and the tick it thaws. */
+export interface Glaze extends Mud {
+  until: number;
 }
 
 /** A tree: the foot of its trunk, and how far from that its lower branches are in the way of a throw. */
@@ -238,6 +281,12 @@ export interface Yard {
   river?: River;
   /** Only in a yard where it is winter. */
   frost?: Frost;
+  /** Indoors: which of the lanes is up on the beams. It ends where it comes down on to the first one. */
+  loft?: number;
+  /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
+  gate?: Point & { post: number };
+  /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
+  scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -310,11 +359,30 @@ export interface Bird extends Point {
   s: Stats;
   /** Raiders seen off. */
   tally: number;
+  /** Dot: her lantern is out until this tick, or 0 if it is lit. */
+  dimUntil: number;
+  /** Rounds still to be held before the egg under her hatches, or 0 without one (see hatch.ts). */
+  sits: number;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
 export interface Brazier extends Point {
   id: number;
+}
+
+/** On its way down off a beam, or up on to one: where it left, how high that was, and the ticks it takes and has left. */
+export interface Leap extends Point {
+  up: number;
+  long: number;
+  t: number;
+}
+
+/** The scarecrow, who is part of the yard and nobody's bird (see scarecrow.ts). */
+export interface Scarecrow extends Point {
+  /** Where he stood for the last round to be held, and for how many of them he has stood there, or as good as. */
+  wasX: number;
+  wasY: number;
+  rounds: number;
 }
 
 export interface Raider extends Point {
@@ -352,6 +420,9 @@ export interface Raider extends Point {
   wait: number;
   windup: number;
   dash: number;
+  /** A boar: the tree he is after, or -1, and how far he is on his way from the path to it, from 0 to 1. */
+  goal: number;
+  astray: number;
   stride: number;
   /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
@@ -363,6 +434,22 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
+  /** The heron and the moth: not 0 while off the path. See strays.ts. */
+  off: number;
+  /** The Dot a moth has her eye on, the other one of a pair of lynxes, or 0, and whether that other one has been seen off. */
+  lamp: number;
+  twin: number;
+  wild: boolean;
+  /** Between a beam and the floor, or null. */
+  leap: Leap | null;
+  /** A hedgehog: rolled up until this tick, belly up until this one, and how many times he has rolled up so far. */
+  curlUntil: number;
+  overUntil: number;
+  curls: number;
+  /** Corn a rook has in her beak and is making for the hedge with. */
+  beak: number;
+  /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
+  balk: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -439,6 +526,10 @@ export type GameEvent =
   | { t: "roused"; x: number; y: number; r: number; n: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
+  /** A boar has shaken a tree's apples down. */
+  | { t: "shed"; x: number; y: number; r: number }
+  /** The other last bosses, as each starts on its trick, and what comes of it. */
+  | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze"; x: number; y: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
   | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
@@ -451,9 +542,36 @@ export type GameEvent =
   | { t: "held"; n: number; bonus: number }
   /** Two birds have become friends, halfway between them, and one has had something to eat from the other. */
   | { t: "friends" | "fed"; x: number; y: number }
+  /** Somebody has been knocked off a beam, or has sprung from one or on to one, and has landed. */
+  | { t: "tumble" | "spring" | "thud"; x: number; y: number }
+  /** A hedgehog has rolled up, or been knocked over on to his back. */
+  | { t: "curled" | "tipped"; x: number; y: number }
+  /** A rook has helped herself to corn, or it is back in the store, or she has got away with it. */
+  | { t: "pinched" | "repaid" | "flown"; x: number; y: number; n: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
-  | { t: "dash" | "won" | "lost" };
+  /** An egg has been put under a bird, and somebody has come out of it. */
+  | { t: "sat"; x: number; y: number }
+  | { t: "hatched"; x: number; y: number; kind: FlockId }
+  /** A bird has earned another star, which makes this many. */
+  | { t: "star"; x: number; y: number; n: number }
+  /** The heron has jabbed at the water, and got a Puddles. The moth has left the path, and put a lantern out. A lynx has lost her twin. */
+  | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
+  | { t: "dash" | "won" | "lost" }
+  /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
+  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number };
+
+/** The gate at a fork (see gate.ts). */
+export interface Gate {
+  /** The path it is open to: 0 for the short way and 1 for the long one. */
+  way: number;
+  /** How many more raiders it can turn from the short way. */
+  left: number;
+  /** It has fallen open, and has to be quite rested before it can be shut. */
+  worn: boolean;
+  /** Ticks until it can be moved again, after it has been butted. */
+  stuck: number;
+}
 
 /** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
 export interface Coming {
@@ -465,7 +583,7 @@ export interface Coming {
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
 export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
-export type RuleId = "lean" | "swift" | "keeps" | "pairs";
+export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
 
 /** What can be had on market day (see market.ts). */
 export type PerkId =
@@ -522,7 +640,27 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** The tick a beaver's dam breaks, and what of the path a white wolf has frozen. */
+  dam: number;
+  glaze: Glaze[];
+  /** The gate, in a yard where the path forks. */
+  gate: Gate | null;
+  /** Which leg of a season this is (see season.ts), or null if it is a game by itself. */
+  season: Season | null;
+  /** The bird who came along from the leg before, until she is put down. */
+  guest: Bird | null;
+  /** Eggs that have ever been put under a hen, and who has hatched and is waiting to be put down for nothing. */
+  sat: number;
+  gift: FlockId | null;
+  /** The scarecrow, in any yard with room for him. */
+  scarecrow: Scarecrow | null;
   events: GameEvent[];
+}
+
+/** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
+export interface Season {
+  route: number[];
+  leg: number;
 }
 
 /** Where a bird would go if she were put down here, and why not if she cannot. */

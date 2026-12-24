@@ -1,10 +1,13 @@
 import type { Bird, Game, Outing, Point, Raider } from "./types";
 import { canAim, canHit, isOutOfBounds, pickTarget } from "./aim";
 import { hurt, shove, show } from "./blows";
+import { isAlong } from "./fork";
 import { liftOf } from "./ground";
+import { heightOf, knockOff } from "./loft";
+import { isCurled } from "./hedgehog";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
-import { isFlying, isUnder, pushedBack, raiderOf } from "./state";
+import { isFlying, isOnWing, isUnder, isWinged, pushedBack, raiderOf } from "./state";
 import { pathOf, pathsOf, pointAt } from "./yards";
 
 // The two who do not throw things but go themselves. Mabel the goose runs out from her nest, takes a raider by the leg
@@ -74,7 +77,8 @@ export function runGoose(g: Game, b: Bird, pace: number) {
   b.cd = Math.max(0, b.cd - pace);
   if (b.out) b.out.t++;
   let prey = raiderOf(g, b.out?.prey ?? 0);
-  if (prey && (!isAbove(g, prey) || gap(prey, b) > s.range * LEASH)) prey = undefined;
+  // Nor does she hang on to a beakful of spines, if there is anybody else.
+  if (prey && (!isAbove(g, prey) || gap(prey, b) > s.range * LEASH || isCurled(g, prey))) prey = undefined;
   if (!prey) {
     if (b.out) {
       b.out.prey = 0;
@@ -107,7 +111,7 @@ export function runGoose(g: Game, b: Bird, pace: number) {
   b.face = out.held ? prey.face : prey.x > out.x ? 1 : -1;
   if (out.held) {
     // What she has by the leg stays where everybody can see it.
-    if (RAIDERS[prey.kind].digs || RAIDERS[prey.kind].flies) show(g, prey, 2 / HZ);
+    if (RAIDERS[prey.kind].digs || isWinged(prey)) show(g, prey, 2 / HZ);
     if (s.haul && !RAIDERS[prey.kind].boss && gap(prey, b) < s.range) prey.d = pushedBack(g, prey, s.haul / HZ);
     if (b.cd <= 0) {
       b.cd = HZ / s.rate;
@@ -139,13 +143,15 @@ function runBrood(g: Game, b: Bird, out: Outing, run: number) {
 /** Olive hits somebody on her way past. */
 function pounce(g: Game, b: Bird, r: Raider) {
   const { s } = b;
-  const { flies, boss } = RAIDERS[r.kind];
+  const { boss } = RAIDERS[r.kind];
+  const flies = isWinged(r);
   b.out!.hit.push(r.id);
   b.act = 0;
-  g.events.push({ t: "swoop", x: r.x, y: r.y - (isFlying(g, r) ? 34 : 8) });
+  g.events.push({ t: "swoop", x: r.x, y: r.y - (isOnWing(g, r) ? 34 : 8 + heightOf(g, r)) });
   hurt(g, r, s.dmg * (flies ? s.flyer : 1), { from: b.id });
   if (s.knock) shove(g, r, s.knock);
   if (s.ground && flies) show(g, r, s.ground);
+  knockOff(g, r);
   if (r.hp > 0 && !boss && r.hp < r.max * s.daunt) hurt(g, r, r.hp, { through: true, from: b.id });
 }
 
@@ -182,7 +188,7 @@ export function runOwl(g: Game, b: Bird, pace: number) {
   if (Math.abs(to.x - out.x) > 4) b.face = to.x > out.x ? 1 : -1;
   const left = go(out, to, (s.speed / HZ) * (prey ? 1 : HOMING));
   // Down to whoever it is, up again, and down on to her post.
-  const low = prey ? (isFlying(g, prey) ? 30 : 6) : post;
+  const low = prey ? (isOnWing(g, prey) ? 30 : 6 + heightOf(g, prey)) : post;
   out.z += (low + 44 * Math.min(1, left / 130) - out.z) * 0.2;
   if (left) return;
   if (!prey) {
@@ -198,7 +204,7 @@ export function runOwl(g: Game, b: Bird, pace: number) {
 
 /** The night flight: to the henhouse end of the path with the most raiders on it, then all the way up it to the hedge. */
 export function nightFlight(g: Game, b: Bird): boolean {
-  const crowd = pathsOf(g.map).map((_, lane) => g.raiders.filter((r) => r.lane === lane && canHit(g, b, r)).length);
+  const crowd = pathsOf(g.map).map((_, lane) => g.raiders.filter((r) => isAlong(g.map, lane, r) && canHit(g, b, r)).length);
   const most = Math.max(...crowd);
   if (!most) return false;
   const lane = crowd.indexOf(most);

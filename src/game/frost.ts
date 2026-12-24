@@ -1,9 +1,9 @@
-import type { Bird, Game, Mud, Point, Raider } from "./types";
+import type { Bird, Game, Glaze, Mud, Point, Raider } from "./types";
 import { RAIDERS } from "./raiders";
 import { BIRD_ROOM, YARDS, pathOf, pointAt } from "./yards";
 
 // Winter: the ice raiders slide on, the snow that buries Shelly, and the braziers that melt them both. A brazier only
-// thaws for as long as it stands, so nothing is kept but where each one is.
+// thaws for as long as it stands, so nothing is kept but where each one is, and what a white wolf has frozen (whitewolf.ts).
 
 /** The share faster a raider goes on ice, and a boss, who has more to keep upright. */
 export const SLIDE = 0.4;
@@ -18,13 +18,15 @@ export const BRAZIER = { cost: 80, most: 3, reach: 100 };
 export const isWinter = (map: number): boolean => !!YARDS[map].frost;
 
 const covers = (all: readonly Mud[], lane: number, d: number): boolean => all.some((m) => m.lane === lane && d >= m.from && d <= m.to);
+/** Whether a white wolf has been by. He makes no difference to a drift, which is frozen already. */
+const isGlazed = (g: Pick<Game, "glaze" | "tick">, lane: number, d: number): boolean => g.glaze.length > 0 && g.glaze.some((m) => m.until > g.tick && m.lane === lane && d >= m.from && d <= m.to);
 const near = (z: Point, x: number, y: number, reach: number): boolean => Math.hypot(z.x - x, z.y - y) <= reach;
 
 /** What is on the path at a place along it, or nothing worth a mention. */
-export function underfoot(g: Pick<Game, "map" | "braziers">, lane: number, d: number): "ice" | "snow" | "slush" | null {
+export function underfoot(g: Pick<Game, "map" | "braziers" | "glaze" | "tick">, lane: number, d: number): "ice" | "snow" | "slush" | null {
   const { frost } = YARDS[g.map];
   if (!frost) return null;
-  const what = covers(frost.ice, lane, d) ? "ice" : covers(frost.snow, lane, d) ? "snow" : null;
+  const what = covers(frost.ice, lane, d) ? "ice" : covers(frost.snow, lane, d) ? "snow" : isGlazed(g, lane, d) ? "ice" : null;
   if (!what || !g.braziers.length) return what;
   const at = pointAt(pathOf(g.map, lane), d);
   return g.braziers.some((z) => near(z, at.x, at.y, BRAZIER.reach)) ? "slush" : what;
@@ -62,6 +64,42 @@ export function meltedFrom(map: number, { x, y }: Point): Mud[] {
       if (!near(pointAt(pathOf(map, m.lane), d), x, y, BRAZIER.reach)) had = null;
       else if (had) had.to = d;
       else out.push((had = { lane: m.lane, from: d, to: d }));
+    }
+  }
+  return out;
+}
+
+/** Whether there is ice near a place that was not there when the round began, which a brazier would melt as well as any. */
+export const newIceNear = (g: Game, x: number, y: number): boolean =>
+  stretchesOf(g).some((m) => {
+    for (let d = m.from; d <= m.to; d += 4) if (near(pointAt(pathOf(g.map, m.lane), d), x, y, BRAZIER.reach)) return true;
+    return false;
+  });
+
+/** A stretch of what a white wolf has frozen: ice, or slush where there is a brazier, and the tick it thaws. */
+export interface NewIce extends Glaze {
+  slush: boolean;
+}
+
+/** All that he has frozen that was not ice or snow before, for drawing. Where he has been over it twice, the later one counts. */
+export function stretchesOf(g: Game): NewIce[] {
+  const { frost } = YARDS[g.map];
+  const live = g.glaze.filter((m) => m.until > g.tick);
+  if (!frost || !live.length) return [];
+  const out: NewIce[] = [];
+  for (const lane of new Set(live.map((m) => m.lane))) {
+    const mine = live.filter((m) => m.lane === lane);
+    let had: NewIce | null = null;
+    const last = Math.max(...mine.map((m) => m.to));
+    for (let d = Math.min(...mine.map((m) => m.from)); d <= last; d += 4) {
+      const until = Math.max(0, ...mine.filter((m) => d >= m.from && d <= m.to).map((m) => m.until));
+      if (!until || covers(frost.ice, lane, d) || covers(frost.snow, lane, d)) {
+        had = null;
+        continue;
+      }
+      const slush = underfoot(g, lane, d) === "slush";
+      if (had && had.until === until && had.slush === slush) had.to = d;
+      else out.push((had = { lane, from: d, to: d, until, slush }));
     }
   }
   return out;

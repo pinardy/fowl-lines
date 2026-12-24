@@ -1,10 +1,10 @@
 import type { Coming, Game, Raider, RaiderId } from "./types";
 import { halved } from "./honours";
+import { lastRound, ownRound } from "./legs";
 import { RAIDERS } from "./raiders";
 import { type Heads, bossesFirst, kindsIn, queueFor, roundPay } from "./rounds";
 import { type SetPieceId, setPieceOf } from "./setpieces";
 import { has } from "./state";
-import { ROUNDS } from "./yards";
 
 // Sending the next round before the last one is finished: which rounds are out, whether another can join them, and
 // what it pays. `g.round` stays what it always was, the rounds held so far, and `g.sent` is the last one called.
@@ -31,7 +31,7 @@ export function roundsOut(g: Game): [first: number, last: number] {
  */
 export function isOn(g: Game, piece: SetPieceId): boolean {
   if (g.phase !== "wave") return false;
-  for (let round = g.round + 1; round <= latestRound(g); round++) if (setPieceOf(g.map, round) === piece) return true;
+  for (let round = g.round + 1; round <= latestRound(g); round++) if (setPieceOf(g.map, ownRound(g, round)) === piece) return true;
   return false;
 }
 
@@ -41,7 +41,7 @@ export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) =
 /** Who is still to be seen off in the rounds that are out, and how many of each: any boss, and then the others by round, in the order they turned up. */
 export function headsLeft(g: Game): Heads[] {
   const left = new Map<RaiderId, number>();
-  for (let round = g.round + 1; round <= latestRound(g); round++) for (const kind of kindsIn(g.map, round)) left.set(kind, 0);
+  for (let round = g.round + 1; round <= latestRound(g); round++) for (const kind of kindsIn(g.map, ownRound(g, round))) left.set(kind, 0);
   for (const r of [...g.raiders, ...g.queue]) left.set(r.kind, (left.get(r.kind) ?? 0) + 1);
   return bossesFirst([...left].filter(([, n]) => n > 0));
 }
@@ -52,9 +52,10 @@ const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r)
 const whole = new Map<string, number>();
 /** How much of a round is still about, from 0 to 1, going by what its raiders are worth and how hurt they are. */
 export function shareLeft(g: Game, round: number): number {
-  const key = `${g.map}:${round}`;
+  const own = ownRound(g, round);
+  const key = `${g.map}:${own}`;
   let all = whole.get(key);
-  if (all === undefined) whole.set(key, (all = worth(queueFor(g.map, round, 0))));
+  if (all === undefined) whole.set(key, (all = worth(queueFor(g.map, own, 0))));
   const mine = (r: Coming | Raider) => r.round === round;
   return all > 0 ? Math.min(1, (worth(g.raiders.filter(mine)) + worth(g.queue.filter(mine))) / all) : 0;
 }
@@ -63,7 +64,7 @@ export function shareLeft(g: Game, round: number): number {
 export function whyNotEarly(g: Game): string {
   if (g.phase !== "wave") return "Nobody is about";
   const last = latestRound(g);
-  if (last >= ROUNDS && !g.onward) return "The last round";
+  if (last >= lastRound(g) && !g.onward) return "The last round";
   if (last - g.round >= MOST_OUT) return `${MOST_OUT} rounds out`;
   return "";
 }
@@ -73,5 +74,5 @@ export function earlyCorn(g: Game): number {
   const last = latestRound(g);
   let left = 0;
   for (let round = g.round + 1; round <= last; round++) left += shareLeft(g, round);
-  return halved(g, Math.max(5, Math.round((roundPay(last + 1) * EARLY_SHARE * left) / 5) * 5) * (has(g, "hurry") ? 2 : 1));
+  return halved(g, Math.max(5, Math.round((roundPay(ownRound(g, last + 1)) * EARLY_SHARE * left) / 5) * 5) * (has(g, "hurry") ? 2 : 1));
 }

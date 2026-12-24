@@ -5,6 +5,7 @@ import { RAIDERS } from "../game/raiders";
 import { HEARD, SITS_FOR, inEarshot, kingAbout } from "../game/ratking";
 import { carried } from "../game/state";
 import { BARN, CREAM, STRAW, STRAW_DEEP } from "../palette";
+import { drawClutch } from "./clutch";
 import { RAIDER_SCALE } from "./pose";
 import { SIZE, STILL, drawRaider, raiderHeight } from "./critters";
 import { findSprite, makeSprite, type Sprite } from "./sprites";
@@ -102,7 +103,8 @@ const KIND_ORDER = Object.keys(FLOCK) as FlockId[];
 export function drawNests(ctx: Ctx, g: Game, tick: number, stamp: Stamp) {
   for (const b of carried(g)) {
     const y = b.y - liftOf(g.map, b);
-    stamp(nestSprite(b.kind), b.x, y);
+    if (b.sits) for (const half of ["back", "front"] as const) drawClutch(ctx, b, b.x, y, tick, half);
+    else stamp(nestSprite(b.kind), b.x, y);
     ctx.save();
     ctx.strokeStyle = CREAM;
     ctx.lineWidth = 2;

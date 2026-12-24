@@ -2,6 +2,8 @@ import type { Pond } from "../game/types";
 import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { paintBarn, paintHay } from "./barn";
+import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
@@ -61,6 +63,7 @@ function pond(ctx: Ctx, p: Pond, n: number) {
 export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
   if (yard.frost) return paintWinterYard(ctx, map, moon);
+  if (yard.loft !== undefined) return paintBarn(ctx, map);
   const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
@@ -105,7 +108,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   // Pebbles along them.
   const paths = pathsOf(map);
   for (const path of paths)
-    for (let i = 6; i < path.n - 6; i += 3) {
+    for (let i = pebblesFrom(map, paths.indexOf(path)); i < path.n - 6; i += 3) {
       if (rnd() < 0.45) continue;
       const dx = path.xs[i + 1] - path.xs[i];
       const dy = path.ys[i + 1] - path.ys[i];
@@ -153,6 +156,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
 /** The hedge on the right, which the raiders come out from behind. */
 function paintHedge(ctx: Ctx, map: number, moon: boolean) {
   if (YARDS[map].frost) return paintWinterHedge(ctx, moon);
+  if (YARDS[map].loft !== undefined) return paintHay(ctx);
   const rnd = scatter(1234);
   const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);
@@ -202,6 +206,9 @@ export interface Backdrop {
   key: string;
   /** How far up the river is, and when that was so: see river.ts. */
   tide?: { level: number; tick: number };
+  /** The same for the rain, which is not all that brings it up, and for a beaver's dam: see marks.ts. */
+  rain?: { level: number; tick: number };
+  dam?: { level: number; tick: number };
   /** The yard again with the lanterns' light on it: see `litYard` in scene.ts. */
   lit?: { c: HTMLCanvasElement; lamps: string };
   /** And as the braziers have left it, in winter: see `thawedYard` in winter.ts. */

@@ -19,6 +19,8 @@ export function useAbility(g: Game, id: number): boolean {
   const r = Math.min(trick.reach(b), 400);
   if (!trick.use(g, b)) return false;
   b.power = (trick.lasts ?? 0) * HZ;
+  // A flare lights the lantern again, if it was out.
+  b.dimUntil = 0;
   // The second time follows on from the first, once that is over.
   const twice = has(g, "encore");
   b.encore = twice && !b.encore ? 1 : 0;

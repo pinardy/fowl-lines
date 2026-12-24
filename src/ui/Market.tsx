@@ -5,7 +5,7 @@ import { perkOf } from "../game/perks";
 // The stall on market day, and the things that have been bought there.
 
 /** Milliseconds before a card will take a tap. The sheet comes up by itself, perhaps under a finger that meant something else. */
-const SETTLE = 650;
+export const SETTLE = 650;
 
 const EGG = "M0 -10 C5.5 -10 8.5 -2 8.5 2.6 C8.5 7.4 4.8 10 0 10 C-4.8 10 -8.5 7.4 -8.5 2.6 C-8.5 -2 -5.5 -10 0 -10 Z";
 const HEART = "M0 9 C-17 -3 -9 -14 0 -4 C9 -14 17 -3 0 9 Z";

@@ -5,12 +5,19 @@ import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS, RAIDER_ORDER } from "../game/raiders";
 import { MEDALS, RULES } from "../game/honours";
 import { firstRound } from "../game/scout";
+import { YARDS } from "../game/yards";
 import { Corn, Egg, Icon } from "./Icons";
 import { Medal, Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
-const TABS = { play: "How to play", flock: "The flock", raiders: "The raiders", medals: "Medals" };
+const TABS = { play: "How to play", flock: "The flock", raiders: "The raiders", bosses: "The bosses", medals: "Medals" };
 type Tab = keyof typeof TABS;
+
+/** All of them together are more than a phone has room for, so the bosses have a page of their own. */
+const ORDINARY = RAIDER_ORDER.filter((kind) => !RAIDERS[kind].boss);
+const BOSSES = RAIDER_ORDER.filter((kind) => RAIDERS[kind].boss);
+/** This many faces or fewer go three to a row, and each can be bigger. */
+const FEW = 12;
 
 /** Enough to start with, and no more: the game says the rest when it comes up. Each has to fit a phone in a line or two. */
 const STEPS: [picture: ReactNode, name: string, text: string][] = [
@@ -35,12 +42,14 @@ function Gallery<Kind extends string>({
   about(kind: Kind): ReactNode;
 }) {
   const [picked, setPicked] = useState(kinds[0]);
+  const few = kinds.length <= FEW;
+  const [w, h] = few ? [106, 74] : [76, 58];
   return (
     <div className="gallery">
-      <div className="faces">
+      <div className={`faces${few ? " few" : ""}`}>
         {kinds.map((kind) => (
           <button key={kind} className={kind === picked ? "on" : ""} onClick={() => setPicked(kind)} aria-pressed={kind === picked}>
-            {picture(kind, 76, 58)}
+            {picture(kind, w, h)}
             {names[kind].name}
           </button>
         ))}
@@ -75,11 +84,17 @@ const aboutBird = (kind: FlockId) => {
   );
 };
 
+/** Where to look out for a raider. A boss who belongs to one yard is not to be met anywhere else. */
+function whereabouts(kind: RaiderId): string {
+  const homes = YARDS.filter((_, map) => firstRound(kind, map));
+  return RAIDERS[kind].boss && homes.length === 1 ? `Only at ${homes[0].name}` : `From round ${firstRound(kind)}`;
+}
+
 const aboutRaider = (kind: RaiderId) => {
-  const { eggs, blurb } = RAIDERS[kind];
+  const { eggs, blurb, robs } = RAIDERS[kind];
   return (
     <>
-      <div className="facts">{`From round ${firstRound(kind)} · Takes ${eggs > 50 ? "every egg" : eggs === 1 ? "1 egg" : `${eggs} eggs`}`}</div>
+      <div className="facts">{`${whereabouts(kind)} · Takes ${robs ? "corn" : eggs > 50 ? "every egg" : eggs === 1 ? "1 egg" : `${eggs} eggs`}`}</div>
       <p>{blurb}</p>
     </>
   );
@@ -116,8 +131,8 @@ export function HowTo({ onClose }: { onClose(): void }) {
             </div>
           )}
           {tab === "flock" && <Gallery key="flock" kinds={FLOCK_ORDER} names={FLOCK} picture={(kind, w, h) => <BirdPicture kind={kind} w={w} h={h} />} about={aboutBird} />}
-          {tab === "raiders" && (
-            <Gallery key="raiders" kinds={RAIDER_ORDER} names={RAIDERS} picture={(kind, w, h) => <RaiderPicture kind={kind} w={w} h={h} />} about={aboutRaider} />
+          {(tab === "raiders" || tab === "bosses") && (
+            <Gallery key={tab} kinds={tab === "bosses" ? BOSSES : ORDINARY} names={RAIDERS} picture={(kind, w, h) => <RaiderPicture kind={kind} w={w} h={h} />} about={aboutRaider} />
           )}
           {tab === "medals" && (
             <ul className="almanac">
@@ -145,7 +160,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
           )}
         </div>
         {/* Nobody on a phone has any keys to press. */}
-        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
+        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · G swings a gate · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
         <button className="big" onClick={onClose}>
           Got it
         </button>
