@@ -92,6 +92,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [sheet, setSheet] = useState<Sheet>(() => firstSheet(first, store.shown));
   const [read, setRead] = useState<ReadonlySet<string>>(new Set<string>());
   const [hovered, setHovered] = useState<FlockId | null>(null);
+  const [trying, setTrying] = useState<number | null>(null);
   const [banner, setBanner] = useState<Calling | null>(null);
   const [armed, setArmed] = useState(false);
   const armedAt = useRef(0);
@@ -172,7 +173,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         setSheet("lost");
     }
   };
-  useLoop({ game, canvas, particles, pointer, sheet, speed, selected, placing, moving, onEvent, onChange: redraw });
+  useLoop({ game, canvas, particles, pointer, sheet, speed, selected, placing, moving, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
     if (selected && ![...g.towers, ...g.braziers].some((b) => b.id === selected)) setSelected(0);
@@ -328,6 +329,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               if (!upgrade(g, id, path)) sound("tick");
               redraw();
             }}
+            onTry={setTrying}
             onAim={(id, aim) => {
               sound("tick");
               setAim(g, id, aim);

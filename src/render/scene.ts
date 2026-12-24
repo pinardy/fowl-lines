@@ -24,6 +24,7 @@ import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
+import { drawArrows, drawTrying } from "./steps";
 import { drawOutlook, drawTree } from "./trees";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
@@ -54,6 +55,10 @@ interface View {
   moving?: Bird;
   /** The same for a brazier. */
   fire?: FireGhost | null;
+  /** Whether to mark whoever could have a next step. */
+  marks: boolean;
+  /** Which of the picked bird's two paths is being thought about, if either. */
+  trying: number | null;
 }
 
 /** The ring that shows how far a bird reaches: cream, or red where she cannot go. Among trees, `map` is given for one who
@@ -465,6 +470,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
     if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, tick, among(chosen.kind));
+    drawTrying(ctx, g, view);
     drawFriend(ctx, g, chosen, tick);
   }
   const hearth = fire?.show ? fire : g.braziers.find((z) => z.id === view.selected);
@@ -604,6 +610,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawRain(ctx, tide, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
   drawMarks(g, tick, stampAt);
+  drawArrows(ctx, g, view);
   view.particles.draw(ctx, view.words);
   drawFlakes(ctx, g.map, tick);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

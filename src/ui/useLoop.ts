@@ -40,6 +40,8 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
+  /** Which path of the picked bird is being thought about, if either. */
+  trying: number | null;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -98,7 +100,7 @@ export function useLoop(given: Given) {
 
     /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, placing, moving, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, placing, moving, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -125,6 +127,9 @@ export function useLoop(given: Given) {
         ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        // Only while it is quiet, with nothing in the way and nothing in hand.
+        marks: g.phase === "build" && !sheet && !placing,
+        trying,
       });
     };
 
