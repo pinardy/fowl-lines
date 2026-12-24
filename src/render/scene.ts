@@ -5,6 +5,7 @@ import { liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
+import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawChicken, flashPalette } from "./chicken";
@@ -14,9 +15,11 @@ import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
+import { drawRain, drawRiver, drawSoaked, drawWading } from "./river";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
+import { drawOutlook, drawTree } from "./trees";
 import { drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
 
 // Draws the yard as it stands. Most of what moves is copied from pictures drawn once (see sprites.ts); the
@@ -36,12 +39,16 @@ export interface View {
   backdrop: Backdrop;
   /** The bird about to be put down. */
   ghost: { kind: FlockId; spot: Spot; show: boolean } | null;
+  /** The bird the one in hand is, if she is being moved and not bought. */
+  moving?: Bird;
 }
 
-/** The ring that shows how far a bird reaches: cream, or red where she cannot go. */
-function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick: number) {
+/** The ring that shows how far a bird reaches: cream, or red where she cannot go. Among trees, `map` is given for one who
+    has to see what she throws at, and the ring is dark where she cannot. */
+function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick: number, map?: number) {
   ctx.save();
-  ctx.fillStyle = ok ? "rgba(255,246,227,0.16)" : "rgba(181,57,44,0.2)";
+  if (map !== undefined && ok) drawOutlook(ctx, map, { x, y }, r);
+  ctx.fillStyle = !ok ? "rgba(181,57,44,0.2)" : map === undefined ? "rgba(255,246,227,0.16)" : "transparent";
   ctx.strokeStyle = ok ? "rgba(255,246,227,0.85)" : "rgba(181,57,44,0.9)";
   ctx.lineWidth = 2;
   ctx.setLineDash([9, 7]);
@@ -54,8 +61,8 @@ function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick:
 }
 
 /** How far a bird would reach from a spot, with the dark, the hay and her neighbours counted in, and what to say about it. */
-function reachOf(g: Game, kind: FlockId, spot: Spot): { reach: number; note: string } {
-  const { s, dark } = statsAt(g, kind, spot);
+function reachOf(g: Game, kind: FlockId, spot: Spot, moving?: Bird): { reach: number; note: string } {
+  const { s, dark } = statsAt(moving ? { ...g, towers: g.towers.filter((b) => b !== moving) } : g, kind, spot, moving?.up);
   const hay = s.range > 0 && onBale(g.map, { kind, x: spot.x, y: spot.y });
   return { reach: s.range || s.splash || 0, note: hay ? (dark ? "On hay, but in the dark" : "On hay: reaches further") : dark ? "In the dark: shorter reach" : "" };
 }
@@ -375,20 +382,23 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(litYard(g, view.backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  const tide = drawRiver(ctx, g, view.backdrop, view.tick, !!view.moving);
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const chosen = g.towers.find((b) => b.id === view.selected);
+  const trees = YARDS[g.map].trees ?? [];
+  const among = (kind: FlockId) => (trees.length && needsSight(kind) ? g.map : undefined);
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
-    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick);
+    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick, among(chosen.kind));
   }
   let note = "";
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
-    const from = reachOf(g, kind, spot);
+    const from = reachOf(g, kind, spot, view.moving);
     if (spot.ok) note = from.note;
-    if (from.reach) drawReach(ctx, spot.x, spot.y, from.reach, spot.ok, view.tick);
+    if (from.reach) drawReach(ctx, spot.x, spot.y, from.reach, spot.ok, view.tick, among(kind));
   }
   if (view.ghost && FLOCK[view.ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
@@ -404,16 +414,26 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, view.tick, k);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider }[] = [];
+  const things: { y: number; t?: Bird; r?: Raider; tree?: number }[] = [];
   for (const b of g.towers) things.push({ y: b.y, t: b });
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else things.push({ y: r.y + (isFlying(g, r) ? 400 : 0), r });
   }
+  trees.forEach((t, i) => things.push({ y: t.y, tree: i }));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) {
-    if (thing.t) drawBird(ctx, g, thing.t, view);
-    else drawRaiderAt(ctx, g, thing.r!, view);
+    if (thing.tree !== undefined) drawTree(ctx, trees[thing.tree], thing.tree, k);
+    else if (thing.t) {
+      // She is still there until she is put down, but only just.
+      if (thing.t === view.moving) ctx.globalAlpha = 0.35;
+      drawBird(ctx, g, thing.t, view);
+      ctx.globalAlpha = 1;
+      if (tide) drawSoaked(ctx, g, thing.t, tide, view.tick);
+    } else {
+      drawRaiderAt(ctx, g, thing.r!, view);
+      if (tide) drawWading(ctx, g, thing.r!, SIZE[thing.r!.kind].nose * SIZE[thing.r!.kind].z * RAIDER_SCALE, tide, view.tick);
+    }
   }
   for (const b of g.towers) {
     if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, view.tick + b.id * 13);
@@ -431,6 +451,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
+  drawRain(ctx, tide, view.tick);
   view.particles.draw(ctx, view.words);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The hedge goes over whatever is still coming out of it.

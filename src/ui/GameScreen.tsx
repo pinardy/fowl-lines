@@ -9,6 +9,7 @@ import { eggsOut, toGo } from "../game/mischief";
 import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { HZ, kindsIn, roundPay } from "../game/rounds";
+import { atRisk, canMove, move, moveSpot, onBank, rainsIn, rainsNext } from "../game/river";
 import { warningKey, warnings } from "../game/scout";
 import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
@@ -85,6 +86,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [, redraw] = useReducer((n) => n + 1, 0);
   const [placing, setPlacing] = useState<FlockId | null>(null);
+  // The bird the one in hand is, if she has been picked up off the bank of the river and not bought.
+  const [moving, setMoving] = useState(0);
   const [selected, setSelected] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(false);
@@ -99,8 +102,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const had = useRef(store.medals[first.map]);
   const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   // What the loop and the listeners below need to know, without being set up again every time it changes.
-  const now = useRef({ placing, selected, speed, auto, sheet, store, onStore, read });
-  now.current = { placing, selected, speed, auto, sheet, store, onStore, read };
+  const now = useRef({ placing, moving, selected, speed, auto, sheet, store, onStore, read });
+  now.current = { placing, moving, selected, speed, auto, sheet, store, onStore, read };
   // Where the bird in hand is, on the yard, and whether that is over it.
   const pointer = useRef({ x: 0, y: 0, show: false });
   const press = useRef<Press | null>(null);
@@ -158,6 +161,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               break;
             case "burst":
               sound("dizzy");
+              break;
+            case "leaves":
+              sound("flap", 160);
+              break;
+            case "rain":
+              sound("dirt");
               break;
             case "boom":
               sound(e.big ? "bigBoom" : "boom");
@@ -217,6 +226,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
                     g.phase !== "build" ||
                     !now.current.auto ||
                     now.current.sheet ||
+                    atRisk(g).length ||
                     warnings(g, now.current.store.met, now.current.read).some((w) => w.wait)
                   )
                     return;
@@ -273,6 +283,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         const at = pointer.current;
         if (due || !drawn) {
           drawn = time;
+          const moved = placing ? g.towers.find((b) => b.id === now.current.moving) : undefined;
           drawScene(ctx, g, {
             tick: clock,
             selected: now.current.selected,
@@ -280,7 +291,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             backdrop: backdrop.current,
             k,
             words: isSmall(fit.current) ? 1.4 : 1,
-            ghost: placing ? { kind: placing, spot: spotFor(g, placing, at.x, at.y), show: at.show } : null,
+            ghost: placing ? { kind: placing, spot: moved ? moveSpot(g, moved, at.x, at.y) : spotFor(g, placing, at.x, at.y), show: at.show } : null,
+            moving: moved,
           });
         }
       }
@@ -335,8 +347,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     holdMusic(sheet !== null && sheet !== "how");
     return () => holdMusic(false);
   }, [sheet]);
-  const hold = useCallback((kind: FlockId | null) => {
+  const hold = useCallback((kind: FlockId | null, moving: number = 0) => {
     setPlacing(kind);
+    setMoving(moving);
     pointer.current.show = false;
     if (kind) setSelected(0);
   }, []);
@@ -345,6 +358,17 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const g = game.current;
     if (!kind) return;
     const def = FLOCK[kind];
+    const moved = g.towers.find((b) => b.id === now.current.moving);
+    if (moved) {
+      if (!move(g, moved.id, pointer.current.x, pointer.current.y)) {
+        sound("tick");
+        return;
+      }
+      sound("pick");
+      particles.current.dust(moved.x, moved.y, "#e9d9b8", 7);
+      hold(null);
+      return;
+    }
     const bird = g.corn >= def.cost ? place(g, kind, pointer.current.x, pointer.current.y) : null;
     if (!bird) {
       sound("tick");
@@ -365,6 +389,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const pressCard = useCallback(
     (kind: FlockId, e: ReactPointerEvent) => {
       unlockAudio();
+      if (now.current.moving) {
+        hold(null);
+        return;
+      }
       if (game.current.corn < FLOCK[kind].cost || isFull(game.current, kind)) {
         sound("tick");
         return;
@@ -474,6 +502,20 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       redraw();
     }
   }, []);
+  const pickUp = useCallback(
+    (id: number) => {
+      const b = game.current.towers.find((t) => t.id === id);
+      if (!b || !canMove(game.current, b)) return;
+      sound("tap");
+      hold(b.kind, id);
+    },
+    [hold],
+  );
+  // She has to be put down before anybody comes.
+  const quiet = g.phase === "build";
+  useEffect(() => {
+    if (moving && !quiet) hold(null);
+  }, [moving, quiet, hold]);
   const buyUpgrade = useCallback((id: number, path: number) => {
     if (!upgrade(game.current, id, path)) sound("tick");
     redraw();
@@ -556,24 +598,27 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
   const full = crowded(g);
   const afford = affordable(g.corn) & ~full;
+  const wet = atRisk(g).length;
   const told = placing ?? hovered;
   const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
   let hint = "";
-  if (told) {
+  if (moving && placing) hint = `Put ${FLOCK[placing].breed === "rooster" ? "him" : "her"} down anywhere dry. It costs nothing.`;
+  else if (told) {
     const def = FLOCK[told];
-    const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the pond" : "on the grass";
+    const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the water" : "on the grass";
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
   } else if (armed && busy) {
     const trouble = warnings(g, store.met, new Set()).find((w) => w.wait);
     const them = trouble && RAIDERS[trouble.kind];
     hint = `Round ${last + 1} on top of what is here, for ${earlyCorn(g)} corn.${
       them ? ` Look out for ${them.boss ? `${them.name}: you have nobody for him` : `${them.name.toLowerCase()}s: you have nobody for them`}.` : ""
-    }`;
+    }${wet ? " It will rain, and the bank will flood." : ""}`;
   } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = `Pick a chicken on the right, then put her down beside the path. ${yard.tip ?? ""}`;
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
   else if (busy && eggsOut(g))
     hint = g.eggs > 0 ? "A stoat has an egg. See it off before it gets back to the hedge." : "A stoat has your last egg! If it gets back to the hedge, that is the end.";
+  else if (rainsNext(g) && (!busy || auto)) hint = wet ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   return (
     <div className="game">
       <canvas
@@ -629,12 +674,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           {"Round "}
           {banner.n}
           {banner.early !== undefined && <small className="early">{`Sent early: +${banner.early} corn`}</small>}
+          {rainsIn(g.map, banner.n) && !banner.boss && <small>Rain: the river is up</small>}
           {banner.boss && <small>Something big is coming</small>}
         </div>
       )}
       {coming.length > 0 && (
         <Scout
-          warnings={coming}
+          // One at a time when there are birds to be got off the river's bank, or they cannot be seen for cards.
+          warnings={wet ? coming.slice(0, 1) : coming}
           afford={afford}
           holding={auto && !busy && coming.some((w) => w.wait)}
           onRead={(w) => setRead((old) => new Set(old).add(warningKey(w)))}
@@ -645,7 +692,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       <aside className={`side${chosen ? " picked" : ""}`}>
         {chosen ? (
-          <BirdPanel g={g} t={chosen} dark={inDark(g, chosen)} hay={onBale(g.map, chosen)} corn={g.corn} keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} onTrick={doTrick} />
+          <BirdPanel g={g} t={chosen} dark={inDark(g, chosen)} hay={onBale(g.map, chosen)} corn={g.corn} keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} onMove={canMove(g, chosen) ? pickUp : undefined} bank={onBank(g.map, chosen)} onTrick={doTrick} />
         ) : (
           <Shop afford={afford} full={full} placing={placing} onPress={pressCard} onHover={setHovered} />
         )}

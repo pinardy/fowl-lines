@@ -183,6 +183,18 @@ export interface Mud {
   to: number;
 }
 
+/** A tree: the foot of its trunk, and how far from that its lower branches are in the way of a throw. */
+export interface Tree extends Point {
+  r: number;
+}
+
+/** A river, by the line down its middle: half its width, and half its width when it floods. */
+export interface River {
+  line: [x: number, y: number][];
+  half: number;
+  flood: number;
+}
+
 export type Daylight = "day" | "dusk" | "night";
 
 export interface Yard {
@@ -199,6 +211,9 @@ export interface Yard {
   /** Hay bales, by their middles. A grass bird can be put on one, and sees further from up there. */
   bales: Point[];
   mud: Mud[];
+  /** What stands in the way of throws (trees.ts), and what floods when it rains (river.ts). */
+  trees?: Tree[];
+  river?: River;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -301,6 +316,8 @@ export interface Shot extends Point {
   vx: number;
   vy: number;
   life: number;
+  /** What it will have left of its life when it meets a tree, if there is one in its way. */
+  stop?: number;
   dmg: number;
   pierce: number;
   /** The raiders it has hit already. */
@@ -319,6 +336,9 @@ export type GameEvent =
   | { t: "in"; kind: RaiderId; eggs: number }
   | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
   | { t: "burst"; x: number; y: number }
+  /** A throw met a tree, and the river came up. */
+  | { t: "leaves"; x: number; y: number }
+  | { t: "rain" }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }

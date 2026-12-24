@@ -2,6 +2,7 @@ import type { Bird, FlockId, Game, Raider, Stats } from "./types";
 import { crow, hurt, isFlying, isUnder, pickTarget, restat, stick, stun, throwAt } from "./engine";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { HZ } from "./rounds";
+import { canSee } from "./trees";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -56,7 +57,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 35,
     lasts: 5,
     reach: (b) => b.s.range * 1.5,
-    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => !isUnder(g, r)),
+    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r))),
     during(s) {
       s.rate *= 2.5;
       s.range *= 1.5;
@@ -111,7 +112,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     use(g, b) {
       let best: Raider | null = null;
       // One that is pinned already can wait.
-      for (const r of g.raiders) if (r.hp > 0 && !isUnder(g, r) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
+      for (const r of g.raiders) if (r.hp > 0 && !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r)) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
       if (!best) return false;
       best.stunUntil = g.tick + PIN * HZ;
       best.shownUntil = Math.max(best.shownUntil, best.stunUntil);
