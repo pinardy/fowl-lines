@@ -1,5 +1,6 @@
 import type { FlockId, Game, RaiderId } from "./types";
 import { FLOCK } from "./flock";
+import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
 import { ROUNDS } from "./yards";
@@ -98,7 +99,7 @@ export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.k
 
 /** What to warn about now, given the raiders already met and the warnings already put away. */
 export function warnings(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
-  const soonest = g.round + (g.phase === "wave" ? 2 : 1);
+  const soonest = latestRound(g) + 1;
   const out: Warning[] = [];
   for (const kind of RAIDER_ORDER) {
     const advice = ADVICE[kind];

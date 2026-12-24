@@ -287,7 +287,8 @@ export type GameEvent =
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
-  | { t: "round"; n: number; boss: boolean }
+  /** `early` is the corn for sending it on top of another, if it was. */
+  | { t: "round"; n: number; boss: boolean; early?: number }
   | { t: "held"; n: number; bonus: number }
   | { t: "dash" | "won" | "lost" };
 
@@ -298,6 +299,10 @@ export interface Coming {
   round: number;
   lane: number;
 }
+
+/** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
+export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
+export type RuleId = "lean" | "swift" | "keeps" | "pairs";
 
 export type Phase = "build" | "wave" | "won" | "lost";
 
@@ -315,11 +320,25 @@ export interface Game {
   towers: Bird[];
   raiders: Raider[];
   shots: Shot[];
-  /** Raiders still to come this round, and when. */
+  /** Raiders still to come, and when, from every round that has been sent. */
   queue: Coming[];
   nextId: number;
   seed: number;
   seenOff: number;
+  /** The last round to have been sent. It is ahead of `round` while there are raiders about, and further ahead if some were sent early. */
+  sent: number;
+  /** The handicaps, chosen before it began. */
+  rules: RuleId[];
+  /** What the medals go by, none of which can be taken back: eggs gone for good, whether Goldie was ever put down,
+      the most birds there have been at once, and the rounds sent bravely early. */
+  eggsLost: number;
+  goldie: boolean;
+  peak: number;
+  hurried: number;
+  /** Those have been counted since the very beginning. Not so in a game from before there were medals. */
+  watched: boolean;
+  /** The medals won, settled when the last round is held. */
+  medals: MedalId[];
   events: GameEvent[];
 }
 
