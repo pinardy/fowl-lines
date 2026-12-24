@@ -1,0 +1,66 @@
+import type { PointerEvent } from "react";
+import type { FlockId } from "../game/types";
+import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { RAIDERS } from "../game/raiders";
+import type { Warning } from "../game/scout";
+import { Corn, Icon } from "./Icons";
+import { BirdPicture, RaiderPicture } from "./Pictures";
+
+interface Props {
+  warnings: Warning[];
+  afford: number;
+  /** The rounds are sending themselves, and this one is being held back. */
+  holding: boolean;
+  onRead(w: Warning): void;
+  onPress(kind: FlockId, e: PointerEvent): void;
+}
+
+/** The warnings over the yard about what is coming. */
+export function Scout({ warnings, afford, holding, onRead, onPress }: Props) {
+  return (
+    <section className="scout" aria-label="What is coming">
+      {warnings.map((w) => (
+        <article key={w.kind}>
+          <RaiderPicture kind={w.kind} w={84} h={66} />
+          <div>
+            <h3>
+              <em className={w.next ? "soon" : ""}>{w.next ? "Next round" : `Round ${w.round}`}</em>
+              {RAIDERS[w.kind].name}
+            </h3>
+            <p>{w.text}</p>
+            {w.bring.length > 0 && (
+              <div className="bring">
+                Bring:
+                {w.bring.map(({ kind, have }) =>
+                  have ? (
+                    <span key={kind} className="have">
+                      <BirdPicture kind={kind} w={32} h={34} />
+                      {FLOCK[kind].name}
+                      {" ✓"}
+                    </span>
+                  ) : (
+                    <button
+                      key={kind}
+                      className={afford & (1 << FLOCK_ORDER.indexOf(kind)) ? "" : "poor"}
+                      onPointerDown={(e) => onPress(kind, e)}
+                      aria-label={`${FLOCK[kind].name}, ${FLOCK[kind].cost} corn`}
+                    >
+                      <BirdPicture kind={kind} w={32} h={34} />
+                      {FLOCK[kind].name}
+                      <Corn size={14} />
+                      {FLOCK[kind].cost}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+          </div>
+          <button className="round-btn small" onClick={() => onRead(w)} aria-label={`Put away the warning about the ${RAIDERS[w.kind].name}`}>
+            <Icon name="close" size={18} />
+          </button>
+        </article>
+      ))}
+      {holding && <p className="hold">The next round is waiting for you. Press Send them when you are ready.</p>}
+    </section>
+  );
+}

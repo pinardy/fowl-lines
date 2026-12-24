@@ -1,0 +1,75 @@
+import type { Daylight, Game, GameEvent } from "../game/types";
+import { FLOCK } from "../game/flock";
+import { RAIDERS } from "../game/raiders";
+import { HEIGHT, YARDS, pathOf } from "../game/yards";
+import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
+import type { Particles } from "./particles";
+
+// What each thing that happens looks like.
+
+/** Where the path meets the henhouse. */
+const doorY = (map: number): number => pathOf(map).ys[pathOf(map).n - 1];
+const SOIL: Record<Daylight, string> = { day: "#7a5233", dusk: "#7a5233", night: "#4a3d52" };
+
+export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) {
+  const soil = SOIL[YARDS[g.map].time];
+  for (const e of events)
+    switch (e.t) {
+      case "hit":
+        if (e.kind === "egg") {
+          p.splat(e.x, e.y, 4);
+          p.shards(e.x, e.y, [CREAM, CREAM_DEEP], 2, 2.2);
+        } else if (e.kind === "honey") p.drops(e.x, e.y, "#f0b840", 6);
+        else if (e.kind === "clod") p.dust(e.x, e.y, "#7a5233", 4);
+        else if (e.kind === "stone") p.drops(e.x, e.y, "#cfe8f2", 3);
+        else p.spark(e.x, e.y, 7);
+        break;
+      case "clang":
+        p.spark(e.x, e.y, 8);
+        p.shards(e.x, e.y, ["#9aa3ab", "#c3cad0"], 2, 2);
+        break;
+      case "off": {
+        const boss = RAIDERS[e.kind].boss;
+        p.dust(e.x, e.y - 6, "#e9d9b8", boss ? 16 : 5);
+        p.stars(e.x, e.y - 12, STRAW, boss ? 14 : 3);
+        if (boss || e.corn >= 18) p.word(e.x, e.y - 34, `+${e.corn}`, STRAW, boss ? 24 : 16);
+        break;
+      }
+      case "boom":
+        p.boom(e.x, e.y, e.r * (e.big ? 0.6 : 0.7), e.big ? "#dc5038" : soil, !e.big);
+        if (e.big) p.ring(e.x, e.y, e.r, "#f0c24f");
+        break;
+      case "land":
+        p.thump(e.x, e.y, e.r * 0.7, soil);
+        break;
+      case "crow":
+        p.ring(e.x, e.y + 40, e.r, CREAM, 0, 22);
+        p.ring(e.x, e.y + 40, e.r * 0.6, STRAW, 0, 18);
+        break;
+      case "corn":
+        p.word(e.x, e.y - 50, `+${e.n}`, STRAW, 18);
+        p.dust(e.x + 8, e.y, soil, 5);
+        break;
+      case "lay":
+        p.word(e.x, e.y - 50, "+1 egg", CREAM, 17);
+        break;
+      case "bite":
+        p.feathers(e.x, e.y, "#7d5a3f", 3, 1.8);
+        break;
+      case "gone":
+        p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 16, 3);
+        p.dust(e.x, e.y, "#e9d9b8", 8);
+        break;
+      case "swat":
+        p.ring(e.x, e.y, e.r, BARN, 0, 20);
+        p.thump(e.x, e.y, 40, soil);
+        break;
+      case "up":
+        p.stars(e.x, e.y - 30, STRAW, 10);
+        p.ring(e.x, e.y - 20, 34, STRAW);
+        break;
+      case "in":
+        p.word(100, Math.min(HEIGHT - 30, doorY(g.map) - 46), `-${e.eggs}`, "#f6a08e", 24);
+        break;
+    }
+}

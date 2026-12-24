@@ -1,0 +1,297 @@
+// Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
+
+export type Breed = "rooster" | "hen" | "chick";
+
+export interface Palette {
+  body: string;
+  belly: string;
+  wing: string;
+  comb: string;
+  beak: string;
+  leg: string;
+  tail: string;
+  eye: string;
+}
+
+export interface Look {
+  /** Comb height multiplier. 0 draws a tuft of fluff instead. */
+  comb: number;
+  wattle: number;
+  tail: "plume" | "tuft" | "none";
+  spots?: string;
+  shell?: boolean;
+  /** A lantern hanging from her beak. */
+  lantern?: boolean;
+}
+
+/** What the chicken renderer needs to draw a bird. */
+export interface ChickenDef {
+  id: string;
+  name: string;
+  breed: Breed;
+  colors: Palette;
+  look: Look;
+}
+
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin";
+export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
+/** Where a bird can be put. */
+export type Ground = "grass" | "path" | "water";
+/** Which raider in reach a bird throws at. */
+export type Aim = "first" | "last" | "strong" | "close";
+/** How many steps of the red and of the blue rosette have been bought. */
+export type Up = [red: number, blue: number];
+/** 0 for none, 1 for a finished red rosette, 2 for a finished blue one. */
+export type Rank = 0 | 1 | 2;
+
+/** What a bird can do, once her upgrades and her neighbours are counted in. Times are in seconds. */
+export interface Stats {
+  range: number;
+  /** Throws a second. */
+  rate: number;
+  dmg: number;
+  /** How many raiders one shot can hit. */
+  pierce: number;
+  /** Shots at a time, and the angle between them. */
+  shots: number;
+  spread: number;
+  /** How fast a shot goes, in units a second. */
+  speed: number;
+  splash: number;
+  /** Honey: the share of its speed a raider loses, for how long, and the damage a second while it is stuck. */
+  slow: number;
+  slowFor: number;
+  sting: number;
+  /** How many more raiders a stone skips on to. */
+  skips: number;
+  /** Damage is multiplied by these against what flies, and against a bucket. */
+  flyer: number;
+  bucket: number;
+  stun: number;
+  /** Rusty: how far a crow pushes raiders back, and how often he crows. */
+  knock: number;
+  every: number;
+  /** Goldie: corn a scratch, corn at the start of a round, and eggs at the end of one. */
+  corn: number;
+  early: number;
+  lay: number;
+  /** Tom: his health, the damage a bite does back, and whether he heals between rounds. */
+  hp: number;
+  thorns: number;
+  mend: number;
+  /** What she does for the birds in her range: a share faster, and a share further. */
+  rally: number;
+  beacon: number;
+  /** How long a flying raider is grounded, or a mole kept in view. */
+  ground: number;
+}
+
+export interface Upgrade {
+  name: string;
+  cost: number;
+  blurb: string;
+  apply(s: Stats): void;
+}
+
+export interface FlockDef extends ChickenDef {
+  id: FlockId;
+  role: string;
+  size: number;
+  cost: number;
+  ground: Ground;
+  /** What she throws, if anything. */
+  shot: ShotKind | null;
+  /** Used up when she goes off. */
+  once?: boolean;
+  tip: string;
+  blurb: string;
+  base: Partial<Stats>;
+  /** The red rosette and the blue one, two steps each. */
+  paths: [Upgrade[], Upgrade[]] | null;
+}
+
+export interface RaiderDef {
+  id: RaiderId;
+  name: string;
+  hp: number;
+  /** Units a second. */
+  speed: number;
+  /** Paid for seeing it off. */
+  corn: number;
+  /** Taken if it gets in. */
+  eggs: number;
+  /** Damage it does to Tom with each bite. */
+  bite: number;
+  flies?: boolean;
+  digs?: boolean;
+  boss?: boolean;
+  girth: number;
+  blurb: string;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** A place on the path, and which way it runs there. */
+export interface PathPoint extends Point {
+  dx: number;
+  dy: number;
+}
+
+export interface Pond extends Point {
+  rx: number;
+  ry: number;
+}
+
+export type Daylight = "day" | "dusk" | "night";
+
+export interface Yard {
+  name: string;
+  grade: "Easy" | "Medium" | "Hard";
+  time: Daylight;
+  /** What the player starts with. */
+  corn: number;
+  eggs: number;
+  blurb: string;
+  /** The path, from beyond the hedge to the henhouse. */
+  corners: [x: number, y: number][];
+  ponds: Pond[];
+}
+
+/** A path worked out as points an even step apart. */
+export interface Path {
+  xs: Float32Array;
+  ys: Float32Array;
+  n: number;
+  length: number;
+}
+
+/** A bird in the yard. */
+export interface Bird extends Point {
+  id: number;
+  kind: FlockId;
+  /** How far along the path she stands, for the birds that go on it. */
+  d: number;
+  up: Up;
+  aim: Aim;
+  /** Ticks until she can act again, and since she last did. */
+  cd: number;
+  act: number;
+  age: number;
+  face: 1 | -1;
+  hp: number;
+  /** Corn spent on her so far. */
+  spent: number;
+  stunUntil: number;
+  /** Goldie: scratches left this round. */
+  left: number;
+  s: Stats;
+  /** Raiders seen off. */
+  tally: number;
+}
+
+export interface Raider extends Point {
+  id: number;
+  kind: RaiderId;
+  /** How far along the path it has come. */
+  d: number;
+  face: 1 | -1;
+  hp: number;
+  max: number;
+  bucket: number;
+  bucketMax: number;
+  slow: number;
+  slowUntil: number;
+  sting: number;
+  stunUntil: number;
+  /** A mole in view, or a flyer on the ground, until this tick. */
+  shownUntil: number;
+  /** In a lantern's light this tick. */
+  lit: boolean;
+  flash: number;
+  /** Ticks into a bite, or -1 when it is not eating. */
+  bite: number;
+  /** The bosses: ticks until the next trick, left of the wind-up, and left of the dash. */
+  wait: number;
+  windup: number;
+  dash: number;
+  stride: number;
+  /** How far it moved this tick. */
+  v: number;
+}
+
+/** A shot thrown high, from one place to another. */
+export interface Lob {
+  sx: number;
+  sy: number;
+  tx: number;
+  ty: number;
+  t: number;
+  T: number;
+}
+
+export interface Shot extends Point {
+  id: number;
+  kind: ShotKind;
+  /** The bird who threw it. */
+  from: number;
+  vx: number;
+  vy: number;
+  life: number;
+  dmg: number;
+  pierce: number;
+  /** The raiders it has hit already. */
+  hit: number[];
+  skips: number;
+  lob: Lob | null;
+  s: Stats;
+}
+
+/** Something that happened, for the sounds and the sparks. */
+export type GameEvent =
+  | { t: "throw"; kind: ShotKind }
+  | { t: "hit"; kind: ShotKind; x: number; y: number }
+  | { t: "clang" | "up" | "lay" | "bite"; x: number; y: number }
+  | { t: "off"; x: number; y: number; kind: RaiderId; corn: number }
+  | { t: "in"; kind: RaiderId; eggs: number }
+  | { t: "boom"; x: number; y: number; r: number; big: boolean }
+  | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
+  | { t: "corn"; x: number; y: number; n: number }
+  | { t: "gone"; x: number; y: number; kind: FlockId }
+  | { t: "round"; n: number; boss: boolean }
+  | { t: "held"; n: number; bonus: number }
+  | { t: "dash" | "won" | "lost" };
+
+export type Phase = "build" | "wave" | "won" | "lost";
+
+export interface Game {
+  /** Which of the yards it is. */
+  map: number;
+  tick: number;
+  corn: number;
+  eggs: number;
+  /** Rounds held so far. */
+  round: number;
+  phase: Phase;
+  /** Playing on after the last round. */
+  onward: boolean;
+  towers: Bird[];
+  raiders: Raider[];
+  shots: Shot[];
+  /** Raiders still to come this round, and when. */
+  queue: { kind: RaiderId; at: number }[];
+  nextId: number;
+  seed: number;
+  seenOff: number;
+  events: GameEvent[];
+}
+
+/** Where a bird would go if she were put down here, and why not if she cannot. */
+export interface Spot extends Point {
+  ok: boolean;
+  d: number;
+  why: string;
+}

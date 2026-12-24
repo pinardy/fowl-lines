@@ -1,0 +1,421 @@
+import type { Bird, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import { SWAT_REACH, isFlying, isUnder } from "../game/engine";
+import { FLOCK, SHELLY_DIG, statsOf } from "../game/flock";
+import { RAIDERS } from "../game/raiders";
+import { HZ } from "../game/rounds";
+import { WIDTH, pathOf, pointAt } from "../game/yards";
+import { BARN, CREAM, LEAF, STRAW } from "../palette";
+import { drawChicken, flashPalette } from "./chicken";
+import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
+import { lampGlow, type Backdrop } from "./field";
+import type { Particles } from "./particles";
+import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
+import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
+import { text } from "./text";
+import { drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
+
+// Draws the yard as it stands. Most of what moves is copied from pictures drawn once (see sprites.ts); the
+// poses that are not seen often are drawn there and then.
+
+type Ctx = CanvasRenderingContext2D;
+
+export interface View {
+  /** Pixels to a unit. */
+  k: number;
+  tick: number;
+  /** The bird whose panel is open, or 0. */
+  selected: number;
+  particles: Particles;
+  backdrop: Backdrop;
+  /** The bird about to be put down. */
+  ghost: { kind: FlockId; spot: Spot; show: boolean } | null;
+}
+
+/** The ring that shows how far a bird reaches: cream, or red where she cannot go. */
+function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick: number) {
+  ctx.save();
+  ctx.fillStyle = ok ? "rgba(255,246,227,0.16)" : "rgba(181,57,44,0.2)";
+  ctx.strokeStyle = ok ? "rgba(255,246,227,0.85)" : "rgba(181,57,44,0.9)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([9, 7]);
+  ctx.lineDashOffset = -tick * 0.25;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function reachOf(kind: FlockId): number {
+  const s = statsOf(kind, [0, 0]);
+  return s.range || s.splash || 0;
+}
+
+// Pictures are kept under a number. The top part of it says what sort of thing it is, and the rest which one,
+// and which frame.
+const BIRD = 0;
+const RAIDER = 1 << 20;
+const SHADOW = 2 << 20;
+const MOUND = 3 << 20;
+const SHOT = 4 << 20;
+const BAR = 5 << 20;
+const BIRD_IDS = Object.keys(FLOCK) as FlockId[];
+const RAIDER_IDS = Object.keys(RAIDERS) as RaiderId[];
+const SHOT_KINDS: ShotKind[] = ["egg", "honey", "quill", "boot", "stone", "clod"];
+
+const TURN = Math.PI * 2;
+/** The nearest of `frames` frames round a full turn. */
+const frameAt = (angle: number, frames: number): number => ((Math.round((angle / TURN) * frames) % frames) + frames) % frames;
+
+/** How far each breed reaches from between its feet, and the extra for a head thrown forward and for a lantern. */
+const BIRD_BOX: Record<Breed, Box> = {
+  rooster: { left: 68, right: 34, up: 113, down: 12 },
+  hen: { left: 44, right: 34, up: 100, down: 12 },
+  chick: { left: 33, right: 33, up: 67, down: 12 },
+};
+const LUNGE = 19;
+const LANTERN = 12;
+/** Frames in a throw, and of breathing during one. */
+const THROWS = 8;
+const THROW_BREATHS = 2;
+
+/** Copies a picture to a place in units, on whole pixels. */
+function stamp(ctx: Ctx, s: Sprite, x: number, y: number, k: number, flip: boolean = false) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  blit(ctx, s, Math.round(x * k), Math.round(y * k), flip);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+}
+
+/** The kept picture of a bird, or null if she is doing something that has none. */
+function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
+  if (g.phase === "won" || g.phase === "lost" || b.stunUntil > g.tick || isBlinking(view.tick, b.id)) return null;
+  const { kind } = b;
+  let frame = 0;
+  if (kind === "pepper" || kind === "shelly") return null;
+  if (kind === "goldie") {
+    if (b.act < 34 || (g.phase === "wave" && b.left > 0 && b.cd < 50)) return null;
+  } else if (kind === "rusty") {
+    if (b.act < 46) return null;
+  } else if (kind === "tom") {
+    if (b.act < 8) return null;
+  } else {
+    const long = throwTicks(b);
+    if (b.act < long) frame = Math.max(1, Math.round((1 - b.act / long) * THROWS));
+  }
+  const breaths = frame ? THROW_BREATHS : Math.max(8, Math.min(20, Math.round(view.k * 8)));
+  const breath = Math.round(((breathOf(view.tick, b.id) + 1) / 2) * breaths);
+  const rank = rankOf(b);
+  const key = BIRD + (((BIRD_IDS.indexOf(kind) * 4 + rank) * 16 + frame) * 32 + breath);
+  const had = findSprite(key);
+  if (had) return had;
+  const def = FLOCK[kind];
+  const z = BIRD_SCALE * def.size;
+  const box = BIRD_BOX[def.breed];
+  const room = { left: box.left * z, right: (box.right + (frame ? LUNGE : 0) + (def.look.lantern ? LANTERN : 0)) * z, up: box.up * z, down: box.down * z };
+  return makeSprite(key, room, (ctx) => {
+    if (def.ground !== "water") birdShadow(ctx, def.size, 0, 0);
+    ctx.scale(z, z);
+    const pose = breathing((breath / breaths) * 2 - 1);
+    drawChicken(ctx, def, frame ? throwPose(kind, pose, frame / THROWS) : bearing(kind, pose), undefined, rank);
+  });
+}
+
+const birdShadow = (ctx: Ctx, size: number, x: number, y: number) => oval(ctx, x, y + 1, 19 * size, 6 * size, "rgba(20,8,2,0.22)");
+
+function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
+  const def = FLOCK[b.kind];
+  const wet = def.ground === "water";
+  const y = wet ? b.y + 4 : b.y;
+  if (wet) drawPad(ctx, b.x, y + 2);
+  const sprite = birdSprite(g, b, view);
+  if (sprite) stamp(ctx, sprite, b.x, y, view.k, b.face < 0);
+  else {
+    const px = Math.round(b.x * view.k) / view.k;
+    const py = Math.round(y * view.k) / view.k;
+    if (!wet) birdShadow(ctx, def.size, px, py);
+    ctx.save();
+    ctx.translate(px, py);
+    const z = BIRD_SCALE * def.size;
+    ctx.scale(b.face * z, z);
+    const shelly = b.kind === "shelly";
+    if (shelly) ctx.translate(0, 5);
+    const bitten = b.kind === "tom" && b.act < 4;
+    drawChicken(ctx, def, poseOf(b, view.tick, g), bitten ? flashPalette(def) : undefined, rankOf(b));
+    if (shelly) drawMound(ctx, 0, -4, b.age >= SHELLY_DIG * HZ, view.tick);
+    ctx.restore();
+  }
+  // Stars round her head.
+  if (b.stunUntil > g.tick)
+    for (let i = 0; i < 3; i++) {
+      const a = view.tick * 0.12 + (i * Math.PI * 2) / 3;
+      drawStar(ctx, b.x + Math.cos(a) * 15, b.y - 58 * def.size + Math.sin(a) * 5, 4.5, STRAW);
+    }
+  if (b.kind === "tom" && b.hp < b.s.hp) drawBar(ctx, b.x, b.y - 78, 40, b.hp / b.s.hp, LEAF);
+  if (b.id === view.selected) {
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + 1, 24 * def.size, 9 * def.size, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
+
+/** A mole on its way: a line of thrown-up earth, and a mound that heaves. */
+function drawUnder(ctx: Ctx, g: Game, r: Raider, tick: number, k: number) {
+  const path = pathOf(g.map);
+  ctx.fillStyle = "#7a5233";
+  ctx.beginPath();
+  for (let i = 4; i >= 1; i--) {
+    pointAt(path, Math.max(0, r.d - 6 - i * 10), at);
+    ctx.moveTo(at.x + 6 - i * 0.7, at.y);
+    ctx.ellipse(at.x, at.y, 6 - i * 0.7, 3.4 - i * 0.4, 0, 0, TURN);
+  }
+  ctx.fill();
+  const heave = Math.round((Math.sin((tick + r.id * 7) * 0.3) + 1) * HEAVES);
+  const sprite = findSprite(MOUND + heave) ?? makeSprite(MOUND + heave, { left: 18, right: 18, up: 12, down: 4 }, (c) => mound(c, (heave / HEAVES - 1) * 1.3));
+  stamp(ctx, sprite, r.x, r.y, k);
+}
+
+const HEAVES = 6;
+function mound(ctx: Ctx, heave: number) {
+  ctx.fillStyle = "#7a5233";
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 17, 9.5 + heave, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#96703f";
+  ctx.beginPath();
+  ctx.ellipse(-2, 1, 10, 6 + heave, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  oval(ctx, 8, 0, 2.8, 1.8, "#5a3b22");
+  oval(ctx, -11, 1, 3.2, 1.8, "#5a3b22");
+  oval(ctx, 13 + heave, -5 - heave, 1.6, 1.6, "#96703f");
+}
+
+/** Frames in a walk, and in the hawk's slow glide. */
+const STRIDES = 32;
+const GLIDES = 48;
+/** How far each raider reaches from its middle, before it is scaled. The bosses are drawn afresh each time. */
+const RAIDER_BOX: Partial<Record<RaiderId, Box>> = {
+  fox: { left: 28, right: 23, up: 26, down: 2 },
+  bucket: { left: 28, right: 23, up: 32, down: 2 },
+  weasel: { left: 30, right: 23, up: 18, down: 2 },
+  hawk: { left: 32, right: 20, up: 53, down: -11 },
+  badger: { left: 19, right: 23, up: 20, down: 3 },
+  wolf: { left: 27, right: 28, up: 32, down: 2 },
+  magpie: { left: 29, right: 18, up: 44, down: -11 },
+  mole: { left: 18, right: 23, up: 17, down: 5 },
+};
+
+/** The kept picture of a raider, or null if it is doing something that has none. `shift` is half a pixel or nothing. */
+function raiderSprite(r: Raider, pose: RaiderPose, shift: number): Sprite | null {
+  const { kind } = r;
+  const box = RAIDER_BOX[kind];
+  if (!box || pose.bite >= 0 || (kind === "hawk" && !pose.flying)) return null;
+  const flyer = kind === "hawk" || kind === "magpie";
+  const frame = kind === "hawk" ? frameAt(pose.tick * 0.12, GLIDES) : frameAt(kind === "magpie" ? pose.tick * 0.5 : pose.stride, STRIDES);
+  const bucket = kind === "bucket" && pose.bucket > 0 ? Math.max(1, Math.round(pose.bucket * 8)) : 0;
+  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + bucket) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
+  const had = findSprite(key);
+  if (had) return had;
+  const z = SIZE[kind].z * RAIDER_SCALE;
+  const room = { left: box.left * z, right: box.right * z, up: box.up * z, down: box.down * z };
+  return makeSprite(
+    key,
+    room,
+    (ctx) => {
+      ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
+      ctx.translate(SIZE[kind].nose * SIZE[kind].z, 0);
+      const phase = (frame / (kind === "hawk" ? GLIDES : STRIDES)) * TURN;
+      drawRaider(ctx, kind, { ...pose, away: true, bucket: bucket / 8, bob: 0, stride: flyer ? 0 : phase, tick: kind === "hawk" ? phase / 0.12 : phase / 0.5 });
+    },
+    shift,
+  );
+}
+
+function raiderShadow(ctx: Ctx, half: number, sticky: boolean, x: number, y: number) {
+  oval(ctx, x, y + 1, half * 0.9, 5, "rgba(20,8,2,0.2)");
+  if (sticky) {
+    oval(ctx, x, y + 1, half * 0.8, 4.5, "rgba(240,184,64,0.8)");
+    oval(ctx, x - half * 0.2, y + 2, half * 0.3, 2, "rgba(255,226,140,0.85)");
+  }
+}
+
+function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
+  if (isUnder(g, r)) {
+    drawUnder(ctx, g, r, view.tick, view.k);
+    return;
+  }
+  const def = RAIDERS[r.kind];
+  const { z, nose } = SIZE[r.kind];
+  const pose = raiderPose(g, r, view.tick);
+  const half = nose * z * RAIDER_SCALE;
+  const { k } = view;
+  const sticky = r.slowUntil > g.tick && !pose.flying;
+  const shadow = SHADOW + RAIDER_IDS.indexOf(r.kind) * 2 + (sticky ? 1 : 0);
+  stamp(ctx, findSprite(shadow) ?? makeSprite(shadow, { left: half, right: half, up: 5, down: 7 }, (c) => raiderShadow(c, half, sticky, 0, 0)), r.x, r.y, k);
+  const flip = r.face < 0;
+  const px = flip ? -r.x * k : r.x * k;
+  // On a coarse screen a slow walker is placed to the half pixel, or it would go in jerks.
+  const snapped = k < 1.6 ? Math.round(px * 2) / 2 : Math.round(px);
+  const whole = Math.floor(snapped);
+  const sprite = raiderSprite(r, pose, snapped - whole);
+  if (sprite) {
+    const bob = r.kind === "magpie" ? Math.sin(pose.tick * 0.16) * 1.5 * z * RAIDER_SCALE : 0;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    blit(ctx, sprite, flip ? -whole : whole, Math.round((r.y + bob) * k), flip);
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  } else {
+    ctx.save();
+    ctx.translate(r.x + r.face * half, r.y);
+    ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
+    drawRaider(ctx, r.kind, pose);
+    ctx.restore();
+  }
+  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? 30 * z * RAIDER_SCALE : 0) - 10;
+  if (r.stunUntil > g.tick)
+    for (let i = 0; i < 2; i++) {
+      const a = view.tick * 0.14 + i * Math.PI;
+      drawStar(ctx, r.x + Math.cos(a) * 12, top + 4 + Math.sin(a) * 4, 4, STRAW);
+    }
+  if (def.boss) drawBar(ctx, r.x, top - 6, 64, r.hp / r.max, STRAW);
+  else if (r.max >= 20 && r.hp < r.max) {
+    const left = Math.max(0, Math.round((r.hp / r.max) * 34));
+    stamp(
+      ctx,
+      findSprite(BAR + left) ?? makeSprite(BAR + left, { left: 19, right: 19, up: 2, down: 7 }, (c) => drawBar(c, 0, 0, 34, left / 34, BARN)),
+      r.x,
+      top - 6,
+      k,
+    );
+  }
+}
+
+/** How fast each kind of shot spins. The ones that are not here point the way they are going. */
+const SPIN: Partial<Record<ShotKind, number>> = { egg: 0.3, honey: 0.18, clod: 0.2, stone: 0.4 };
+const SPINS = 32;
+const HEADINGS = 128;
+
+function shotSprite(g: Game, shot: Shot): Sprite {
+  const { kind } = shot;
+  const spin = SPIN[kind];
+  const frame = spin ? frameAt((g.tick + shot.id) * spin, SPINS) : frameAt(Math.atan2(shot.vy, shot.vx), HEADINGS);
+  const big = kind === "egg" && shot.dmg > 1;
+  const key = SHOT + ((SHOT_KINDS.indexOf(kind) * HEADINGS + frame) * 2 + (big ? 1 : 0));
+  const had = findSprite(key);
+  if (had) return had;
+  const size = kind === "quill" ? 3 : kind === "egg" ? (big ? 4 : 3.1) : 4.2;
+  const r = size * (kind === "quill" ? 3.6 : 1.5);
+  return makeSprite(key, { left: r, right: r, up: r, down: r }, (ctx) => {
+    if (!spin) ctx.rotate((frame / HEADINGS) * TURN);
+    drawShot(ctx, kind, size, spin ? ((frame / SPINS) * TURN) / spin : 0);
+  });
+}
+
+/** The yard with every lantern's light on it, painted again only when one is moved, sold or turned up. */
+function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
+  let lamps = "";
+  for (const b of g.towers) {
+    if (b.kind === "dot") lamps += `${b.x},${b.y},${b.s.range};`;
+  }
+  if (!lamps) return backdrop.back;
+  if (!backdrop.lit) {
+    const c = document.createElement("canvas");
+    c.width = backdrop.back.width;
+    c.height = backdrop.back.height;
+    backdrop.lit = { c, lamps: "" };
+  }
+  const { lit } = backdrop;
+  if (lit.lamps === lamps) return lit.c;
+  lit.lamps = lamps;
+  const ctx = lit.c.getContext("2d")!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(backdrop.back, 0, 0);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const glow = lampGlow(g.map);
+  for (const b of g.towers) {
+    if (b.kind !== "dot") continue;
+    const light = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.s.range);
+    light.addColorStop(0, `rgba(255,226,140,${glow})`);
+    light.addColorStop(0.75, `rgba(255,226,140,${glow * 0.55})`);
+    light.addColorStop(1, "rgba(255,226,140,0)");
+    ctx.fillStyle = light;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.s.range, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return lit.c;
+}
+
+export function drawScene(ctx: Ctx, g: Game, view: View) {
+  const k = view.k;
+  setSpriteScale(k);
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(litYard(g, view.backdrop, k), 0, 0);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const chosen = g.towers.find((b) => b.id === view.selected);
+  if (chosen) {
+    const reach = chosen.s.range || chosen.s.splash;
+    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick);
+  }
+  if (view.ghost?.show) {
+    const reach = reachOf(view.ghost.kind);
+    if (reach) drawReach(ctx, view.ghost.spot.x, view.ghost.spot.y, reach, view.ghost.spot.ok, view.tick);
+  }
+  for (const r of g.raiders) {
+    if (r.kind !== "bruin" || r.windup <= 0) continue;
+    ctx.strokeStyle = "rgba(181,57,44,0.75)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, SWAT_REACH, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Nearest the front last. What flies goes over everybody, and what is underground under them.
+  const things: { y: number; t?: Bird; r?: Raider }[] = [];
+  for (const b of g.towers) things.push({ y: b.y, t: b });
+  for (const r of g.raiders) {
+    if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
+    else things.push({ y: r.y + (isFlying(g, r) ? 400 : 0), r });
+  }
+  things.sort((a, b) => a.y - b.y);
+  for (const thing of things) {
+    if (thing.t) drawBird(ctx, g, thing.t, view);
+    else drawRaiderAt(ctx, g, thing.r!, view);
+  }
+  for (const b of g.towers) {
+    if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, view.tick + b.id * 13);
+  }
+  for (const shot of g.shots) {
+    if (!shot.lob) {
+      stamp(ctx, shotSprite(g, shot), shot.x, shot.y, k);
+      continue;
+    }
+    // A boot goes up and over, with its shadow on the ground below.
+    const t = shot.lob.t / shot.lob.T;
+    oval(ctx, shot.lob.sx + (shot.lob.tx - shot.lob.sx) * t, shot.lob.sy + 30 + (shot.lob.ty - shot.lob.sy - 30) * t, 7, 3, "rgba(20,8,2,0.25)");
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    drawShot(ctx, "boot", 5.2, shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
+    ctx.restore();
+  }
+  view.particles.draw(ctx);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // The hedge goes over whatever is still coming out of it.
+  ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  if (view.ghost?.show) {
+    const { kind, spot } = view.ghost;
+    const def = FLOCK[kind];
+    ctx.save();
+    ctx.globalAlpha = spot.ok ? 0.85 : 0.5;
+    ctx.translate(spot.x, spot.y);
+    ctx.scale(BIRD_SCALE * def.size, BIRD_SCALE * def.size);
+    drawChicken(ctx, def, idlePose(view.tick, 1), spot.ok ? undefined : flashPalette(def));
+    ctx.restore();
+    if (!spot.ok && spot.why) text(ctx, spot.why, Math.max(150, Math.min(WIDTH - 150, spot.x)), Math.max(40, spot.y - 70), 17, CREAM, "center", 600, 2);
+  }
+}

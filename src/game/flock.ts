@@ -1,0 +1,453 @@
+import type { FlockDef, FlockId, Stats, Up, Upgrade } from "./types";
+import { BARN, CARROT, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+
+// The flock: the birds, with their names and feathers, and two rosettes each to upgrade.
+
+const step = (name: string, cost: number, blurb: string, apply: Upgrade["apply"]): Upgrade => ({ name, cost, blurb, apply });
+
+export const FLOCK: Record<FlockId, FlockDef> = {
+  henrietta: {
+    id: "henrietta",
+    name: "Henrietta",
+    breed: "hen",
+    role: "Eggs",
+    size: 1,
+    cost: 100,
+    ground: "grass",
+    shot: "egg",
+    tip: "Throws eggs at one raider at a time.",
+    blurb: "The backbone of any yard. Throws an egg at whatever is in reach, and does not miss often.",
+    colors: { body: CREAM, belly: CREAM_DEEP, wing: "#f0e2c2", comb: BARN, beak: STRAW, leg: STRAW, tail: CREAM_DEEP, eye: INK },
+    look: { comb: 1, wattle: 1, tail: "tuft" },
+    base: { range: 135, rate: 1.05, dmg: 2, pierce: 1, speed: 540 },
+    paths: [
+      [
+        step("Long throw", 70, "+25% range.", (s) => {
+          s.range *= 1.25;
+        }),
+        step("Hard-boiled", 190, "Damage 2 → 4. Each egg hits 2 raiders. Double damage to buckets.", (s) => {
+          s.dmg += 2;
+          s.pierce += 1;
+          s.bucket = 2;
+        }),
+      ],
+      [
+        step("Quick wings", 90, "+35% throwing speed.", (s) => {
+          s.rate *= 1.35;
+        }),
+        step("Three at once", 240, "Throws 3 eggs at a time instead of 1.", (s) => {
+          s.shots = 3;
+          s.spread = 0.2;
+        }),
+      ],
+    ],
+  },
+  pip: {
+    id: "pip",
+    name: "Pip",
+    breed: "chick",
+    role: "Rapid",
+    size: 1,
+    cost: 160,
+    ground: "grass",
+    shot: "egg",
+    tip: "Short reach, very fast. Put her on a corner.",
+    blurb: "Small, loud, everywhere. Three eggs for every one of Henrietta's, but she has to be close.",
+    colors: { body: "#f8d976", belly: STRAW, wing: "#ecbd48", comb: "#ecbd48", beak: CARROT, leg: CARROT, tail: STRAW, eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none" },
+    base: { range: 92, rate: 3.2, dmg: 1, pierce: 1, speed: 560 },
+    paths: [
+      [
+        step("Faster still", 120, "+33% throwing speed.", (s) => {
+          s.rate *= 1.33;
+        }),
+        step("Blur", 300, "+50% throwing speed. Damage 1 → 2.", (s) => {
+          s.rate *= 1.5;
+          s.dmg += 1;
+        }),
+      ],
+      [
+        step("Sharp eyes", 80, "+25% range.", (s) => {
+          s.range *= 1.25;
+        }),
+        step("Both wings", 260, "Throws 2 eggs at a time instead of 1.", (s) => {
+          s.shots = 2;
+          s.spread = 0.16;
+        }),
+      ],
+    ],
+  },
+  dot: {
+    id: "dot",
+    name: "Dot",
+    breed: "hen",
+    role: "Lantern",
+    size: 1,
+    cost: 140,
+    ground: "grass",
+    shot: "clod",
+    tip: "Her lantern shows up moles. Her clods bring down birds.",
+    blurb:
+      "Speckled and unbothered. A mole in her lantern's light can be hit by everyone. Her clods do little harm on the ground, but four times as much to anything in the air.",
+    colors: { body: "#d6d0c8", belly: "#b9b2a9", wing: "#aaa39a", comb: "#cf5d4f", beak: STRAW, leg: STRAW, tail: "#aaa39a", eye: INK },
+    look: { comb: 0.8, wattle: 0.8, tail: "tuft", spots: "#8d867e", lantern: true },
+    base: { range: 150, rate: 0.95, dmg: 1, pierce: 1, speed: 520, flyer: 4 },
+    paths: [
+      [
+        step("Bright wick", 90, "+33% range, for her lantern and her throws.", (s) => {
+          s.range *= 1.33;
+        }),
+        step("Beacon", 280, "Chickens in her light get +20% range.", (s) => {
+          s.beacon = 0.2;
+        }),
+      ],
+      [
+        step("Heavy clods", 100, "Damage 1 → 2, and still 4 times that to flying raiders.", (s) => {
+          s.dmg += 1;
+        }),
+        step("Hawk's bane", 260, "+50% throwing speed. Flying raiders she hits are grounded for 5 seconds.", (s) => {
+          s.rate *= 1.5;
+          s.ground = 5;
+        }),
+      ],
+    ],
+  },
+  clover: {
+    id: "clover",
+    name: "Clover",
+    breed: "hen",
+    role: "Honey",
+    size: 1,
+    cost: 170,
+    ground: "grass",
+    shot: "honey",
+    tip: "Honey slows raiders to half speed.",
+    blurb: "Keeper of the beehives. Her honey sticks feet, so raiders walk at half speed for a few seconds. It does nothing to what is flying.",
+    colors: { body: "#7a5a3a", belly: "#e7b84a", wing: "#664a2f", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: "#e7b84a", eye: INK },
+    look: { comb: 0.9, wattle: 0.9, tail: "tuft", spots: "#e7b84a" },
+    base: { range: 125, rate: 0.85, dmg: 0, pierce: 1, speed: 460, slow: 0.5, slowFor: 3.5 },
+    paths: [
+      [
+        step("Thick honey", 110, "Slows raiders by 67% instead of 50%, for 5 seconds instead of 3.5.", (s) => {
+          s.slow = 0.67;
+          s.slowFor = 5;
+        }),
+        step("Bees", 280, "Raiders stuck in honey take 2 damage every second.", (s) => {
+          s.sting = 2;
+        }),
+      ],
+      [
+        step("Big pot", 130, "Honey splashes on every raider near where it lands, not just one.", (s) => {
+          s.splash = 46;
+        }),
+        step("Sticky wings", 220, "+50% throwing speed. +20% range.", (s) => {
+          s.rate *= 1.5;
+          s.range *= 1.2;
+        }),
+      ],
+    ],
+  },
+  goldie: {
+    id: "goldie",
+    name: "Goldie",
+    breed: "hen",
+    role: "Corn",
+    size: 1,
+    cost: 220,
+    ground: "grass",
+    shot: null,
+    tip: "Scratches up corn while raiders are about.",
+    blurb: "Throws nothing. Scratches up corn four times a round, which pays for everyone else. Put her out of the way.",
+    colors: { body: "#e9b65a", belly: "#cf9840", wing: "#d9a44a", comb: BARN, beak: CARROT, leg: STRAW_DEEP, tail: "#cf9840", eye: INK },
+    look: { comb: 1.1, wattle: 1.1, tail: "tuft" },
+    base: { corn: 9 },
+    paths: [
+      [
+        step("Good ground", 170, "14 corn per scratch instead of 9.", (s) => {
+          s.corn += 5;
+        }),
+        step("Golden cobs", 420, "24 corn per scratch instead of 14.", (s) => {
+          s.corn = 24;
+        }),
+      ],
+      [
+        step("Early bird", 140, "+25 corn at the start of every round.", (s) => {
+          s.early = 25;
+        }),
+        step("Broody", 380, "+1 egg for the henhouse at the end of every round, up to 30.", (s) => {
+          s.lay = 1;
+        }),
+      ],
+    ],
+  },
+  puddles: {
+    id: "puddles",
+    name: "Puddles",
+    breed: "hen",
+    role: "Stones",
+    size: 1,
+    cost: 200,
+    ground: "water",
+    shot: "stone",
+    tip: "Only goes on water. Stones skip on to two more raiders.",
+    blurb: "The pond's own, and the only bird that can be put on water. Skims a stone that skips from one raider on to the next.",
+    colors: { body: "#fbfaf4", belly: "#e9e4d4", wing: "#e3ddca", comb: "#e3ddca", beak: CARROT, leg: CARROT, tail: "#e3ddca", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "tuft" },
+    base: { range: 165, rate: 1, dmg: 2, pierce: 1, speed: 560, skips: 2 },
+    paths: [
+      [
+        step("Flat stones", 120, "Each stone skips to 4 more raiders instead of 2.", (s) => {
+          s.skips += 2;
+        }),
+        step("Heavy stones", 300, "Damage 2 → 4. Double damage to buckets.", (s) => {
+          s.dmg += 2;
+          s.bucket = 2;
+        }),
+      ],
+      [
+        step("Quick flick", 110, "+40% throwing speed.", (s) => {
+          s.rate *= 1.4;
+        }),
+        step("Long skim", 250, "+33% range. +25% throwing speed.", (s) => {
+          s.range *= 1.33;
+          s.rate *= 1.25;
+        }),
+      ],
+    ],
+  },
+  ziggy: {
+    id: "ziggy",
+    name: "Ziggy",
+    breed: "rooster",
+    role: "Quills",
+    size: 1,
+    cost: 260,
+    ground: "grass",
+    shot: "quill",
+    tip: "Quills go through four raiders, buckets and all.",
+    blurb:
+      "Long reach, slow hands. A quill goes through four raiders in a line, and through a bucket as if it were not there. Stand him at the end of a straight.",
+    colors: { body: "#f4efe6", belly: "#d9d2c5", wing: "#cfc8ba", comb: LEAF, beak: STRAW, leg: STRAW, tail: BARN, eye: INK },
+    look: { comb: 2.6, wattle: 1.2, tail: "plume" },
+    base: { range: 195, rate: 0.75, dmg: 3, pierce: 4, speed: 800 },
+    paths: [
+      [
+        step("Barbed", 160, "Damage 3 → 5.", (s) => {
+          s.dmg += 2;
+        }),
+        step("Clean through", 380, "Damage 5 → 8. Each quill hits 10 raiders instead of 4. +20% range.", (s) => {
+          s.pierce = 10;
+          s.dmg += 3;
+          s.range *= 1.2;
+        }),
+      ],
+      [
+        step("Quick pluck", 150, "+40% throwing speed.", (s) => {
+          s.rate *= 1.4;
+        }),
+        step("Fan of quills", 400, "Throws 3 quills at a time instead of 1.", (s) => {
+          s.shots = 3;
+          s.spread = 0.22;
+        }),
+      ],
+    ],
+  },
+  rusty: {
+    id: "rusty",
+    name: "Rusty",
+    breed: "rooster",
+    role: "Crow",
+    size: 1,
+    cost: 280,
+    ground: "grass",
+    shot: null,
+    tip: "Crows raiders back down the path, and moles and hawks into reach.",
+    blurb:
+      "Throws nothing. His crow sends everything near him back down the path and leaves it blinking. It also frightens moles out of the ground and birds out of the air for a few seconds.",
+    colors: { body: "#dd8d50", belly: "#bd6d38", wing: "#c47540", comb: BARN, beak: STRAW, leg: STRAW, tail: LEAF, eye: INK },
+    look: { comb: 1.7, wattle: 1.5, tail: "plume" },
+    base: { range: 115, every: 5.5, knock: 46, stun: 0.7, ground: 4 },
+    paths: [
+      [
+        step("Big lungs", 140, "+33% range.", (s) => {
+          s.range *= 1.33;
+        }),
+        step("Ear-splitting", 360, "The crow deals 6 damage and pushes raiders back 50% further.", (s) => {
+          s.dmg = 6;
+          s.knock += 24;
+        }),
+      ],
+      [
+        step("Early riser", 160, "Crows every 3.7 seconds instead of 5.5.", (s) => {
+          s.every *= 0.67;
+        }),
+        step("Rally", 340, "Chickens in his range throw 25% faster.", (s) => {
+          s.rally = 0.25;
+        }),
+      ],
+    ],
+  },
+  duke: {
+    id: "duke",
+    name: "Duke",
+    breed: "rooster",
+    role: "Boot",
+    size: 1.05,
+    cost: 340,
+    ground: "grass",
+    shot: "boot",
+    tip: "Lobs a boot that hits everything where it lands.",
+    blurb:
+      "Heavyweight of the hayloft. Lobs an old boot that hurts everything near where it lands, and knocks a bucket clean off. It cannot reach what is flying.",
+    colors: { body: "#4b5670", belly: "#374058", wing: "#3a445e", comb: BARN, beak: STRAW, leg: STRAW_DEEP, tail: STRAW, eye: CREAM },
+    look: { comb: 2, wattle: 1.8, tail: "plume" },
+    base: { range: 155, rate: 0.5, dmg: 5, splash: 54, bucket: 3 },
+    paths: [
+      [
+        step("Size twelve", 200, "+35% blast radius.", (s) => {
+          s.splash *= 1.35;
+        }),
+        step("Steel toecap", 460, "Damage 5 → 11. Stuns raiders for 0.6 seconds.", (s) => {
+          s.dmg += 6;
+          s.stun = 0.6;
+        }),
+      ],
+      [
+        step("Loose laces", 180, "+35% throwing speed.", (s) => {
+          s.rate *= 1.35;
+        }),
+        step("The pair", 420, "+50% throwing speed. +20% range.", (s) => {
+          s.rate *= 1.5;
+          s.range *= 1.2;
+        }),
+      ],
+    ],
+  },
+  tom: {
+    id: "tom",
+    name: "Tom",
+    breed: "rooster",
+    role: "Wall",
+    size: 1.12,
+    cost: 90,
+    ground: "path",
+    shot: null,
+    tip: "Stands on the path. Raiders stop to eat him first.",
+    blurb:
+      "The biggest bird in the yard. Stands in the path, throws nothing, and takes a long time to eat. Everything stops behind him, which is where a boot ought to land. Moles go underneath.",
+    colors: { body: "#6b4a34", belly: "#523624", wing: "#7d5a3f", comb: "#c23b3b", beak: "#c9a26b", leg: "#c26a6a", tail: "#8a6440", eye: INK },
+    look: { comb: 0.7, wattle: 2.4, tail: "plume", spots: "#a58363" },
+    base: { hp: 120 },
+    paths: [
+      [
+        step("Thick feathers", 80, "+100% health.", (s) => {
+          s.hp *= 2;
+        }),
+        step("Pecks back", 200, "Raiders take 3 damage for every bite. +25% health.", (s) => {
+          s.thorns = 3;
+          s.hp *= 1.25;
+        }),
+      ],
+      [
+        step("Second wind", 100, "Back to full health at the start of every round.", (s) => {
+          s.mend = 1;
+        }),
+        step("Immovable", 260, "4 times the health.", (s) => {
+          s.hp *= 4;
+        }),
+      ],
+    ],
+  },
+  shelly: {
+    id: "shelly",
+    name: "Shelly",
+    breed: "chick",
+    role: "Mine",
+    size: 1,
+    cost: 30,
+    ground: "path",
+    shot: null,
+    once: true,
+    tip: "Digs into the path and goes off underfoot. Once.",
+    blurb: "Digs into the path for a couple of seconds, then goes off under the first raider to step on her. Moles too. Cheap, and gone afterwards.",
+    colors: { body: "#fbe9a6", belly: "#f3d67a", wing: "#efcc6c", comb: "#efcc6c", beak: CARROT, leg: CARROT, tail: "#f3d67a", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none", shell: true },
+    base: { dmg: 14, splash: 62 },
+    paths: null,
+  },
+  pepper: {
+    id: "pepper",
+    name: "Pepper",
+    breed: "chick",
+    role: "Blast",
+    size: 1,
+    cost: 120,
+    ground: "grass",
+    shot: null,
+    once: true,
+    tip: "Goes off at once and hits everything near her.",
+    blurb:
+      "Hatched in the chilli patch. Swells for a second, then goes off, and everything near her is hit: in the air, under the ground, bucket or no bucket. Once.",
+    colors: { body: "#dc5038", belly: "#bd3d2b", wing: "#c5432f", comb: LEAF, beak: STRAW, leg: STRAW_DEEP, tail: "#bd3d2b", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none" },
+    base: { dmg: 32, splash: 118 },
+    paths: null,
+  },
+};
+
+/** In the order they stand in the shop. */
+export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper"];
+
+/** A bird who does nothing. Each one's own numbers go on top of this. */
+const PLAIN: Stats = {
+  range: 0,
+  rate: 0,
+  dmg: 0,
+  pierce: 1,
+  shots: 1,
+  spread: 0,
+  speed: 0,
+  splash: 0,
+  slow: 0,
+  slowFor: 0,
+  sting: 0,
+  skips: 0,
+  flyer: 1,
+  bucket: 1,
+  stun: 0,
+  knock: 0,
+  every: 0,
+  corn: 0,
+  early: 0,
+  lay: 0,
+  hp: 0,
+  thorns: 0,
+  mend: 0,
+  rally: 0,
+  beacon: 0,
+  ground: 0,
+};
+
+/** What a bird can do with these upgrades, before her neighbours are counted. */
+export function statsOf(kind: FlockId, up: Up): Stats {
+  const def = FLOCK[kind];
+  const stats = { ...PLAIN, ...def.base };
+  if (def.paths) for (const path of [0, 1]) for (let i = 0; i < up[path]; i++) def.paths[path][i].apply(stats);
+  return stats;
+}
+
+/** Whether the next step on a path can be bought: she can finish one, and take only the first step of the other. */
+export function canUpgrade(up: Up, path: number): boolean {
+  const mine = up[path];
+  const other = up[1 - path];
+  return mine >= 2 ? false : !(mine === 1 && other === 2);
+}
+
+/** Seconds Shelly takes to dig in, and Pepper to go off. */
+export const SHELLY_DIG = 2;
+export const PEPPER_FUSE = 1;
+/** Goldie's scratches in a round, and the seconds between them. */
+export const SCRATCHES = 4;
+export const SCRATCH_EVERY = 5;
+/** The share of what was spent on a bird that comes back when she is sold. */
+export const SELL_BACK = 0.7;

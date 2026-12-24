@@ -1,0 +1,584 @@
+import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import type { Aim, FlockId, Game } from "../game/types";
+import { place, playOn, sell, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
+import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { RAIDERS } from "../game/raiders";
+import { kindsIn } from "../game/rounds";
+import { warningKey, warnings } from "../game/scout";
+import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
+import { holdMusic, setEnergy, startMusic } from "../audio/music";
+import { play, setMuted, unlockAudio, type SfxName } from "../audio/sounds";
+import { showEvents } from "../render/effects";
+import { makeBackdrop, type Backdrop } from "../render/field";
+import { Particles } from "../render/particles";
+import { drawScene } from "../render/scene";
+import { clearSprites } from "../render/sprites";
+import { BirdPanel } from "./BirdPanel";
+import { HowTo } from "./HowTo";
+import { Corn, Egg, Icon } from "./Icons";
+import { Scout } from "./Scout";
+import { Send } from "./Send";
+import { EndSheet, PauseSheet } from "./Sheets";
+import { Shop, affordable } from "./Shop";
+import { toStage, useFit } from "./stage";
+import { copyGame, live, type Change, type Store } from "./store";
+
+/** Milliseconds to a tick. */
+const TICK = 1000 / 60;
+const TOP_SPEED = 4;
+/** The most ticks to catch up on in one frame. */
+const MOST_STEPS = 6 * TOP_SPEED;
+/** Milliseconds between looks at the numbers that change all the time, and between frames behind a sheet. */
+const COUNTS_EVERY = 80;
+const SHEET_FRAME = 60;
+const WON_FRAME = 30;
+/** How far above a finger a bird is held, so that she can be seen. */
+const LIFT = 46;
+
+const lastPlayed: Partial<Record<SfxName, number>> = {};
+/** Plays a sound, but not again within `gap` milliseconds. */
+function sound(name: SfxName, gap: number = 0) {
+  const now = performance.now();
+  if (gap && now - (lastPlayed[name] ?? 0) < gap) return;
+  lastPlayed[name] = now;
+  play(name);
+}
+
+type Sheet = "pause" | "how" | "won" | "lost" | null;
+
+/** A pointer that went down on a card or on the yard while a bird is being put down. */
+interface Press {
+  id: number;
+  x: number;
+  y: number;
+  /** Far enough to be a drag and not a tap. */
+  moved: boolean;
+  card: boolean;
+}
+
+interface Props {
+  first: Game;
+  store: Store;
+  onStore: Change;
+  onQuit(): void;
+}
+
+/** A yard being played. The game itself is kept in a ref and moved on every frame; React only draws what is round it. */
+export function GameScreen({ first, store, onStore, onQuit }: Props) {
+  const game = useRef(first);
+  const fit = useFit();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [, redraw] = useReducer((n) => n + 1, 0);
+  const [placing, setPlacing] = useState<FlockId | null>(null);
+  const [selected, setSelected] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  const [auto, setAuto] = useState(false);
+  const [sheet, setSheet] = useState<Sheet>(first.phase === "wave" ? "pause" : first.phase === "won" ? "won" : store.shown ? null : "how");
+  const [read, setRead] = useState<ReadonlySet<string>>(new Set<string>());
+  const [hovered, setHovered] = useState<FlockId | null>(null);
+  const [banner, setBanner] = useState<{ n: number; boss: boolean } | null>(null);
+  // What the loop and the listeners below need to know, without being set up again every time it changes.
+  const now = useRef({ placing, selected, speed, auto, sheet, store, onStore, read });
+  now.current = { placing, selected, speed, auto, sheet, store, onStore, read };
+  // Where the bird in hand is, on the yard, and whether that is over it.
+  const pointer = useRef({ x: 0, y: 0, show: false });
+  const press = useRef<Press | null>(null);
+  const particles = useRef(new Particles());
+  const backdrop = useRef<Backdrop | null>(null);
+  useEffect(() => setMuted(store.muted), [store.muted]);
+  // Writes the game down: after every round, and when the page is left.
+  const keep = useCallback(() => {
+    const g = game.current;
+    now.current.onStore((s) => ({
+      game: g.phase === "lost" ? null : copyGame(g),
+      best: s.best.map((n, map) => (map === g.map ? Math.max(n, g.round) : n)),
+      won: s.won.map((won, map) => won || (map === g.map && g.round >= ROUNDS)),
+    }));
+  }, []);
+  useEffect(() => {
+    let frame = 0;
+    let last = performance.now();
+    let owed = 0;
+    let clock = 0;
+    let drawn = 0;
+    let shown = "";
+    let shownCounts = "";
+    let countedAt = 0;
+    let alive = true;
+    live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));
+    // Sounds, sparks and sheets for what has just happened.
+    const handle = (g: Game) => {
+      if (g.events.length) {
+        showEvents(g, g.events, particles.current);
+        for (const e of g.events)
+          switch (e.t) {
+            case "throw":
+              sound(e.kind === "boot" ? "swingHeavy" : "egg", 90);
+              break;
+            case "hit":
+              sound("splat", 110);
+              break;
+            case "clang":
+              sound("guard", 90);
+              break;
+            case "off":
+              sound(RAIDERS[e.kind].boss ? "bigBoom" : "pop", 70);
+              break;
+            case "in":
+              sound("crack");
+              break;
+            case "boom":
+              sound(e.big ? "bigBoom" : "boom");
+              break;
+            case "land":
+              sound("thump", 80);
+              break;
+            case "crow":
+              sound("crow", 300);
+              break;
+            case "corn":
+              sound("crate", 200);
+              break;
+            case "lay":
+              sound("cheep");
+              break;
+            case "bite":
+              sound("peck", 120);
+              break;
+            case "gone":
+              sound("down");
+              break;
+            case "swat":
+              sound("wallop");
+              break;
+            case "dash":
+              sound("yip");
+              break;
+            case "up":
+              sound("crate");
+              break;
+            case "round": {
+              sound(e.boss ? "yip" : "round");
+              setBanner({ n: e.n, boss: e.boss });
+              const met = now.current.store.met;
+              const fresh = kindsIn(e.n).filter((kind) => !met.includes(kind));
+              if (fresh.length) now.current.onStore((s) => ({ met: [...new Set([...s.met, ...fresh])] }));
+              break;
+            }
+            case "held":
+              sound("bell");
+              keep();
+              if (now.current.auto && g.phase === "build")
+                window.setTimeout(() => {
+                  if (
+                    !alive ||
+                    game.current !== g ||
+                    g.phase !== "build" ||
+                    !now.current.auto ||
+                    now.current.sheet ||
+                    warnings(g, now.current.store.met, now.current.read).some((w) => w.wait)
+                  )
+                    return;
+                  if (sendRound(g)) redraw();
+                }, 900);
+              break;
+            case "won":
+              sound("win");
+              keep();
+              setSheet("won");
+              break;
+            case "lost":
+              sound("lose");
+              keep();
+              setSheet("lost");
+              break;
+          }
+        g.events.length = 0;
+      }
+    };
+    const loop = (time: number) => {
+      const g = game.current;
+      const passed = Math.min(100, time - last);
+      last = time;
+      clock += passed / TICK;
+      const { sheet, placing } = now.current;
+      let steps = 0;
+      if (!sheet) {
+        owed += passed * now.current.speed;
+        while (owed >= TICK && steps < MOST_STEPS) {
+          step(g);
+          handle(g);
+          particles.current.step();
+          owed -= TICK;
+          steps++;
+        }
+        if (steps === MOST_STEPS) owed = 0;
+      }
+      handle(g);
+      // The yard is only drawn when something in it can have moved, and slowly behind a sheet.
+      const el = canvas.current;
+      const ctx = el?.getContext("2d");
+      if (el && ctx) {
+        const k = Math.max(0.5, Math.min(3, Math.round(fit.current.scale * (window.devicePixelRatio || 1) * 10) / 10));
+        const key = `${g.map}:${k}`;
+        const due = sheet ? time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME) : steps > 0 || placing !== null;
+        if (backdrop.current?.key !== key) {
+          backdrop.current = makeBackdrop(g.map, k);
+          el.width = backdrop.current.back.width;
+          el.height = backdrop.current.back.height;
+          drawn = 0;
+        }
+        const at = pointer.current;
+        if (due || !drawn) {
+          drawn = time;
+          drawScene(ctx, g, {
+            tick: clock,
+            selected: now.current.selected,
+            particles: particles.current,
+            backdrop: backdrop.current,
+            k,
+            ghost: placing ? { kind: placing, spot: spotFor(g, placing, at.x, at.y), show: at.show } : null,
+          });
+        }
+      }
+      const chosen = g.towers.find((b) => b.id === now.current.selected);
+      // React is told when something it shows has changed; the counts, no more often than it takes to read them.
+      const state = `${g.eggs}|${g.round}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}` : now.current.selected ? "gone" : ""}`;
+      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
+      if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
+        shown = state;
+        shownCounts = counts;
+        countedAt = time;
+        redraw();
+      }
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    const onHide = () => document.visibilityState === "hidden" && keep();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", keep);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", keep);
+      live.game = null;
+      clearSprites();
+    };
+  }, [fit, keep]);
+  const g = game.current;
+  useEffect(() => {
+    if (selected && !g.towers.some((b) => b.id === selected)) setSelected(0);
+  });
+  useEffect(() => {
+    if (!banner) return;
+    const timer = window.setTimeout(() => setBanner(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [banner]);
+  const busy = g.phase === "wave";
+  const boss = busy && kindsIn(g.round + 1).some((kind) => RAIDERS[kind].boss);
+  const time = YARDS[g.map].time;
+  // The bosses have a tune of their own.
+  useEffect(() => startMusic(boss ? "boss" : time), [boss, time]);
+  useEffect(() => setEnergy(busy ? 1 : 0), [busy]);
+  useEffect(() => {
+    holdMusic(sheet !== null && sheet !== "how");
+    return () => holdMusic(false);
+  }, [sheet]);
+  const hold = useCallback((kind: FlockId | null) => {
+    setPlacing(kind);
+    pointer.current.show = false;
+    if (kind) setSelected(0);
+  }, []);
+  const putDown = useCallback(() => {
+    const kind = now.current.placing;
+    const g = game.current;
+    if (!kind) return;
+    const def = FLOCK[kind];
+    const bird = g.corn >= def.cost ? place(g, kind, pointer.current.x, pointer.current.y) : null;
+    if (!bird) {
+      sound("tick");
+      return;
+    }
+    sound(def.ground === "water" ? "splat" : "pick");
+    particles.current.dust(bird.x, bird.y, def.ground === "water" ? "#cfe8f2" : "#e9d9b8", 7);
+    if (!(def.once && g.corn >= def.cost)) hold(null);
+    redraw();
+  }, [hold]);
+  const aimAt = (x: number, y: number, lift: boolean) => {
+    const at = toStage(fit.current, x, y);
+    pointer.current.show = at.x >= 0 && at.x <= WIDTH && at.y >= 0 && at.y <= HEIGHT;
+    pointer.current.x = at.x;
+    pointer.current.y = at.y - (lift ? LIFT : 0);
+  };
+  // A card can be tapped, to carry the bird to a second tap, or dragged straight out.
+  const pressCard = useCallback(
+    (kind: FlockId, e: ReactPointerEvent) => {
+      unlockAudio();
+      if (game.current.corn < FLOCK[kind].cost) {
+        sound("tick");
+        return;
+      }
+      if (now.current.placing === kind) {
+        hold(null);
+        return;
+      }
+      sound("tap");
+      hold(kind);
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true };
+    },
+    [hold],
+  );
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const p = press.current;
+      if (!p || !p.card || p.id !== e.pointerId) return;
+      if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) p.moved = true;
+      if (p.moved) aimAt(e.clientX, e.clientY, e.pointerType !== "mouse");
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = press.current;
+      if (!p || !p.card || p.id !== e.pointerId) return;
+      press.current = null;
+      if (p.moved && pointer.current.show) putDown();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [putDown]);
+  const onDown = (e: ReactPointerEvent) => {
+    unlockAudio();
+    if (e.button === 2) return;
+    if (placing) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: false };
+      aimAt(e.clientX, e.clientY, false);
+      return;
+    }
+    const at = toStage(fit.current, e.clientX, e.clientY);
+    let found = 0;
+    let best = Infinity;
+    // The nearest bird under the pointer, or nobody, which puts the panel away.
+    for (const b of game.current.towers) {
+      if (Math.abs(at.x - b.x) > 26 || at.y < b.y - 60 || at.y > b.y + 16) continue;
+      const dist = Math.hypot(at.x - b.x, at.y - (b.y - 20));
+      if (dist < best) {
+        best = dist;
+        found = b.id;
+      }
+    }
+    if (found && found !== selected) sound("tap");
+    setSelected(found);
+  };
+  const onDrag = (e: ReactPointerEvent) => {
+    if (!placing) return;
+    const p = press.current;
+    if (p && !p.card && p.id === e.pointerId) {
+      if (!p.moved && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) p.moved = true;
+      aimAt(e.clientX, e.clientY, p.moved && e.pointerType !== "mouse");
+    } else if (!p && e.pointerType === "mouse") aimAt(e.clientX, e.clientY, false);
+  };
+  const onDrop = (e: ReactPointerEvent) => {
+    const p = press.current;
+    if (!p || p.card || p.id !== e.pointerId) return;
+    press.current = null;
+    if (placing) putDown();
+  };
+  const send = useCallback(() => {
+    unlockAudio();
+    if (sendRound(game.current)) redraw();
+  }, []);
+  const faster = useCallback(() => {
+    sound("tick");
+    setSpeed((s) => (s >= TOP_SPEED ? 1 : s + 1));
+  }, []);
+  const toggleAuto = useCallback(() => setAuto((a) => !a), []);
+  const sellBird = useCallback((id: number) => {
+    if (sell(game.current, id)) {
+      sound("crate");
+      setSelected(0);
+      redraw();
+    }
+  }, []);
+  const buyUpgrade = useCallback((id: number, path: number) => {
+    if (!upgrade(game.current, id, path)) sound("tick");
+    redraw();
+  }, []);
+  const changeAim = useCallback((id: number, aim: Aim) => {
+    sound("tick");
+    setAim(game.current, id, aim);
+    redraw();
+  }, []);
+  const restart = () => {
+    game.current = newGame(g.map);
+    particles.current = new Particles();
+    hold(null);
+    setSelected(0);
+    setSheet(null);
+    setRead(new Set());
+    keep();
+    redraw();
+  };
+  const leave = () => {
+    keep();
+    onQuit();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const s = now.current;
+      if (e.key === "Escape") {
+        if (s.sheet === "pause" || s.sheet === "how") setSheet(null);
+        else {
+          if (s.sheet) return;
+          if (s.placing) hold(null);
+          else if (s.selected) setSelected(0);
+          else setSheet("pause");
+        }
+        return;
+      }
+      if (!s.sheet) {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (game.current.phase === "build") send();
+          else setSheet("pause");
+        } else if (e.key === "f" || e.key === "F") faster();
+        else if ((e.key === "Delete" || e.key === "Backspace") && s.selected) sellBird(s.selected);
+        else {
+          const i = "1234567890-=".indexOf(e.key);
+          if (i >= 0 && i < FLOCK_ORDER.length) {
+            const kind = FLOCK_ORDER[i];
+            if (game.current.corn >= FLOCK[kind].cost) hold(s.placing === kind ? null : kind);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hold, faster, sellBird, send]);
+  const yard = YARDS[g.map];
+  const chosen = g.towers.find((b) => b.id === selected) ?? null;
+  const round = g.phase === "wave" ? g.round + 1 : g.round;
+  const told = placing ?? hovered;
+  const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
+  let hint = "";
+  if (told) {
+    const def = FLOCK[told];
+    const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the pond" : "on the grass";
+    hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
+  } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = "Pick a chicken on the right, then put her down beside the path.";
+  else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
+  return (
+    <div className="game">
+      <canvas
+        ref={canvas}
+        className={`field${placing ? " carrying" : ""}`}
+        onPointerDown={onDown}
+        onPointerMove={onDrag}
+        onPointerUp={onDrop}
+        onPointerCancel={() => (press.current = null)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && !press.current && (pointer.current.show = false)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          hold(null);
+        }}
+      />
+      <div className="hud">
+        <div className={`chip${g.eggs <= 5 ? " low" : ""}`} title="Eggs left in the henhouse">
+          <Egg /> <b>{g.eggs}</b>
+        </div>
+        <div className="chip" title="Corn to spend">
+          <Corn /> <b>{g.corn}</b>
+        </div>
+        <div className="chip round" title={yard.name}>
+          {"Round "}
+          <b>{Math.max(1, round)}</b>
+          {g.onward ? (
+            ""
+          ) : (
+            <span>
+              {" / "}
+              {ROUNDS}
+            </span>
+          )}
+        </div>
+      </div>
+      <div className="hud right">
+        <button
+          className={`round-btn${store.music && !store.muted ? "" : " off"}`}
+          onClick={() => onStore((s) => (s.muted ? { muted: false, music: true } : { music: !s.music }))}
+          aria-label={store.music && !store.muted ? "Music off" : "Music on"}
+        >
+          <Icon name="music" />
+        </button>
+        <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
+          <Icon name={store.muted ? "mute" : "sound"} />
+        </button>
+        <button className="round-btn" onClick={() => setSheet("pause")} aria-label="Pause">
+          <Icon name="pause" />
+        </button>
+      </div>
+      {banner && (
+        <div key={banner.n} className={`banner${banner.boss ? " boss" : ""}`}>
+          {"Round "}
+          {banner.n}
+          {banner.boss && <small>Something big is coming</small>}
+        </div>
+      )}
+      {coming.length > 0 && (
+        <Scout
+          warnings={coming}
+          afford={affordable(g.corn)}
+          holding={auto && !busy && coming.some((w) => w.wait)}
+          onRead={(w) => setRead((old) => new Set(old).add(warningKey(w)))}
+          onPress={pressCard}
+        />
+      )}
+      {hint && !sheet && <div className="hint">{hint}</div>}
+      <aside className="side">
+        {chosen ? (
+          <BirdPanel t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
+        ) : (
+          <Shop afford={affordable(g.corn)} placing={placing} onPress={pressCard} onHover={setHovered} />
+        )}
+        <Send
+          round={g.round}
+          phase={g.phase}
+          left={g.queue.length + g.raiders.length}
+          speed={speed}
+          auto={auto}
+          onSend={send}
+          onSpeed={faster}
+          onAuto={toggleAuto}
+        />
+      </aside>
+      {sheet === "pause" && <PauseSheet g={g} onResume={() => setSheet(null)} onRestart={restart} onHow={() => setSheet("how")} onQuit={leave} />}
+      {sheet === "how" && (
+        <HowTo
+          onClose={() => {
+            if (!store.shown) onStore(() => ({ shown: true }));
+            setSheet(null);
+          }}
+        />
+      )}
+      {(sheet === "won" || sheet === "lost") && (
+        <EndSheet
+          g={g}
+          won={sheet === "won"}
+          onAgain={restart}
+          onQuit={leave}
+          onOnward={() => {
+            playOn(g);
+            setSheet(null);
+            redraw();
+          }}
+        />
+      )}
+    </div>
+  );
+}

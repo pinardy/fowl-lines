@@ -1,0 +1,94 @@
+import type { FlockId, Game, RaiderId } from "./types";
+import { FLOCK } from "./flock";
+import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { kindsIn } from "./rounds";
+import { ROUNDS } from "./yards";
+
+// The warnings before a new kind of raider turns up, and who to bring for it.
+
+interface Advice {
+  text: string;
+  /** Any one of these will do. */
+  bring: FlockId[];
+  /** How many rounds before it comes to say so. */
+  ahead: number;
+  /** Worth holding the next round for, if nobody who can deal with it is there. */
+  grave?: boolean;
+}
+
+const ADVICE: Partial<Record<RaiderId, Advice>> = {
+  weasel: { text: "Runs almost twice as fast as a fox.", bring: [], ahead: 0 },
+  bucket: {
+    text: "Eggs only hit the bucket until it falls off. Quills go straight through it, and boots knock it off.",
+    bring: ["ziggy", "duke", "pepper"],
+    ahead: 1,
+  },
+  magpie: { text: "Flies fast. Honey and boots can't reach it, but Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
+  mole: {
+    text: "Tunnels underground, where your chickens can't aim at it. Dot's lantern or Rusty's crow brings it into view, if the path is in their range.",
+    bring: ["dot", "rusty"],
+    ahead: 2,
+    grave: true,
+  },
+  hawk: {
+    text: "Flies, and is tougher than a magpie. Dot's clods do 4 times the damage, and Rusty's crow brings it down to the ground.",
+    bring: ["dot", "rusty"],
+    ahead: 1,
+  },
+  badger: { text: "Slow, but has 7 times the health of a fox. Stick it in honey and hit it hard.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  reynard: {
+    text: "A boss, who takes 10 eggs if he gets in. He crouches, then runs at 4 times his speed. Honey won't slow the run, but Tom stops him.",
+    bring: ["tom", "ziggy", "duke"],
+    ahead: 3,
+    grave: true,
+  },
+  bruin: {
+    text: "The last boss, and he takes every egg if he gets in. He stuns chickens near him for 4 seconds, so use long range and stand well back.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
+};
+
+const firsts = new Map<RaiderId, number>();
+/** The round a kind of raider is first seen in. */
+export function firstRound(kind: RaiderId): number | undefined {
+  if (!firsts.size) for (let round = ROUNDS; round >= 1; round--) for (const k of kindsIn(round)) firsts.set(k, round);
+  return firsts.get(kind);
+}
+
+export interface Warning {
+  kind: RaiderId;
+  round: number;
+  /** It comes in the very next round. */
+  next: boolean;
+  text: string;
+  bring: { kind: FlockId; have: boolean }[];
+  /** Somebody who can deal with it is in the yard. */
+  ready: boolean;
+  /** The next round ought to wait. */
+  wait: boolean;
+}
+
+/** What a warning is remembered by, once it has been put away. */
+export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.kind}:${w.round}`;
+
+/** What to warn about now, given the raiders already met and the warnings already put away. */
+export function warnings(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
+  const soonest = g.round + (g.phase === "wave" ? 2 : 1);
+  const out: Warning[] = [];
+  for (const kind of RAIDER_ORDER) {
+    const advice = ADVICE[kind];
+    if (!advice) continue;
+    let round = soonest;
+    while (round <= soonest + advice.ahead && !kindsIn(round).includes(kind)) round++;
+    if (round > soonest + advice.ahead || read.has(warningKey({ kind, round }))) continue;
+    const bring = advice.bring.map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
+    const ready = !bring.length || bring.some((b) => b.have) || (kind === "bucket" && g.towers.some((b) => b.s.bucket > 1));
+    if (round === firstRound(kind) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
+      continue;
+    out.push({ kind, round, next: round === soonest, text: advice.text, bring, ready, wait: !!advice.grave && !ready && round === soonest });
+  }
+  return out.sort((a, b) => a.round - b.round);
+}
