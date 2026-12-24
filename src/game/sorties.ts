@@ -2,9 +2,10 @@ import type { Bird, Game, Outing, Point, Raider } from "./types";
 import { canAim, canHit, isOutOfBounds, pickTarget } from "./aim";
 import { hurt, shove, show } from "./blows";
 import { liftOf } from "./ground";
+import { heightOf, knockOff } from "./loft";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
-import { isFlying, isUnder, pushedBack, raiderOf } from "./state";
+import { isAloft, isFlying, isUnder, pushedBack, raiderOf } from "./state";
 import { pathOf, pathsOf, pointAt } from "./yards";
 
 // The two who do not throw things but go themselves. Mabel the goose runs out from her nest, takes a raider by the leg
@@ -142,10 +143,11 @@ function pounce(g: Game, b: Bird, r: Raider) {
   const { flies, boss } = RAIDERS[r.kind];
   b.out!.hit.push(r.id);
   b.act = 0;
-  g.events.push({ t: "swoop", x: r.x, y: r.y - (isFlying(g, r) ? 34 : 8) });
+  g.events.push({ t: "swoop", x: r.x, y: r.y - (isFlying(g, r) && !isAloft(g, r) ? 34 : 8 + heightOf(g, r)) });
   hurt(g, r, s.dmg * (flies ? s.flyer : 1), { from: b.id });
   if (s.knock) shove(g, r, s.knock);
   if (s.ground && flies) show(g, r, s.ground);
+  knockOff(g, r);
   if (r.hp > 0 && !boss && r.hp < r.max * s.daunt) hurt(g, r, r.hp, { through: true, from: b.id });
 }
 
@@ -182,7 +184,7 @@ export function runOwl(g: Game, b: Bird, pace: number) {
   if (Math.abs(to.x - out.x) > 4) b.face = to.x > out.x ? 1 : -1;
   const left = go(out, to, (s.speed / HZ) * (prey ? 1 : HOMING));
   // Down to whoever it is, up again, and down on to her post.
-  const low = prey ? (isFlying(g, prey) ? 30 : 6) : post;
+  const low = prey ? (isFlying(g, prey) && !isAloft(g, prey) ? 30 : 6 + heightOf(g, prey)) : post;
   out.z += (low + 44 * Math.min(1, left / 130) - out.z) * 0.2;
   if (left) return;
   if (!prey) {

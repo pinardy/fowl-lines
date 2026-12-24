@@ -1,9 +1,11 @@
 import type { Game, Raider, RaiderId } from "./types";
+import { queenie } from "./queenie";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
 
-// What the two bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him.
+// What the bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him. A yard's own has a file
+// of its own.
 
 /** Reynard: how long he crouches, how long he runs, and the wait between runs. */
 const CROUCH = Math.round(0.9 * HZ);
@@ -48,4 +50,4 @@ function bruin(g: Game, r: Raider) {
 }
 
 /** What each of them does with a tick, unless he is seeing stars. */
-export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = { reynard, bruin };
+export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = { reynard, bruin, queenie };

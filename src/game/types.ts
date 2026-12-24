@@ -33,7 +33,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon" | "queenie";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -165,6 +165,8 @@ export interface RaiderDef {
   bite: number;
   flies?: boolean;
   digs?: boolean;
+  /** Goes along the beams, in a yard that has them (see loft.ts). */
+  climbs?: boolean;
   boss?: boolean;
   /** Runs off with what it takes, back the way it came. */
   thief?: boolean;
@@ -238,6 +240,8 @@ export interface Yard {
   river?: River;
   /** Only in a yard where it is winter. */
   frost?: Frost;
+  /** Indoors: which of the lanes is up on the beams. It ends where it comes down on to the first one. */
+  loft?: number;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -317,6 +321,13 @@ export interface Brazier extends Point {
   id: number;
 }
 
+/** On its way down off a beam, or up on to one: where it left, how high that was, and the ticks it takes and has left. */
+export interface Leap extends Point {
+  up: number;
+  long: number;
+  t: number;
+}
+
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
@@ -363,6 +374,8 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
+  /** Between a beam and the floor, or null. */
+  leap: Leap | null;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -451,6 +464,8 @@ export type GameEvent =
   | { t: "held"; n: number; bonus: number }
   /** Two birds have become friends, halfway between them, and one has had something to eat from the other. */
   | { t: "friends" | "fed"; x: number; y: number }
+  /** Somebody has been knocked off a beam, or has sprung from one or on to one, and has landed. */
+  | { t: "tumble" | "spring" | "thud"; x: number; y: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
   | { t: "dash" | "won" | "lost" };

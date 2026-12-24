@@ -1,10 +1,10 @@
 import type { Game, Raider } from "./types";
 import { isSliding } from "./frost";
 import { isUp, isWading } from "./river";
-import { isUnder, onFoot } from "./state";
+import { isAloft, isUnder, onFoot } from "./state";
 
 /** What has become of a raider just now, for its panel. */
-export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding";
+export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding" | "aloft";
 
 export function plightOf(g: Game, r: Raider): Plight[] {
   const walks = onFoot(g, r);
@@ -17,6 +17,7 @@ export function plightOf(g: Game, r: Raider): Plight[] {
     ["burning", r.burnUntil > g.tick],
     ["wading", walks && isUp(g) && isWading(g.map, r)],
     ["sliding", slides],
+    ["aloft", isAloft(g, r)],
   ];
   return all.filter(([, so]) => so).map(([what]) => what);
 }

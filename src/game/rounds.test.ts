@@ -19,6 +19,8 @@ import { bring, run, saved } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
+/** There is no moon indoors. */
+const OUTDOORS = MAPS.filter((map) => YARDS[map].loft === undefined);
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const isBoss = (map: number, round: number) => kindsIn(map, round).some((kind) => RAIDERS[kind].boss);
 /** The first round of a yard with this going on. */
@@ -64,11 +66,12 @@ describe("the rounds of each yard", () => {
     }
   });
 
-  it("have their bosses at the same places, and Bruin last", () => {
+  it("have their bosses at the same places, and Bruin last, or the yard's own", () => {
     for (const map of MAPS) {
       expect(upTo(ROUNDS).filter((round) => isBoss(map, round))).toEqual([20, 25, 29, 30]);
-      expect(firstRound("bruin", map)).toBe(ROUNDS);
-      expect(kindsIn(map, ROUNDS + 5)).toContain("bruin");
+      const last = kindsIn(map, ROUNDS).find((kind) => RAIDERS[kind].boss && RAIDERS[kind].eggs > 50)!;
+      expect(firstRound(last, map)).toBe(ROUNDS);
+      expect(kindsIn(map, ROUNDS + 5)).toContain(last);
     }
   });
 
@@ -123,7 +126,7 @@ describe("set piece rounds", () => {
         expect(isBoss(map, round)).toBe(false);
         if (i) expect(round - later[i - 1]).toBeGreaterThanOrEqual(3);
       }
-      for (const piece of ["cart", "moon"] as const) expect(rounds.map((round) => setPieceOf(map, round))).toContain(piece);
+      for (const piece of ["cart", OUTDOORS.includes(map) ? "moon" : "lamps"] as const) expect(rounds.map((round) => setPieceOf(map, round))).toContain(piece);
     }
     expect(seen.size).toBe(MAPS.length);
   });
@@ -204,7 +207,7 @@ describe("fog", () => {
 
 describe("a full moon", () => {
   it("is mostly wolves, in packs, down every path there is", () => {
-    for (const map of MAPS) {
+    for (const map of OUTDOORS) {
       const queue = queueFor(map, when(map, "moon"), 0);
       const wolves = queue.filter((c) => c.kind === "wolf");
       expect(new Set(queue.map((c) => c.kind))).toEqual(new Set(["wolf", "fox"]));

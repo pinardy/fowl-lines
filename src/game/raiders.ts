@@ -4,7 +4,7 @@ import type { RaiderDef, RaiderId } from "./types";
 
 export const RAIDERS: Record<RaiderId, RaiderDef> = {
   fox: { id: "fox", name: "Fox", hp: 4, speed: 50, corn: 4, eggs: 1, bite: 4, girth: 17, blurb: "The ordinary sort. Any chicken will do." },
-  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, blurb: "Twice as quick as a fox. Honey slows it." },
+  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, climbs: true, blurb: "Twice as quick as a fox. Honey slows it." },
   bucket: {
     id: "bucket",
     name: "Bucket fox",
@@ -36,6 +36,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     corn: 8,
     eggs: 1,
     bite: 4,
+    climbs: true,
     thief: true,
     girth: 16,
     blurb: "Steals an egg and runs for the hedge. See it off to get the egg back.",
@@ -109,6 +110,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     corn: 14,
     eggs: 2,
     bite: 5,
+    climbs: true,
     girth: 18,
     blurb: "Carries off a chicken from beside the path. See him off to get her back.",
   },
@@ -120,6 +122,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     corn: 40,
     eggs: 3,
     bite: 8,
+    climbs: true,
     girth: 21,
     blurb: "Bangs a lid, and raiders seen off near him get up again. See him off first.",
   },
@@ -147,10 +150,22 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 34,
     blurb: "The last boss. Stuns chickens near him, and takes every egg.",
   },
+  queenie: {
+    id: "queenie",
+    name: "Queenie",
+    hp: 1600,
+    speed: 24,
+    corn: 500,
+    eggs: 99,
+    bite: 120,
+    boss: true,
+    girth: 31,
+    blurb: "The barn's last boss. Springs on and off the beams. A crow brings her down.",
+  },
 };
 
 /** In the order they are met. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin", "queenie"];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
 export const BUCKET_HP = 8;

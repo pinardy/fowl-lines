@@ -1,6 +1,6 @@
 import type { Bird, Game, PerkId, Point, Raider } from "./types";
 import { RAIDERS } from "./raiders";
-import { pathOf } from "./yards";
+import { isLoft, pathOf, toHenhouse } from "./yards";
 
 // What everybody asks about a game as it stands. Nothing here changes one, or needs any of the other rules to answer.
 
@@ -20,7 +20,10 @@ export const has = (g: Game, id: PerkId): boolean => g.perks.includes(id);
 const isShown = (g: Game, r: Raider): boolean => r.lit || r.shownUntil > g.tick;
 /** Underground, where nothing can aim at it. */
 export const isUnder = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].digs && !isShown(g, r);
-export const isFlying = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].flies && r.shownUntil <= g.tick;
+/** Up on a beam, or on its way up to one. */
+export const isAloft = (g: Game, r: Raider): boolean => isLoft(g.map, r.lane);
+/** In the air, or up on a beam, which comes to the same for whoever cannot reach that high, and for whatever is on the floor. */
+export const isFlying = (g: Game, r: Raider): boolean => (!!RAIDERS[r.kind].flies && r.shownUntil <= g.tick) || isAloft(g, r);
 /** Whether what is on the path makes a difference to a raider: not in the air, underground, or at a run. */
 export const onFoot = (g: Game, r: Raider): boolean => r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
 
@@ -35,7 +38,7 @@ export const heading = (r: Raider): 1 | -1 => (r.loot > 0 || r.bird ? -1 : 1);
  * It is counted back from 0 on getting there, because one path can be longer than another. A raccoon with a chicken counts as
  * twice as near as he is, since she is worth more than an egg and there is only the way back to catch him on.
  */
-export const progress = (g: Game, r: Raider): number => (r.bird ? -r.d / 2 : r.loot > 0 ? -r.d : r.d - pathOf(g.map, r.lane).length);
+export const progress = (g: Game, r: Raider): number => (r.bird ? -r.d / 2 : r.loot > 0 ? -r.d : -toHenhouse(g.map, r.lane, r.d));
 
 /** Where a raider ends up when it is pushed back the way it came. For a thief, that is back towards the henhouse. */
 export const pushedBack = (g: Game, r: Raider, far: number): number => Math.max(0, Math.min(pathOf(g.map, r.lane).length, r.d - far * heading(r)));
