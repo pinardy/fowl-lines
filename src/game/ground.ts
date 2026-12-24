@@ -17,10 +17,13 @@ export const BALE = { half: 25, front: 14, back: 22, lift: 13 };
 /** The birds who do not need to see: Dot has the lantern, and Rusty crows at everybody alike. */
 const NEEDS_NO_LIGHT: readonly FlockId[] = ["dot", "rusty"];
 
+/** How far a Dot's light goes for whoever has to see by it, which is everywhere while her flare is up. */
+export const lightOf = (dot: Bird): number => (dot.power > 0 ? 2000 : dot.s.range);
+
 /** Whether a bird is losing range to the dark. A stunned Dot drops nothing: her lantern stays lit. */
 export function inDark(g: Game, b: Bird): boolean {
   if (YARDS[g.map].time !== "night" || !b.s.range || NEEDS_NO_LIGHT.includes(b.kind)) return false;
-  return !g.towers.some((dot) => dot.kind === "dot" && Math.hypot(dot.x - b.x, dot.y - b.y) <= dot.s.range);
+  return !g.towers.some((dot) => dot.kind === "dot" && Math.hypot(dot.x - b.x, dot.y - b.y) <= lightOf(dot));
 }
 
 /** The bale a bird put down here would get up on. It is as wide as the room she needs, so nobody can stand in the way of one. */

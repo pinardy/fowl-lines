@@ -1,4 +1,5 @@
-import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats } from "./types";
+import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats } from "./types";
+import { ABILITIES, tickAbilities } from "./abilities";
 import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
 import { SWIFT, halved, isFull, isRule, medalsFor } from "./honours";
@@ -26,8 +27,15 @@ export const SWAT_REACH = 135;
 const SWAT_STUN = 4 * HZ;
 /** How far a stone skips to its next raider. */
 const SKIP_REACH = 115;
-/** Ticks a boot is in the air. */
+/** Ticks a boot is in the air, and for a boot that bounces, on each bounce, and how far that can take it. */
 const LOB_TIME = Math.round(0.6 * HZ);
+const BOUNCE_TIME = Math.round(0.4 * HZ);
+const BOUNCE_REACH = 170;
+/** How far bees go to find somebody else, and for how long the honey holds them. */
+const SWARM_REACH = 140;
+const SWARM_FOR = 5;
+/** What a spooked raider's damage is multiplied by. */
+const SPOOKED = 1.5;
 
 /** Filled in by `pointAt`, and read straight away. */
 const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -71,8 +79,8 @@ export function revive(kept: Game): Game {
   g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
-  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0 }, r));
-  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0 }, b));
+  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, spookUntil: 0, swarm: 0 }, r));
+  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0, rest: 0, power: 0, mark: 0, streak: 0, used: 0 }, b));
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
   restat(g);
   return g;
@@ -114,22 +122,27 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
 }
 
 /**
- * Works out every bird's numbers again: her own upgrades and the bale she is on, then the best rally and the best beacon
- * she stands in, then the dark. Lanterns are done first time round, so it does not matter who was put down when.
+ * Works out every bird's numbers again: her own upgrades, the trick she is doing and the bale she is on, then the best rally,
+ * beacon and so on she stands in, then the dark. Lanterns are done first time round, so it does not matter who was put down when.
  */
-function restat(g: Game) {
+export function restat(g: Game) {
   for (const b of g.towers) {
     b.s = statsOf(b.kind, b.up);
     b.s.range *= hayShare(g.map, b);
+    if (b.power > 0) ABILITIES[b.kind]?.during?.(b.s);
   }
   for (const b of g.towers) {
     let rally = 0;
     let beacon = 0;
+    let feed = 0;
     for (const other of g.towers) {
-      if (other === b || (!other.s.rally && !other.s.beacon) || Math.hypot(other.x - b.x, other.y - b.y) > statsOf(other.kind, other.up).range * hayShare(g.map, other)) continue;
+      if (other === b || (!other.s.rally && !other.s.beacon && !other.s.feed && !other.s.brisk) || Math.hypot(other.x - b.x, other.y - b.y) > statsOf(other.kind, other.up).range * hayShare(g.map, other)) continue;
       rally = Math.max(rally, other.s.rally);
       beacon = Math.max(beacon, other.s.beacon);
+      feed = Math.max(feed, other.s.feed);
+      b.s.haste = Math.max(b.s.haste, other.s.brisk);
     }
+    if (feed) b.s.dmg *= 1 + feed;
     if (rally) {
       b.s.rate *= 1 + rally;
       if (b.s.every) b.s.every /= 1 + rally;
@@ -174,6 +187,11 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     spent: def.cost,
     stunUntil: 0,
     left: 0,
+    rest: 0,
+    power: 0,
+    mark: 0,
+    streak: 0,
+    used: 0,
     s: stats,
     tally: 0,
   };
@@ -254,6 +272,8 @@ function callRound(g: Game, round: number, early?: number) {
   const fresh = queueFor(round, g.tick, YARDS[g.map].lanes.length);
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   for (const b of g.towers) {
+    // Nor does he get another life.
+    if (quiet || b.kind !== "tom") b.used = 0;
     if (b.kind === "goldie") {
       // Four scratches for each round, however close together they come: what she has not got to yet is not lost.
       if (quiet || b.left <= 0) b.cd = 2 * HZ;
@@ -269,10 +289,21 @@ function callRound(g: Game, round: number, early?: number) {
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
 }
 
-/** Eggs that are gone for good. Every egg lost has to come through here, as a medal hangs on it.
-    With `carried`, they had left the henhouse already, in the paws of somebody who has now got away with them. */
+/**
+ * Eggs that are gone for good, or would be if no Goldie had some of her own to put in their place. Every egg lost has to
+ * come through here, as a medal hangs on it. With `carried`, they had left the henhouse already, in the paws of somebody
+ * who has now got away with them. Returns how many were really lost.
+ */
 export function loseEggs(g: Game, eggs: number, carried = false): number {
-  const gone = carried ? eggs : Math.min(g.eggs, eggs);
+  let gone = carried ? eggs : Math.min(g.eggs, eggs);
+  for (const b of g.towers) {
+    const given = Math.min(gone, b.s.guard - b.used);
+    if (b.kind !== "goldie" || given <= 0) continue;
+    b.used += given;
+    gone -= given;
+    if (carried) g.eggs = Math.min(MAX_EGGS, g.eggs + given);
+    g.events.push({ t: "spared", x: b.x, y: b.y, n: given });
+  }
   if (!carried) g.eggs -= gone;
   g.eggsLost += gone;
   return gone;
@@ -317,6 +348,8 @@ function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0
     sting: 0,
     stunUntil: 0,
     shownUntil: 0,
+    spookUntil: 0,
+    swarm: 0,
     lit: false,
     flash: 0,
     bite: -1,
@@ -351,8 +384,9 @@ interface Blow {
   from?: number;
 }
 
-function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
+export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0) return;
+  if (r.spookUntil > g.tick) dmg *= SPOOKED;
   if (r.bucket > 0 && !how.through) {
     r.bucket = Math.max(0, r.bucket - dmg * (how.bucket ?? 1));
     r.flash = 3;
@@ -362,38 +396,85 @@ function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   r.hp -= dmg;
   r.flash = 5;
   if (r.hp <= 0) {
-    const def = RAIDERS[r.kind];
-    const corn = halved(g, def.corn);
+    // Double, while a Goldie has the harvest in.
+    const corn = halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1));
     g.corn += corn;
     g.seenOff++;
     const by = how.from ? g.towers.find((b) => b.id === how.from) : undefined;
     if (by) by.tally++;
     recover(g, r, MAX_EGGS);
     g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });
+    if (r.swarm && r.slowUntil > g.tick) swarmOn(g, r);
   }
 }
 
-function stun(g: Game, r: Raider, secs: number) {
+/** The bees on a raider that has gone move to the nearest one that has none. */
+function swarmOn(g: Game, from: Raider) {
+  let next: Raider | null = null;
+  let best = SWARM_REACH;
+  for (const r of g.raiders) {
+    if (r.hp <= 0 || isFlying(g, r) || isUnder(g, r) || (r.swarm && r.slowUntil > g.tick)) continue;
+    const dist = Math.hypot(r.x - from.x, r.y - from.y);
+    if (dist < best) {
+      best = dist;
+      next = r;
+    }
+  }
+  if (next) stick(g, next, { slow: from.slow, slowFor: SWARM_FOR, sting: from.sting, swarm: 1 });
+}
+
+/** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
+function shove(g: Game, r: Raider, by: number) {
+  if (r.dash <= 0) r.d = pushedBack(g, r, by * (RAIDERS[r.kind].boss ? 0.25 : 1));
+}
+
+/** Keeps a raider in view, or on the ground, for so many seconds. */
+function show(g: Game, r: Raider, secs: number) {
+  r.shownUntil = Math.max(r.shownUntil, g.tick + Math.round(secs * HZ));
+}
+
+/** Rusty lets everything within `range` have it. Returns whether anything was there to hear him. */
+export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
+  const near = g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= range);
+  for (const r of near) {
+    shove(g, r, knock);
+    stun(g, r, b.s.stun);
+    show(g, r, b.s.ground);
+    if (b.s.dmg) hurt(g, r, b.s.dmg, { through: true, from: b.id });
+    if (b.s.spook) r.spookUntil = g.tick + Math.round(b.s.spook * HZ);
+  }
+  return near.length > 0;
+}
+
+export function stun(g: Game, r: Raider, secs: number) {
   if (secs <= 0) return;
   const share = RAIDERS[r.kind].boss ? 0.4 : 1;
   r.stunUntil = Math.max(r.stunUntil, g.tick + Math.round(secs * share * HZ));
 }
 
 /** Honey on its feet. A boss is slowed half as much, and not at all while he is running. */
-function stick(g: Game, r: Raider, s: Stats) {
+export function stick(g: Game, r: Raider, s: Pick<Stats, "slow" | "slowFor" | "sting" | "swarm">) {
   if (r.dash > 0 || isFlying(g, r)) return;
   r.slow = Math.max(r.slowUntil > g.tick ? r.slow : 0, RAIDERS[r.kind].boss ? s.slow * 0.5 : s.slow);
   r.slowUntil = g.tick + Math.round(s.slowFor * HZ);
   r.sting = Math.max(r.sting, s.sting);
+  r.swarm = Math.max(r.swarm, s.swarm);
+}
+
+/** Honey landing on a raider, which stops it dead if there was none on it and Clover knows how. */
+function honey(g: Game, r: Raider, s: Stats) {
+  if (s.stun && r.slowUntil <= g.tick && r.dash <= 0 && !isFlying(g, r)) stun(g, r, s.stun);
+  stick(g, r, s);
 }
 
 /** Hurts everything near a place. */
-function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: Blow & { air: boolean; under: boolean; stun?: number }) {
+function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: Blow & { air: boolean; under: boolean; stun?: number; ground?: number }) {
   for (const r of g.raiders) {
     if (r.hp <= 0 || (!how.air && isFlying(g, r)) || (!how.under && isUnder(g, r)) || Math.hypot(r.x - x, r.y - y) > radius + RAIDERS[r.kind].girth * 0.5)
       continue;
     hurt(g, r, dmg, { bucket: how.bucket, from: how.from });
     if (how.stun) stun(g, r, how.stun);
+    if (how.ground && RAIDERS[r.kind].flies) show(g, r, how.ground);
   }
 }
 
@@ -427,7 +508,7 @@ function moveRaiders(g: Game) {
           for (const b of g.towers) {
             if (Math.hypot(b.x - r.x, b.y - r.y) > SWAT_REACH) continue;
             b.stunUntil = g.tick + SWAT_STUN;
-            if (b.kind === "tom") b.hp -= def.bite;
+            if (b.kind === "tom" && b.power <= 0) b.hp -= def.bite;
           }
           g.events.push({ t: "swat", x: r.x, y: r.y, r: SWAT_REACH });
         }
@@ -446,23 +527,28 @@ function moveRaiders(g: Game) {
     // Mud is only for those on foot, and does no more to a run than honey does.
     if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= mudShare(g.map, r);
     if (dizzy || r.windup > 0) v = 0;
-    // A Tom just ahead stops it, unless it is going underneath him.
+    // A Tom just ahead stops it, unless it is going underneath him and he has not dug in.
     let inWay: Bird | null = null;
-    if (!isUnder(g, r))
-      for (const b of toms) {
-        const gap = (b.d - r.d) * way;
-        if (b.hp > 0 && b.lane === r.lane && gap >= -6 && gap <= 16 + def.girth * 0.4) inWay = b;
-      }
+    const under = isUnder(g, r);
+    for (const b of toms) {
+      const gap = (b.d - r.d) * way;
+      if (b.hp > 0 && (!under || b.power > 0) && b.lane === r.lane && gap >= -6 && gap <= 16 + def.girth * 0.4) inWay = b;
+    }
     if (inWay) {
       v = 0;
+      if (under) show(g, r, 1);
       if (!dizzy && r.windup === 0) {
         r.bite = r.bite < 0 ? 0 : r.bite + 1;
         if (r.bite >= BITE_EVERY) {
           r.bite = 0;
-          inWay.hp -= def.bite;
-          inWay.act = 0;
-          g.events.push({ t: "bite", x: inWay.x, y: inWay.y - 30 });
+          if (inWay.power > 0) g.events.push({ t: "clang", x: inWay.x, y: inWay.y - 30 });
+          else {
+            inWay.hp -= def.bite;
+            inWay.act = 0;
+            g.events.push({ t: "bite", x: inWay.x, y: inWay.y - 30 });
+          }
           if (inWay.s.thorns) hurt(g, r, inWay.s.thorns, { through: true, from: inWay.id });
+          if (inWay.s.knock) shove(g, r, inWay.s.knock);
         }
       }
     } else r.bite = -1;
@@ -486,19 +572,19 @@ function moveRaiders(g: Game) {
   }
 }
 
-function canAim(g: Game, kind: FlockId, r: Raider): boolean {
-  return !(r.hp <= 0 || isUnder(g, r) || ((kind === "duke" || kind === "clover") && isFlying(g, r)));
+function canAim(g: Game, b: Bird, r: Raider): boolean {
+  return !(r.hp <= 0 || isUnder(g, r) || (((b.kind === "duke" && !b.s.high) || b.kind === "clover") && isFlying(g, r)));
 }
 
-/** The raider a bird would throw at now. */
-function pickTarget(g: Game, b: Bird): Raider | null {
+/** The raider a bird would throw at now, leaving out any in `not`. */
+export function pickTarget(g: Game, b: Bird, not: Raider[] = []): Raider | null {
   let best: Raider | null = null;
   let top = -1 / 0;
   const range = b.s.range;
   for (const r of g.raiders) {
     const dx = r.x - b.x;
     const dy = r.y - b.y;
-    if (dx > range || dx < -range || dy > range || dy < -range || !canAim(g, b.kind, r)) continue;
+    if (dx > range || dx < -range || dy > range || dy < -range || !canAim(g, b, r) || not.includes(r)) continue;
     const dist = Math.hypot(dx, dy);
     if (dist > range) continue;
     const far = progress(g, r);
@@ -516,9 +602,24 @@ function pickTarget(g: Game, b: Bird): Raider | null {
 /** Where a bird's shots leave from. */
 const beakOf = (g: Game, b: Bird) => ({ x: b.x + b.face * 9, y: b.y - liftOf(g.map, b) - 32 * FLOCK[b.kind].size * (FLOCK[b.kind].breed === "chick" ? 0.6 : 1) });
 
-function throwAt(g: Game, b: Bird, r: Raider) {
+/** Which way to throw to hit a raider by the time the shot gets there. */
+function aimFrom(g: Game, from: Point, r: Raider, v: number): number {
+  const path = pathOf(g.map, r.lane);
+  let tx = r.x;
+  let ty = r.y - middleOf(g, r);
+  // Aim at where it will be by then. Twice round is near enough.
+  for (let i = 0; i < 2; i++) {
+    const time = Math.hypot(tx - from.x, ty - from.y) / v;
+    pointAt(path, r.d + r.v * time, at);
+    tx = at.x;
+    ty = at.y - middleOf(g, r);
+  }
+  return Math.atan2(ty - from.y, tx - from.x);
+}
+
+/** Throws at a raider: with her own numbers, or with others for a trick. */
+export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   const def = FLOCK[b.kind];
-  const s = b.s;
   const path = pathOf(g.map, r.lane);
   if (Math.abs(r.x - b.x) > 6) b.face = r.x > b.x ? 1 : -1;
   const from = beakOf(g, b);
@@ -539,26 +640,31 @@ function throwAt(g: Game, b: Bird, r: Raider) {
       dmg: s.dmg,
       pierce: 0,
       hit: [],
-      skips: 0,
+      skips: s.skips,
       lob: { sx: from.x, sy: from.y, tx: at.x, ty: at.y, t: 0, T: LOB_TIME },
       s,
     });
     return;
   }
   const v = s.speed / HZ;
-  let tx = r.x;
-  let ty = r.y - middleOf(g, r);
-  // Aim at where it will be by the time the shot gets there. Twice round is near enough.
-  for (let i = 0; i < 2; i++) {
-    const time = Math.hypot(tx - from.x, ty - from.y) / v;
-    pointAt(path, r.d + r.v * time, at);
-    tx = at.x;
-    ty = at.y - middleOf(g, r);
+  const aims = [aimFrom(g, from, r, v)];
+  if (s.apart) {
+    const picked = [r];
+    for (let next = pickTarget(g, b, picked); next && picked.length < s.shots; next = pickTarget(g, b, picked)) {
+      picked.push(next);
+      aims.push(aimFrom(g, from, next, v));
+    }
   }
-  const aim = Math.atan2(ty - from.y, tx - from.x);
+  let { dmg } = s;
+  if (s.focus) {
+    b.streak = b.mark === r.id ? Math.min(s.focus, b.streak + 1) : 0;
+    b.mark = r.id;
+    dmg += b.streak;
+  }
   const life = Math.ceil((s.range * 1.3 + 40) / v);
   for (let i = 0; i < s.shots; i++) {
-    const a = aim + (i - (s.shots - 1) / 2) * s.spread;
+    // Side by side, or one to each of those picked, and round again close beside if there are not enough of them.
+    const a = s.apart ? aims[i % aims.length] + Math.floor(i / aims.length) * 0.07 : aims[0] + (i - (s.shots - 1) / 2) * s.spread;
     g.shots.push({
       id: g.nextId++,
       kind: def.shot!,
@@ -568,7 +674,7 @@ function throwAt(g: Game, b: Bird, r: Raider) {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v,
       life,
-      dmg: s.dmg,
+      dmg,
       pierce: s.pierce,
       hit: [],
       skips: s.skips,
@@ -585,7 +691,12 @@ function runBirds(g: Game) {
     b.act++;
     const s = b.s;
     if (b.kind === "tom") {
-      if (b.hp <= 0) {
+      if (b.hp <= 0 && b.used < s.lives) {
+        // Not this time.
+        b.used++;
+        b.hp = s.hp;
+        g.events.push({ t: "up", x: b.x, y: b.y });
+      } else if (b.hp <= 0) {
         g.events.push({ t: "gone", x: b.x, y: b.y, kind: "tom" });
         gone = true;
       }
@@ -622,15 +733,7 @@ function runBirds(g: Game) {
       case "rusty": {
         if ((b.cd -= pace) > 0) break;
         b.cd = 0;
-        const near = g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= s.range);
-        if (!near.length) break;
-        for (const r of near) {
-          const boss = RAIDERS[r.kind].boss;
-          if (r.dash <= 0) r.d = pushedBack(g, r, s.knock * (boss ? 0.25 : 1));
-          stun(g, r, s.stun);
-          r.shownUntil = Math.max(r.shownUntil, g.tick + Math.round(s.ground * HZ));
-          if (s.dmg) hurt(g, r, s.dmg, { through: true, from: b.id });
-        }
+        if (!crow(g, b, s.range, s.knock)) break;
         b.cd = Math.round(s.every * HZ);
         b.act = 0;
         g.events.push({ t: "crow", x: b.x, y: b.y - 40, r: s.range });
@@ -658,15 +761,24 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
   if (shot.kind === "honey") {
     if (s.splash)
       for (const other of g.raiders) {
-        if (other.hp > 0 && !isUnder(g, other) && Math.hypot(other.x - r.x, other.y - r.y) <= s.splash) stick(g, other, s);
+        if (other.hp > 0 && !isUnder(g, other) && Math.hypot(other.x - r.x, other.y - r.y) <= s.splash) honey(g, other, s);
       }
-    else stick(g, r, s);
+    else honey(g, r, s);
     return false;
   }
   const def = RAIDERS[r.kind];
-  hurt(g, r, shot.dmg * (def.flies ? s.flyer : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
+  hurt(g, r, shot.dmg * (def.flies ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
   stun(g, r, s.stun);
-  if (s.ground && def.flies) r.shownUntil = Math.max(r.shownUntil, g.tick + Math.round(s.ground * HZ));
+  if (s.ground && def.flies) show(g, r, s.ground);
+  if (s.knock) shove(g, r, s.knock);
+  // An egg or a clod that bursts does the same to whoever is standing by.
+  if (s.splash)
+    for (const other of g.raiders) {
+      if (other === r || other.hp <= 0 || isUnder(g, other) || Math.hypot(other.x - r.x, other.y - r.y) > s.splash) continue;
+      const flies = RAIDERS[other.kind].flies;
+      hurt(g, other, shot.dmg * (flies ? s.flyer : 1), { bucket: s.bucket, from: shot.from });
+      if (s.ground && flies) show(g, other, s.ground);
+    }
   if (shot.skips > 0) {
     let next: Raider | null = null;
     let best = SKIP_REACH;
@@ -680,6 +792,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     }
     if (next) {
       shot.skips--;
+      shot.dmg += s.gather;
       const v = Math.hypot(shot.vx, shot.vy);
       const a = Math.atan2(next.y - middleOf(g, next) - shot.y, next.x - shot.x);
       shot.vx = Math.cos(a) * v;
@@ -689,6 +802,28 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     }
   }
   return --shot.pierce > 0;
+}
+
+/** Sends a boot that has landed on to the nearest raider it has not just landed on, or failing that one that it has. */
+function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
+  if (shot.skips <= 0) return false;
+  let next: Raider | null = null;
+  let best = BOUNCE_REACH * 2;
+  for (const r of g.raiders) {
+    if (r.hp <= 0 || isUnder(g, r) || (!shot.s.high && isFlying(g, r))) continue;
+    const dist = Math.hypot(r.x - tx, r.y - ty);
+    if (dist > BOUNCE_REACH) continue;
+    const far = dist > shot.s.splash ? dist : dist + BOUNCE_REACH;
+    if (far < best) {
+      best = far;
+      next = r;
+    }
+  }
+  if (!next) return false;
+  shot.skips--;
+  pointAt(pathOf(g.map, next.lane), next.d + next.v * BOUNCE_TIME, at);
+  shot.lob = { sx: tx, sy: ty - 12, tx: at.x, ty: at.y, t: 0, T: BOUNCE_TIME };
+  return true;
 }
 
 function moveShots(g: Game) {
@@ -702,9 +837,9 @@ function moveShots(g: Game) {
       shot.x = lob.sx + (lob.tx - lob.sx) * t;
       shot.y = lob.sy + (lob.ty - lob.sy) * t - Math.sin(t * Math.PI) * 70;
       if (lob.t >= lob.T) {
-        blast(g, lob.tx, lob.ty, shot.s.splash, shot.dmg, { air: false, under: false, stun: shot.s.stun, bucket: shot.s.bucket, from: shot.from });
+        blast(g, lob.tx, lob.ty, shot.s.splash, shot.dmg, { air: !!shot.s.high, under: false, stun: shot.s.stun, ground: shot.s.ground, bucket: shot.s.bucket, from: shot.from });
         g.events.push({ t: "land", x: lob.tx, y: lob.ty, r: shot.s.splash });
-        flying = false;
+        flying = bounce(g, shot, lob);
       }
     } else {
       shot.x += shot.vx;
@@ -732,12 +867,15 @@ export function step(g: Game) {
   if (g.phase === "lost" || g.phase === "won") return;
   g.tick++;
   while (g.queue.length && g.queue[0].at <= g.tick) spawn(g, g.queue.shift()!);
+  if (g.phase === "wave") tickAbilities(g);
   // Lanterns first, so that everybody sees the same moles this tick.
   for (const r of g.raiders) r.lit = false;
   for (const b of g.towers) {
     if (b.kind !== "dot" || b.stunUntil > g.tick) continue;
     for (const r of g.raiders) {
-      if (Math.hypot(r.x - b.x, r.y - b.y) <= b.s.range) r.lit = true;
+      // A flare reaches everywhere, and dazzles what flies.
+      if (b.power > 0 && RAIDERS[r.kind].flies) r.shownUntil = Math.max(r.shownUntil, g.tick + 1);
+      if (b.power > 0 || Math.hypot(r.x - b.x, r.y - b.y) <= b.s.range) r.lit = true;
     }
   }
   moveRaiders(g);

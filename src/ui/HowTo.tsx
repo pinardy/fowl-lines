@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ABILITIES } from "../game/abilities";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS, RAIDER_ORDER } from "../game/raiders";
 import { MEDALS, RULES } from "../game/honours";
@@ -54,7 +55,16 @@ export function HowTo({ onClose }: { onClose(): void }) {
                 <p>
                   <b>Tap a chicken to upgrade her.</b>
                   {
-                    " Each has two rosettes, red and blue, of two steps each. She can finish one and take the first step of the other. You can also choose who she aims at (the first raider, the last, the strongest or the closest) and sell her for most of what she cost."
+                    " Each has two rosettes, red and blue, of three steps each. She can wear only one, and take the first step of the other. You can also choose who she aims at (the first raider, the last, the strongest or the closest) and sell her for most of what she cost."
+                  }
+                </p>
+              </div>
+              <div>
+                <BirdPicture kind="rusty" w={40} h={40} />
+                <p>
+                  <b>Tap a trick when it counts.</b>
+                  {
+                    " Two steps of one rosette earn her one. During a round its button is at the bottom of the yard, and in her panel. Then she has to rest, and she only rests while a round is on."
                   }
                 </p>
               </div>
@@ -90,7 +100,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
                 <p>
                   <b>Send them</b>
                   {
-                    " starts the round when you are ready, and the button beside it runs the game at up to four times the speed. Keys: Space sends or pauses, N sends early, F changes speed, 1 to 0 pick a card, Delete sells, Esc lets go."
+                    " starts the round when you are ready, and the button beside it runs the game at up to four times the speed. Keys: Space sends or pauses, N sends early, F changes speed, 1 to 0 pick a card, Q to P do the tricks of the birds on those cards, Delete sells, Esc lets go."
                   }
                 </p>
               </div>
@@ -143,6 +153,12 @@ export function HowTo({ onClose }: { onClose(): void }) {
                       </span>
                     </b>
                     <p>{FLOCK[kind].blurb}</p>
+                    {ABILITIES[kind] && (
+                      <p>
+                        <strong>{`${ABILITIES[kind].name}. `}</strong>
+                        {ABILITIES[kind].blurb}
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}

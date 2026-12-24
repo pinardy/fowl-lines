@@ -1794,3 +1794,237 @@ button:focus-visible {
   font-size: 22px;
   line-height: 38px;
 }
+
+/* Slice A: tricks, and the third step of a rosette. */
+.tricks {
+  position: absolute;
+  left: 76px;
+  bottom: 8px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.tricks button {
+  position: relative;
+  width: 68px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #bfae95;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #9c8b74;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.tricks button.ready {
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+}
+
+.tricks button.on {
+  outline: 3px solid var(--cream);
+  outline-offset: 1px;
+}
+
+.tricks button.ready:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+/* What is left of her rest: a shadow over the button, which goes round as it wears off. */
+.tricks button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(transparent calc(100% - var(--rest)), #2b1a1299 0);
+  pointer-events: none;
+}
+
+.tricks b {
+  position: absolute;
+  z-index: 1;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tricks em {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--barn);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.tricks kbd {
+  position: absolute;
+  left: 5px;
+  bottom: 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.hint.raised {
+  bottom: 84px;
+}
+
+.trick {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1px 6px;
+  padding: 6px 9px 7px;
+  border-radius: 10px;
+  background: #bfae95;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #9c8b74;
+  text-align: left;
+  overflow: hidden;
+}
+
+.trick.ready {
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+}
+
+.trick.ready:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+/* In the panel there is writing under it, so it is a bar along the bottom. */
+.trick::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--rest);
+  height: 5px;
+  background: var(--barn);
+}
+
+.trick b {
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.trick em {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trick span {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.trick-to-come {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--cream-deep);
+}
+
+.phone .tricks button {
+  width: 86px;
+  height: 84px;
+}
+
+.phone .tricks canvas {
+  width: 72px !important;
+  height: 64px !important;
+}
+
+.phone .tricks b {
+  font-size: 36px;
+}
+
+.phone .tricks em {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  font-size: 21px;
+  line-height: 28px;
+}
+
+.phone .tricks kbd {
+  display: none;
+}
+
+.phone .hint.raised {
+  bottom: 104px;
+}
+
+/* Her trick needs room in the panel, so who is next makes way, and the prices go up beside the pips. */
+.phone .side.picked .next {
+  display: none;
+}
+
+.phone .side.picked .panel {
+  height: 584px;
+}
+
+.phone .panel .path {
+  min-height: 0;
+}
+
+.phone .panel .buy {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+}
+
+.phone .panel .pips {
+  height: 38px;
+  margin: 0;
+}
+
+.phone:not(.roomy) .pips em {
+  display: none;
+}
+
+.phone .trick b {
+  font-size: 22px;
+}
+
+.phone .trick em {
+  font-size: 20px;
+}
+
+.phone .trick span,
+.phone .trick-to-come {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* No room for all of it. How to play has it. */
+.phone:not(.roomy) .trick span {
+  display: none;
+}
+
+.phone:not(.roomy) .trick {
+  min-height: 46px;
+}
