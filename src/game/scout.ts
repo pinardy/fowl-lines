@@ -24,7 +24,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     bring: ["ziggy", "duke", "pepper"],
     ahead: 1,
   },
-  magpie: { text: "Flies fast. Honey and boots can't reach it, but Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
+  magpie: { text: "Flies fast, too high for boots. Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
   stoat: {
     text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom and Mabel hold it up both ways.",
     bring: ["tom", "goose", "clover"],

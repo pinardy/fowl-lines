@@ -2767,3 +2767,11 @@ button:focus-visible {
 .phone:not(.roomy) .friend i {
   display: none;
 }
+
+/* Nothing by the round button smaller than 11px once a phone has shrunk the stage by half. */
+.phone .next span,
+.phone .go small,
+.phone .speed,
+.phone .auto {
+  font-size: 22px;
+}

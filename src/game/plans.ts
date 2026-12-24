@@ -52,14 +52,14 @@ const MILL_POND: Plan = {
     // Birds throw at whoever is in front, so the flyers go on ahead of a boss here, and leave him to be dealt with.
     20: [["magpie", 40, 0.3], ["bucket", 8, 1, 2], ["reynard", 1, 1, 13], ["stoat", 3, 4, 16]],
     23: [["bucket", 18, 0.6], ["magpie", 26, 0.35, 3], ["ratking", 1, 1, 7]],
-    25: [["hawk", 20, 0.5], ["magpie", 36, 0.3, 4], ["reynard", 1, 1, 17], ["badger", 5, 3, 19]],
+    25: [["hawk", 20, 0.5], ["magpie", 36, 0.3, 4], ["reynard", 2, 3, 17], ["badger", 5, 3, 19]],
     // The whole flock of them, and not much on foot.
     28: [["magpie", 30, 0.3], ["hawk", 22, 0.5, 4], ["wolf", 6, 1.8, 8], ["magpie", 30, 0.25, 14]],
-    30: [["hawk", 30, 0.45], ["magpie", 40, 0.3, 4], ["bruin", 1, 1, 6], ["badger", 10, 2, 18]],
+    30: [["hawk", 30, 0.45], ["magpie", 40, 0.3, 4], ["bruin", 1, 12, 6], ["badger", 10, 2, 18]],
   },
   swap: { wolf: ["hawk", 2], weasel: ["magpie", 0.9], mole: ["mole", 0.6], badger: ["badger", 0.8], ratking: ["ratking", 0.5] },
   share: 1,
-  bosses: 0.4,
+  bosses: 0.7,
 };
 
 /** Short Cut: small, quick and out of sight. */
@@ -134,7 +134,7 @@ const OLD_ORCHARD: Plan = {
   },
   swap: { badger: ["skunk", 1.3], mole: ["stoat", 0.8], hawk: ["hawk", 0.7], wolf: ["wolf", 0.8], raccoon: ["raccoon", 1.3] },
   share: 1,
-  bosses: 0.6,
+  bosses: 0.8,
 };
 
 /** The Ford: what does not mind getting its feet wet. Not many of them, in no hurry, and hard to turn round. */
@@ -185,7 +185,7 @@ const WINTER_YARD: Plan = {
   },
   swap: { mole: ["fox", 1.5], badger: ["wolf", 0.55], weasel: ["fox", 0.7], bucket: ["bucket", 0.7], hawk: ["hawk", 0.7] },
   share: 0.9,
-  bosses: 0.6,
+  bosses: 0.8,
   packs: { wolf: 4, fox: 9 },
 };
 
