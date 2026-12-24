@@ -89,6 +89,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [selected, setSelected] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(false);
+  // Stopped by the player, to look round it. There is only something to stop during a round.
+  const [stopped, setStopped] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(() => firstSheet(first, store.shown));
   const [read, setRead] = useState<ReadonlySet<string>>(new Set<string>());
   const [hovered, setHovered] = useState<FlockId | null>(null);
@@ -101,6 +103,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   const now = useLatest({ auto, sheet, store, onStore, read });
   const g = game.current;
+  const frozen = stopped && g.phase === "wave";
 
   const { placing, moving, pointer, hold, pickUp, pressCard, onYard } = useHand({
     game,
@@ -172,7 +175,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         setSheet("lost");
     }
   };
-  useLoop({ game, canvas, particles, pointer, sheet, speed, selected, placing, moving, onEvent, onChange: redraw });
+  useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, onEvent, onChange: redraw });
 
   useEffect(() => {
     if (selected && ![...g.towers, ...g.braziers].some((b) => b.id === selected)) setSelected(0);
@@ -186,10 +189,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   useEffect(() => setMuted(store.muted), [store.muted]);
   useEffect(() => startMusic(tune), [tune]);
   useEffect(() => setEnergy(busy ? 1 : 0), [busy]);
+  const hushed = frozen || (sheet !== null && sheet !== "how" && sheet !== "market");
   useEffect(() => {
-    holdMusic(sheet !== null && sheet !== "how" && sheet !== "market");
+    holdMusic(hushed);
     return () => holdMusic(false);
-  }, [sheet]);
+  }, [hushed]);
 
   // The shop and the buttons below it are only drawn again when they change, so what is given to those stays the same.
   const send = useCallback(() => {
@@ -198,8 +202,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, []);
   const early = useCallback(() => {
     setArmed(false);
-    if (sendEarly(game.current)) redraw();
-    else sound("tick");
+    if (sendEarly(game.current)) {
+      // Nobody calls a round to look at it standing still.
+      setStopped(false);
+      redraw();
+    } else sound("tick");
   }, []);
   // The first tap asks, and the second one sends. Two in a twitch only count as one.
   const tapEarly = useCallback(() => {
@@ -227,7 +234,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   };
   // Whether it was done or not, there is something to say: if she was ready, that there was nobody in reach.
   const trickDone = (done: boolean, bird: Bird | undefined) => {
-    if (!done) {
+    // A trick is over in seconds, so it starts the yard again.
+    if (done) setStopped(false);
+    else {
       sound("tick");
       if (bird && !heldBack(g, bird)) particles.current.word(bird.x, bird.y - 62, "Nobody in reach", CREAM, 17);
     }
@@ -256,9 +265,20 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     hold(null);
     setSelected(0);
     setSheet(null);
+    setStopped(false);
     setRead(new Set());
     keep();
     redraw();
+  };
+  const freeze = () => {
+    unlockAudio();
+    sound("tap");
+    setStopped(!frozen);
+  };
+  // Carrying on means just that, stopped or not. Escape only shuts the menu.
+  const resume = () => {
+    setSheet(null);
+    setStopped(false);
   };
   const leave = () => {
     keep();
@@ -274,7 +294,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       else if (selected) setSelected(0);
       else setSheet("pause");
     },
-    onGo: () => (g.phase === "build" ? send() : setSheet("pause")),
+    onGo: () => (g.phase === "build" ? send() : freeze()),
     onNext() {
       if (g.phase === "build") send();
       else if (performance.now() - sentAt.current >= KEY_WAIT) early();
@@ -298,7 +318,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   return (
     <div className="game">
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
-      <TopBar g={g} store={store} onStore={onStore} lit={placing === FIRE} onPress={pressCard} onMarket={() => setSheet("market")} onPause={() => setSheet("pause")} />
+      {frozen && <div className="frost" />}
+      <TopBar g={g} store={store} onStore={onStore} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
       {banner && <Banner key={banner.n} map={g.map} {...banner} />}
       {coming.length > 0 && (
         <Scout
@@ -361,7 +382,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         />
       </aside>
       {sheet === "market" && g.offer.length > 0 && <MarketSheet key={g.perks.length} g={g} onPick={pickPerk} onAside={() => setSheet(null)} />}
-      {sheet === "pause" && <PauseSheet g={g} onResume={() => setSheet(null)} onRestart={restart} onHow={() => setSheet("how")} onQuit={leave} />}
+      {sheet === "pause" && <PauseSheet g={g} onResume={resume} onRestart={restart} onHow={() => setSheet("how")} onQuit={leave} />}
       {sheet === "how" && (
         <HowTo
           onClose={() => {

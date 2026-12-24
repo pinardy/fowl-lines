@@ -292,9 +292,10 @@ export class Particles {
     this.add("word", x, y, { vy: -0.55, life: 80, size, color, text: s });
   }
 
-  /** Call once a tick. */
-  step() {
+  /** Call once a tick. False if there was nothing to move. */
+  step(): boolean {
     const list = this.list;
+    if (!list.length) return false;
     let keep = 0;
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
@@ -314,6 +315,7 @@ export class Particles {
       list[keep++] = p;
     }
     list.length = keep;
+    return true;
   }
 
   /** `words` is how much bigger than usual to write. */

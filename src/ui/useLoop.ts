@@ -24,7 +24,7 @@ const TICK = 1000 / HZ;
 export const TOP_SPEED = 4;
 /** The most ticks to catch up on in one frame. */
 const MOST_STEPS = 6 * TOP_SPEED;
-/** Milliseconds between looks at the numbers that change all the time, and between frames behind a sheet. */
+/** Milliseconds between looks at the numbers that change all the time, and between frames behind a sheet or while the yard is stopped. */
 const COUNTS_EVERY = 80;
 const SHEET_FRAME = 60;
 const WON_FRAME = 30;
@@ -36,6 +36,8 @@ interface Given {
   pointer: MutableRefObject<{ x: number; y: number; show: boolean }>;
   /** The sheet that is up, which stops the game. */
   sheet: string | null;
+  /** The player has stopped the yard to look round it. There may be a sheet up as well. */
+  frozen: boolean;
   speed: number;
   selected: number;
   placing: Held | null;
@@ -77,11 +79,15 @@ export function useLoop(given: Given) {
       g.events.length = 0;
     };
 
-    /** Moves the game on by as many ticks as have gone by, and says how many that was. */
+    /** Moves the game on by as many ticks as have gone by, and says in how many of them anything moved. */
     const run = (g: Game, passed: number): number => {
-      const { sheet, speed, particles } = latest.current;
+      const { sheet, frozen, speed, particles } = latest.current;
       let steps = 0;
-      if (!sheet) {
+      if (!sheet && frozen) {
+        // Whatever is in the air comes down, and what the player does still throws up its stars.
+        owed += passed;
+        for (; owed >= TICK; owed -= TICK) if (particles.current.step()) steps++;
+      } else if (!sheet) {
         owed += passed * speed;
         while (owed >= TICK && steps < MOST_STEPS) {
           step(g);
@@ -96,9 +102,9 @@ export function useLoop(given: Given) {
       return steps;
     };
 
-    /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet. */
+    /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, placing, moving, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -110,7 +116,8 @@ export function useLoop(given: Given) {
         el.height = backdrop.back.height;
         drawn = 0;
       }
-      const due = sheet ? time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME) : steps > 0 || placing !== null;
+      const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
+      const due = sheet ? waited : steps > 0 || placing !== null || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;
@@ -132,7 +139,8 @@ export function useLoop(given: Given) {
       const g = latest.current.game.current;
       const passed = Math.min(100, time - last);
       last = time;
-      clock += passed / TICK;
+      // The flames, the snow and everybody's breath stop too.
+      if (!latest.current.frozen) clock += passed / TICK;
       draw(g, time, run(g, passed));
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
       const [state, counts] = shownOf(g, latest.current.selected);
