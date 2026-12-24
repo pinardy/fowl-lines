@@ -6,7 +6,7 @@ import { birdOf, carried } from "./state";
 // Best friends: pairs of birds who help each other when they stand side by side. A bird has one friend at a time, and
 // keeps her until one of them goes, so putting somebody else down, or moving her there, never breaks up a pair.
 
-export interface Friendship {
+interface Friendship {
   pair: readonly [FlockId, FlockId];
   /** What comes of it, in a few words. */
   says: string;

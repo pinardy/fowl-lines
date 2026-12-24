@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Bird, FlockId, Game, Raider, RaiderId, RuleId } from "./types";
 import { canAim, pickTarget } from "./aim";
-import { canMove, move, moveSpot, place, sell, spotFor, upgrade } from "./birds";
+import { canMove, move, moveSpot, sell, spotFor, upgrade } from "./birds";
 import { sendEarly, sendRound, step } from "./engine";
 import { FLOCK } from "./flock";
 import { newGame } from "./fresh";
@@ -19,17 +19,10 @@ import { canSee, inTree, isClear, needsSight, outlook, stopAt, treeAhead } from 
 import { useAbility } from "./tricks";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, ROUNDS, YARDS, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 import { CROWN } from "../render/trees";
+import { copy, put, rich } from "./testing";
 
 const ORCHARD = YARDS.findIndex((yard) => yard.trees);
 const FORD = YARDS.findIndex((yard) => yard.river);
-const rich = (map: number, rules: RuleId[] = []): Game => ({ ...newGame(map, rules), corn: 999999 });
-const copy = (g: Game): Game => JSON.parse(JSON.stringify(g));
-
-function put(g: Game, kind: FlockId, x: number, y: number): Bird {
-  const b = place(g, kind, x, y);
-  if (!b) throw new Error(`${kind} cannot go at ${x}, ${y}: ${spotFor(g, kind, x, y).why}`);
-  return b;
-}
 
 /** Raiders already some way along the path, in a round of nobody else, and in no hurry. */
 function standing(g: Game, ...them: [RaiderId, number][]): Raider[] {
@@ -338,7 +331,7 @@ describe("a river", () => {
   const DRY = [690, 260] as const;
   const wadeAt = fordsOf(FORD)[0].findIndex(Boolean) * 4 + 40;
   /** Between rounds, with so many held. */
-  const after = (rounds: number, rules: RuleId[] = []): Game => Object.assign(rich(FORD, rules), { round: rounds, sent: rounds });
+  const after = (rounds: number, rules: RuleId[] = []): Game => Object.assign(rich(FORD, { rules }), { round: rounds, sent: rounds });
 
   it("comes in from the hills, goes out at the bottom, and is crossed by the path at one ford", () => {
     expect(course.ys[0]).toBeLessThan(56);

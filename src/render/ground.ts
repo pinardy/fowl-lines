@@ -8,7 +8,6 @@ import { fillRound, oval } from "./things";
 
 type Ctx = CanvasRenderingContext2D;
 
-
 /** A stretch of mud, ragged at the edges, with water standing in it. Kept to the path. */
 export function paintMud(ctx: Ctx, path: Path, mud: Mud, rnd: () => number) {
   const blob = (d: number, off: number, rx: number, ry: number, fill: string) => {

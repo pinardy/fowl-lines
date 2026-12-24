@@ -76,7 +76,6 @@ export function reekOn(g: Game, b: Bird): number {
   return worst;
 }
 
-
 /** How far apart the piglets are strung out, along the path behind where the sow stood. */
 const LITTER_GAP = 16;
 

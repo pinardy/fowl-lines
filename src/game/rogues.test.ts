@@ -19,6 +19,7 @@ import { firstRound, warnings } from "./scout";
 import { carried, heading, progress } from "./state";
 import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, nearestLane, pathOf, pointAt } from "./yards";
+import { copy as out, run, until } from "./testing";
 
 /** A round under way with nobody in it but these, each so far along a path. */
 function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number][]): Game {
@@ -32,23 +33,7 @@ function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number
   return g;
 }
 
-/** Runs a game on until something is so, and returns everything that happened on the way. */
-function until(g: Game, done: () => boolean, most: number = 60 * 200): GameEvent[] {
-  const all: GameEvent[] = [];
-  for (let i = 0; i < most && !done(); i++) {
-    g.events = [];
-    step(g);
-    all.push(...g.events);
-  }
-  expect(done()).toBe(true);
-  return all;
-}
-const run = (g: Game, ticks: number): GameEvent[] => {
-  let n = 0;
-  return until(g, () => n++ >= ticks, ticks + 1);
-};
 const names = (all: GameEvent[]) => all.map((e) => e.t);
-const out = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 /** Puts a bird beside the path, as near as she can go, level with a place on it. She does not throw, unless told to. */
 function beside(g: Game, kind: FlockId, d: number, { gap = 44, lane = 0, idle = true } = {}): Bird {

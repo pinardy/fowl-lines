@@ -1,7 +1,7 @@
 // The music, as written down: a tune for each time of day, one for the bosses and one for the menus.
 // Melodies are strings of eighth notes, a bar between bars: "B4" starts a note, "." holds it, "-" is a rest.
 
-export type Groove = "barn" | "stroll" | "tiptoe" | "gallop" | "porch";
+type Groove = "barn" | "stroll" | "tiptoe" | "gallop" | "porch";
 export type Voice =
   | "fiddle"
   | "clarinet"
@@ -21,7 +21,7 @@ export type Voice =
   | "block"
   | "bok";
 
-export interface Note {
+interface Note {
   midi: number;
   /** In eighths. */
   len: number;

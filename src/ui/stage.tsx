@@ -20,7 +20,7 @@ const PHONE = 0.7;
 export const isSmall = (fit: Fit): boolean => fit.scale < PHONE;
 
 /** How the stage sits on the screen: its scale, and where its top left corner is. */
-export interface Fit {
+interface Fit {
   scale: number;
   turned: boolean;
   ox: number;

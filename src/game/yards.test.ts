@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlockId, Game, Raider, RaiderId } from "./types";
-import { place, sell, spotFor, upgrade } from "./birds";
+import { sell, spotFor, upgrade } from "./birds";
 import { sendRound, step } from "./engine";
 import { FLOCK, statsOf } from "./flock";
 import { newGame } from "./fresh";
@@ -10,18 +10,11 @@ import { statsAt } from "./restat";
 import { revive } from "./revive";
 import { HZ, queueFor } from "./rounds";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, ROUNDS, YARDS, nearestLane, nearestOn, pathOf, pathsOf, pointAt } from "./yards";
+import { put, rich } from "./testing";
 
 const NIGHT = YARDS.findIndex((yard) => yard.time === "night");
 const GAPS = YARDS.findIndex((yard) => yard.lanes.length > 1);
 const own = (kind: FlockId) => statsOf(kind, [0, 0]).range;
-const rich = (map: number): Game => ({ ...newGame(map), corn: 99999 });
-
-/** Puts a bird down, and insists on it. */
-function put(g: Game, kind: FlockId, x: number, y: number) {
-  const b = place(g, kind, x, y);
-  if (!b) throw new Error(`${kind} cannot go at ${x}, ${y}: ${spotFor(g, kind, x, y).why}`);
-  return b;
-}
 
 /** A round with one raider in it, already some way along a path. */
 function lone(g: Game, kind: RaiderId, lane: number, d: number): Raider {

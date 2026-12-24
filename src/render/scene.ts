@@ -38,7 +38,7 @@ import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, ova
 
 type Ctx = CanvasRenderingContext2D;
 
-export interface View {
+interface View {
   /** Pixels to a unit. */
   k: number;
   /** How much bigger than usual to write, on a small screen. */

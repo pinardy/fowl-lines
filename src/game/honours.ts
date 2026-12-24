@@ -8,7 +8,7 @@ import { ROUNDS } from "./yards";
 export const FEW = 15;
 export const HURRIED = 15;
 
-export interface Medal {
+interface Medal {
   id: MedalId;
   name: string;
   /** What it is for. */
@@ -28,7 +28,7 @@ export const MEDALS: readonly Medal[] = [
 /** The medals a game has earned, asked once, as the last round is held. One that was begun before anybody was counting only gets the first. */
 export const medalsFor = (g: Game): MedalId[] => MEDALS.filter((m) => m.id === "held" || (g.watched && m.won(g))).map((m) => m.id);
 
-export interface Rule {
+interface Rule {
   id: RuleId;
   name: string;
   text: string;

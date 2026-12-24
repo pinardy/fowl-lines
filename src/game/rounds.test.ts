@@ -15,12 +15,12 @@ import { firstRound, warnings } from "./scout";
 import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
 import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
+import { saved } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const isBoss = (map: number, round: number) => kindsIn(map, round).some((kind) => RAIDERS[kind].boss);
-const saved = (g: Game): Game => revive(JSON.parse(JSON.stringify(g)));
 /** The first round of a yard with this going on. */
 const when = (map: number, piece: SetPieceId, from: number = 1) => {
   for (let round = from; round <= ROUNDS; round++) if (setPieceOf(map, round) === piece) return round;

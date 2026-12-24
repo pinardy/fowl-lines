@@ -30,7 +30,7 @@ export function underfoot(g: Pick<Game, "map" | "braziers">, lane: number, d: nu
   return g.braziers.some((z) => near(z, at.x, at.y, BRAZIER.reach)) ? "slush" : what;
 }
 
-/** On ice, where honey has nothing to hold on to. As with `frostShare`, the engine leaves out whoever is in the air, underground or running. */
+/** On ice, where honey has nothing to hold on to. As with `frostShare`, `march.ts` leaves out whoever is in the air, underground or running. */
 export const isSliding = (g: Game, r: Raider): boolean => underfoot(g, r.lane, r.d) === "ice";
 
 /** A raider's speed is multiplied by this for the ice or the slush it is on. Snow is no trouble to anybody but Shelly. */

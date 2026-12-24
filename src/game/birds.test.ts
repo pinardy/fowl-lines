@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Bird, FlockId, Game, Raider, RaiderId, Up } from "./types";
+import type { Bird, FlockId, Game, Up } from "./types";
 import { ABILITIES } from "./abilities";
-import { place, sell, sellPrice, setAim, spotFor, upgrade } from "./birds";
+import { place, sell, sellPrice, setAim, spotFor } from "./birds";
 import { sendRound, step } from "./engine";
 import { FLOCK, FLOCK_ORDER } from "./flock";
 import { newGame } from "./fresh";
@@ -14,43 +14,15 @@ import { warnings } from "./scout";
 import { feetOf, isFlying, isUnder } from "./state";
 import { useAbility } from "./tricks";
 import { pathOf } from "./yards";
+import { bring, put as putAt, round, run } from "./testing";
 
 // The two who go to the raiders: Mabel the goose, on foot, and Olive the owl, from the air.
 
 /** By the first straight down in Long Meadow. */
 const SPOT = [790, 330] as const;
+const put = (g: Game, kind: FlockId, up: Up = [0, 0], [x, y]: readonly [number, number] = SPOT): Bird => putAt(Object.assign(g, { corn: 1e6 }), kind, x, y, up);
 /** Level with that, along the path. */
 const LEVEL = 380;
-
-function put(g: Game, kind: FlockId, up: Up = [0, 0], [x, y]: readonly [number, number] = SPOT): Bird {
-  g.corn = 1e6;
-  const b = place(g, kind, x, y)!;
-  expect(b).not.toBeNull();
-  for (const path of [0, 1]) for (let i = 0; i < up[path]; i++) expect(upgrade(g, b.id, path)).toBe(true);
-  return b;
-}
-/** A round with nobody in it yet, and somebody who never turns up so that it does not end. */
-function round(map = 0): Game {
-  const g = newGame(map);
-  sendRound(g);
-  g.queue = [{ kind: "fox", at: 1e9, round: 1, lane: 0 }];
-  return g;
-}
-function bring(g: Game, kind: RaiderId, d: number, { hp = 0, lane = 0 } = {}): Raider {
-  const had = new Set(g.raiders.map((r) => r.id));
-  g.queue.unshift({ kind, at: g.tick, round: 1, lane });
-  step(g);
-  const r = g.raiders.find((one) => !had.has(one.id))!;
-  r.d = d;
-  if (hp) r.hp = r.max = hp;
-  return r;
-}
-const run = (g: Game, ticks: number, each?: () => void) => {
-  for (let i = 0; i < ticks; i++) {
-    step(g);
-    each?.();
-  }
-};
 
 it("stand at the end of the shop, with rosettes and a trick each", () => {
   expect(FLOCK_ORDER.slice(-2)).toEqual(["goose", "owl"]);
@@ -229,7 +201,7 @@ describe("Mabel", () => {
 
   it("minds both paths where there are two", () => {
     for (const lane of [0, 1]) {
-      const g = round(3);
+      const g = round(newGame(3));
       const b = put(g, "goose", [0, 1], [560, 397]);
       const { d } = nearest(3, lane, b);
       const badger = bring(g, "badger", d, { hp: 900, lane });
@@ -311,7 +283,7 @@ describe("Olive", () => {
     const hawk = bring(g, "hawk", LEVEL, { hp: 900 });
     run(g, 90);
     expect(hawk.hp).toBe(900 - b.s.dmg * 2);
-    const night = round(2);
+    const night = round(newGame(2));
     expect(inDark(night, put(night, "owl", [0, 0], [600, 300]))).toBe(false);
     expect(inDark(night, put(night, "goose", [0, 0], [300, 300]))).toBe(true);
   });
@@ -373,7 +345,7 @@ describe("Olive", () => {
 
   it("flies the whole path on her night flight, and hits everybody on it once", () => {
     for (const lane of [0, 1]) {
-      const g = round(3);
+      const g = round(newGame(3));
       const b = put(g, "owl", [2, 0], [560, 397]);
       const far = pathOf(3, lane).length;
       const all = [far - 200, 1000, 700, 400].map((d) => bring(g, "badger", d, { hp: 5000, lane }));

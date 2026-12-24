@@ -14,7 +14,7 @@ import { has, isFlying, isUnder } from "./state";
 // of a round: between rounds it stands still, along with whatever is left of a trick that lasts. Otherwise the thing
 // to do would be to sit and wait before every round, and there is no fun in that.
 
-export interface Ability {
+interface Ability {
   name: string;
   blurb: string;
   /** Seconds before she can do it again, and how long it goes on for if it is not over at once. */

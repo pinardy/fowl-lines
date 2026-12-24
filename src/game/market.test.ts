@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Bird, FlockId, Game, PerkId, Raider, RaiderId, Up } from "./types";
+import type { FlockId, Game, PerkId, Raider, RaiderId } from "./types";
 import { tricksIn } from "./abilities";
 import { pickTarget } from "./aim";
 import { move, moveSpot, place, sell, sellPrice, spotFor, upgrade } from "./birds";
@@ -22,36 +22,13 @@ import { HZ } from "./rounds";
 import { has, isFlying } from "./state";
 import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, pathOf } from "./yards";
+import { bring as bringOut, put, rich, round, run, saved } from "./testing";
 
 // Market day, and best friends.
 
-const rich = (map = 0, perks: PerkId[] = []): Game => Object.assign(newGame(map), { corn: 1e6, perks });
-const again = (g: Game): Game => revive(JSON.parse(JSON.stringify(g)));
-const run = (g: Game, ticks: number) => {
-  for (let i = 0; i < ticks; i++) step(g);
-};
-function put(g: Game, kind: FlockId, x: number, y: number, up: Up = [0, 0]): Bird {
-  const b = place(g, kind, x, y)!;
-  expect(b, `${kind} at ${x}, ${y}`).not.toBeNull();
-  for (const path of [0, 1]) for (let i = 0; i < up[path]; i++) expect(upgrade(g, b.id, path)).toBe(true);
-  return b;
-}
-/** A round with nobody in it but somebody who never turns up. */
-function round(g: Game): Game {
-  sendRound(g);
-  g.queue = [{ kind: "fox", at: 1e9, round: g.sent, lane: 0 }];
-  return g;
-}
-function bring(g: Game, kind: RaiderId, d: number): Raider {
-  const had = new Set(g.raiders.map((r) => r.id));
-  g.queue.unshift({ kind, at: g.tick, round: g.sent, lane: 0 });
-  step(g);
-  const r = g.raiders.find((one) => !had.has(one.id))!;
-  r.d = d;
-  r.hp = r.max = 1000;
-  step(g);
-  return r;
-}
+/** One who can take some hurting. */
+const bring = (g: Game, kind: RaiderId, d: number): Raider => bringOut(g, kind, d, { hp: 1000 });
+
 /** Sends a round, and has everybody in it off home at once. */
 function hold(g: Game) {
   sendRound(g);
@@ -133,7 +110,7 @@ describe("when the market comes", () => {
   });
 
   it("stops coming when there is nothing left to have", () => {
-    const g = rich(0, PERKS.map((p) => p.id));
+    const g = rich(0, { perks: PERKS.map((p) => p.id) });
     g.owed = 1;
     openMarket(g);
     expect(g).toMatchObject({ owed: 0, offer: [] });
@@ -199,12 +176,12 @@ describe("saves", () => {
     for (let i = 0; i < 10; i++) hold(g);
     const { offer } = g;
     for (const [i, kind] of (["henrietta", "ziggy", "duke", "rusty", "clover"] as const).entries()) put(g, kind, 120 + i * 60, 690, kind === "ziggy" ? [2, 0] : undefined);
-    const back = again(g);
+    const back = saved(g);
     expect(back).toMatchObject({ offer, owed: 2, seed: 77, had: ["henrietta", "ziggy", "duke", "rusty", "clover"] });
     takePerk(g, offer[0]);
     takePerk(back, offer[0]);
     expect(back.offer).toEqual(g.offer);
-    expect(again(back).perks).toEqual([offer[0]]);
+    expect(saved(back).perks).toEqual([offer[0]]);
   });
 
   it("from before there were markets start from the round they are at", () => {
@@ -235,7 +212,7 @@ describe("saves", () => {
   });
 
   it("are plain JSON with every perk held and friends in the yard", () => {
-    const g = rich(0, PERKS.map((p) => p.id));
+    const g = rich(0, { perks: PERKS.map((p) => p.id) });
     for (const { pair } of FRIENDSHIPS.slice(0, 3)) for (const kind of pair) for (let x = 100; x < 900 && !g.towers.some((b) => b.kind === kind); x += 50) place(g, kind, x, 690);
     round(g);
     bring(g, "wolf", NEAR);
@@ -247,7 +224,7 @@ describe("saves", () => {
 
 describe("prices", () => {
   it("are what is paid, and what is shown", () => {
-    const g = rich(0, ["faces", "red"]);
+    const g = rich(0, { perks: ["faces", "red"] });
     const was = g.corn;
     expect(birdCost(g, "duke")).toBe(170);
     const duke = put(g, "duke", 800, 300);
@@ -287,7 +264,7 @@ describe("prices", () => {
   });
 
   it("are half for a new face once only, sold or not", () => {
-    const g = rich(0, ["faces"]);
+    const g = rich(0, { perks: ["faces"] });
     const b = put(g, "ziggy", 800, 300);
     expect(b.spent).toBe(130);
     sell(g, b.id);
@@ -297,19 +274,19 @@ describe("prices", () => {
 
 describe("each perk", () => {
   it("money: pays for the eggs that are left", () => {
-    const [a, b] = [rich(), rich(0, ["money"])];
+    const [a, b] = [rich(), rich(0, { perks: ["money"] })];
     a.eggs = b.eggs = 11;
     hold(a);
     hold(b);
     expect(b.corn - a.corn).toBe(22);
-    const lean = Object.assign(rich(0, ["money"]), { rules: ["lean"] });
+    const lean = Object.assign(rich(0, { perks: ["money"] }), { rules: ["lean"] });
     const corn = lean.corn;
     hold(lean);
     expect(lean.corn - corn).toBe(22 + 20);
   });
 
   it("nests: brings back a lost egg a round, and no more than there were", () => {
-    const g = rich(0, ["nests"]);
+    const g = rich(0, { perks: ["nests"] });
     hold(g);
     expect(g.eggs).toBe(20);
     g.eggs = 18;
@@ -322,7 +299,7 @@ describe("each perk", () => {
   });
 
   it("door: pays double near the henhouse, and not further off", () => {
-    const g = round(rich(0, ["door"]));
+    const g = round(rich(0, { perks: ["door"] }));
     const pay = (d: number) => {
       const r = bring(g, "badger", d);
       const corn = g.corn;
@@ -334,7 +311,7 @@ describe("each perk", () => {
   });
 
   it("door: pays nothing for somebody a rat king has got up", () => {
-    const g = round(rich(0, ["door"]));
+    const g = round(rich(0, { perks: ["door"] }));
     const r = bring(g, "fox", pathOf(0).length - 100);
     r.risen = true;
     const { corn } = g;
@@ -354,7 +331,7 @@ describe("each perk", () => {
   });
 
   it("hay: reaches further and throws faster on a bale, and nowhere else", () => {
-    const g = rich(0, ["hay"]);
+    const g = rich(0, { perks: ["hay"] });
     const [on, off] = [put(g, "henrietta", 740, 350), put(g, "henrietta", 540, 460)];
     expect(on.s.range).toBeCloseTo(135 * 1.5);
     expect(on.s.rate).toBeCloseTo(1.05 * 1.15);
@@ -363,7 +340,7 @@ describe("each perk", () => {
 
   it("mud: all but stops raiders on foot in it", () => {
     const { from, to } = YARDS[0].mud[0];
-    const pace = (perks: PerkId[], kind: RaiderId, d = (from + to) / 2) => bring(round(rich(0, perks)), kind, d).v * HZ;
+    const pace = (perks: PerkId[], kind: RaiderId, d = (from + to) / 2) => bring(round(rich(0, { perks })), kind, d).v * HZ;
     expect(pace(["mud"], "fox")).toBeCloseTo(RAIDERS.fox.speed * 0.35);
     expect(pace(["mud"], "bruin")).toBeCloseTo(RAIDERS.bruin.speed * 0.65);
     expect(pace(["mud"], "hawk")).toBeCloseTo(RAIDERS.hawk.speed);
@@ -372,7 +349,7 @@ describe("each perk", () => {
   });
 
   it("elbow: speeds up whoever has nobody near, until somebody comes", () => {
-    const g = rich(0, ["elbow"]);
+    const g = rich(0, { perks: ["elbow"] });
     const b = put(g, "ziggy", 800, 300);
     const rusty = put(g, "rusty", 300, 400);
     expect(b.s.rate).toBeCloseTo(0.75 * 1.3);
@@ -386,7 +363,7 @@ describe("each perk", () => {
   });
 
   it("warm: speeds up whoever is by a brazier, for as long as it stands, and makes no corn", () => {
-    const g = rich(6, ["warm"]);
+    const g = rich(6, { perks: ["warm"] });
     const spots: [number, number][] = [];
     for (let x = 100; x < 960; x += 20) for (let y = 120; y < 680; y += 20) spots.push([x, y]);
     let z = null;
@@ -407,7 +384,7 @@ describe("each perk", () => {
 
   it("honey: sticks to what is flying", () => {
     for (const perks of [[], ["honey"]] as PerkId[][]) {
-      const g = round(rich(0, perks));
+      const g = round(rich(0, { perks }));
       const clover = put(g, "clover", 800, 300, [2, 0]);
       const hawk = bring(g, "hawk", NEAR - 60);
       expect(isFlying(g, hawk)).toBe(true);
@@ -420,7 +397,7 @@ describe("each perk", () => {
   });
 
   it("bounce: takes eggs on to one more raider, and nothing but eggs", () => {
-    const g = rich(0, ["bounce"]);
+    const g = rich(0, { perks: ["bounce"] });
     expect(put(g, "henrietta", 800, 300).s.skips).toBe(1);
     expect(put(g, "pip", 540, 460, [0, 3]).s.skips).toBe(3);
     expect(put(g, "ziggy", 340, 400).s.skips).toBe(0);
@@ -435,7 +412,7 @@ describe("each perk", () => {
   });
 
   it("light: hurts more in a lantern's light, and only there", () => {
-    const g = round(rich(0, ["light"]));
+    const g = round(rich(0, { perks: ["light"] }));
     put(g, "dot", 800, 300).stunUntil = 0;
     g.towers[0].cd = 1e9;
     const [near, far] = [bring(g, "wolf", NEAR), bring(g, "wolf", 1200)];
@@ -473,7 +450,7 @@ describe("each perk", () => {
   });
 
   it("encore: a trick can be done twice, and then she rests for longer", () => {
-    const g = round(rich(0, ["encore"]));
+    const g = round(rich(0, { perks: ["encore"] }));
     const b = put(g, "henrietta", 800, 300, [2, 0]);
     const fox = bring(g, "fox", NEAR);
     fox.hp = fox.max = 1e9;
@@ -492,7 +469,7 @@ describe("each perk", () => {
 
   it("tom: gets up once a round, and twice with a rosette for it", () => {
     for (const [up, times] of [[[0, 0], 1], [[0, 3], 2]] as const) {
-      const g = round(rich(0, ["tom"]));
+      const g = round(rich(0, { perks: ["tom"] }));
       const tom = put(g, "tom", 840, 400, [...up]);
       for (let i = 0; i < times; i++) {
         tom.hp = 0;
@@ -517,11 +494,11 @@ describe("each perk", () => {
   });
 
   it("can be won with, handicaps and all, without upsetting the medals", () => {
-    const g = Object.assign(rich(0, ["nests", "encore"]), { rules: ["lean", "pairs"] as Game["rules"] });
+    const g = Object.assign(rich(0, { perks: ["nests", "encore"] }), { rules: ["lean", "pairs"] as Game["rules"] });
     while (g.phase !== "won") hold(g);
     expect(g.round).toBe(ROUNDS);
     expect(g.medals).toEqual(["held", "eggs", "goldie", "few"]);
-    expect(has(again(g), "nests")).toBe(true);
+    expect(has(saved(g), "nests")).toBe(true);
   });
 });
 
@@ -556,7 +533,7 @@ describe("best friends", () => {
       expect(a.s.rate).toBeCloseTo(statsOf(a.kind, [0, 0]).rate * 1.15);
       g.events = [];
       restat(g);
-      expect(again(g).events).toEqual([]);
+      expect(saved(g).events).toEqual([]);
       expect(g.events).toEqual([]);
       sell(g, b.id);
       expect(a.friend).toBe(0);
@@ -680,7 +657,7 @@ describe("best friends", () => {
   });
 
   it("are parted while a raccoon has one of them, and friends again when she is back", () => {
-    const g = round(rich(0, ["red"]));
+    const g = round(rich(0, { perks: ["red"] }));
     const ziggy = put(g, "ziggy", 790, 300, [1, 0]);
     const dot = put(g, "dot", 740, 300);
     expect(ziggy.friend).toBe(dot.id);
@@ -688,7 +665,7 @@ describe("best friends", () => {
     while (!r.bird) step(g);
     expect(r.bird.id).toBe(ziggy.id);
     expect([ziggy.friend, dot.friend]).toEqual([0, 0]);
-    const back = again(g);
+    const back = saved(g);
     expect(back.had).toContain("ziggy");
     expect(back.raiders[0].bird).toMatchObject({ friend: 0, encore: 0 });
     // What comes back if he gets away is never more than was paid.

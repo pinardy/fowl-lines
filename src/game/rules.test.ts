@@ -12,6 +12,7 @@ import { revive } from "./revive";
 import { queueFor, roundPay } from "./rounds";
 import { warnings } from "./scout";
 import { ROUNDS, YARDS } from "./yards";
+import { saved } from "./testing";
 
 /** Takes every raider of a round out of the game, wherever it has got to, without paying for any of them. */
 function clear(g: Game, round: number) {
@@ -32,7 +33,6 @@ function out(more: number, from: number = 0, rules: Game["rules"] = []): Game {
   for (let i = 0; i < more; i++) expect(sendEarly(g)).toBe(true);
   return g;
 }
-const saved = (g: Game): Game => revive(JSON.parse(JSON.stringify(g)));
 const RICH = 100000;
 
 describe("sending a round early", () => {

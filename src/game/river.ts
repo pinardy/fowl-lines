@@ -62,7 +62,7 @@ export function fordsOf(map: number): Uint8Array[] {
   return all;
 }
 
-/** Whether a raider is where the flood would reach it. The engine leaves out whoever is in the air, underground or running. */
+/** Whether a raider is where the flood would reach it. `march.ts` leaves out whoever is in the air, underground or running. */
 export const isWading = (map: number, r: Pick<Raider, "lane" | "d">): boolean => !!YARDS[map].river && fordsOf(map)[r.lane][Math.max(0, Math.round(r.d / STEP))] === 1;
 
 /** The share of its speed a raider keeps in the water it is in. */
