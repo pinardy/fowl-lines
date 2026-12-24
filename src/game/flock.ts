@@ -463,10 +463,99 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     base: { dmg: 32, splash: 118 },
     paths: null,
   },
+  goose: {
+    id: "goose",
+    name: "Mabel",
+    breed: "goose",
+    role: "Chaser",
+    size: 1,
+    cost: 210,
+    ground: "grass",
+    shot: null,
+    goes: true,
+    tip: "Runs out and holds one raider by the leg.",
+    blurb: "A goose. Runs out at one raider on foot, takes it by the leg and pecks until it is gone. The rest walk past.",
+    colors: { body: "#f6f4ee", belly: "#cfd3d4", wing: "#8f9aa3", comb: "#6d7a86", beak: "#ef8a2f", leg: "#e07b28", tail: "#a9b2b8", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "tuft" },
+    base: { range: 130, rate: 1.4, dmg: 2, speed: 165, grip: 0.35 },
+    paths: [
+      [
+        step("Strong neck", 130, "Damage 2 → 4.", (s) => {
+          s.dmg += 2;
+        }),
+        step("Good grip", 320, "Damage 4 → 8. Slows bosses by 60% instead of 35%.", (s) => {
+          s.dmg += 4;
+          s.grip = 0.6;
+        }),
+        step("Marching orders", 1500, "Damage 8 → 20. Hauls whoever she has back up the path.", (s) => {
+          s.dmg += 12;
+          s.haul = 22;
+        }),
+      ],
+      [
+        step("Big feet", 110, "Runs 40% faster. +25% range.", (s) => {
+          s.speed *= 1.4;
+          s.range *= 1.25;
+        }),
+        step("Wing-beat", 340, "Damage 2 → 4, to everybody on foot beside her.", (s) => {
+          s.dmg += 2;
+          s.splash = 46;
+        }),
+        step("Goslings", 1700, "Damage 4 → 8. Two goslings run out with her and hold a raider each.", (s) => {
+          s.dmg += 4;
+          s.brood = 2;
+        }),
+      ],
+    ],
+  },
+  owl: {
+    id: "owl",
+    name: "Olive",
+    breed: "owl",
+    role: "Swoop",
+    size: 1,
+    cost: 400,
+    ground: "grass",
+    shot: null,
+    goes: true,
+    tip: "Swoops a long way and hits hard, most of all what flies.",
+    blurb: "An owl. Swoops on one raider at a time from a long way off, and hits twice as hard if it flies. The dark is nothing to her.",
+    colors: { body: "#8a6242", belly: "#e6cfa4", wing: "#6b4930", comb: "#6b4930", beak: STRAW, leg: STRAW_DEEP, tail: "#5b3d28", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none" },
+    base: { range: 230, rate: 0.42, dmg: 12, speed: 420, flyer: 2 },
+    paths: [
+      [
+        step("Sharp talons", 240, "Damage 12 → 20.", (s) => {
+          s.dmg += 8;
+        }),
+        step("Up and away", 480, "Damage 20 → 38. Carries raiders back up the path.", (s) => {
+          s.dmg += 18;
+          s.knock = 60;
+        }),
+        step("Withering look", 2200, "Swoops twice as often. Whoever she leaves with under half their health gives up, bosses aside.", (s) => {
+          s.rate *= 2;
+          s.daunt = 0.5;
+        }),
+      ],
+      [
+        step("Soft feathers", 200, "Swoops 40% more often.", (s) => {
+          s.rate *= 1.4;
+        }),
+        step("Two at a time", 460, "Hits a second raider on each swoop. +15% range.", (s) => {
+          s.calls = 1;
+          s.range *= 1.15;
+        }),
+        step("Doing the rounds", 2200, "Hits 4 raiders on each swoop instead of 2, and grounds flyers for 3 seconds.", (s) => {
+          s.calls = 3;
+          s.ground = 3;
+        }),
+      ],
+    ],
+  },
 };
 
 /** In the order they stand in the shop. */
-export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper"];
+export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper", "goose", "owl"];
 
 /** A bird who does nothing. Each one's own numbers go on top of this. */
 export const PLAIN: Stats = {
@@ -508,6 +597,11 @@ export const PLAIN: Stats = {
   feed: 0,
   brisk: 0,
   haste: 0,
+  grip: 0,
+  haul: 0,
+  brood: 0,
+  calls: 0,
+  daunt: 0,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */

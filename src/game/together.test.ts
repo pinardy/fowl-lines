@@ -3,7 +3,7 @@ import { useAbility } from "./abilities";
 import { hurt, newGame, place, sendEarly, sendRound, statsAt, step, upgrade } from "./engine";
 import { DARK } from "./ground";
 import { RAIDERS } from "./raiders";
-import { pathOf } from "./yards";
+import { pathOf, pointAt } from "./yards";
 import type { Game } from "./types";
 
 // Where one set of rules leans on another.
@@ -119,5 +119,41 @@ describe("tricks and third steps among the rest", () => {
     tom.used = 1;
     expect(sendEarly(g)).toBe(true);
     expect(tom.used).toBe(1);
+  });
+});
+
+describe("a goose and a raccoon", () => {
+  /** A goose with her nest right by the path, and a raccoon on his way past. */
+  const meeting = (d: number) => {
+    const g = newGame(0);
+    g.corn = 1e6;
+    sendRound(g);
+    g.queue = [{ kind: "raccoon", at: 0, round: 1, lane: 0 }];
+    step(g);
+    const at = { x: 0, y: 0, dx: 0, dy: 0 };
+    pointAt(pathOf(0), 560, at);
+    const b = place(g, "goose", at.x + 48, at.y)!;
+    expect(b).not.toBeNull();
+    g.raiders[0].d = d;
+    return { g, b, r: g.raiders[0] };
+  };
+
+  it("gets no goose who has seen him coming", () => {
+    const { g, b, r } = meeting(420);
+    for (let i = 0; i < 60 * 60 && g.phase === "wave"; i++) {
+      step(g);
+      expect(r.bird).toBeNull();
+    }
+    expect(b.tally).toBe(1);
+  });
+
+  it("takes one who is sitting on her nest, and puts her back there", () => {
+    const { g, b, r } = meeting(560);
+    step(g);
+    expect(r.bird).toBe(b);
+    hurt(g, r, 1e6);
+    step(g);
+    expect(g.towers).toEqual([b]);
+    expect(b.out).toBeNull();
   });
 });

@@ -22,8 +22,8 @@ export const carried = (g: Game): Bird[] => g.raiders.flatMap((r) => r.bird ?? [
 /** Everybody with a place in the yard, whether she is in it or not. */
 export const everyBird = (g: Game): Bird[] => [...g.towers, ...carried(g)];
 
-/** Whether she is one he would take: up on the grass, and not about to go off in his face. */
-const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[b.kind].once;
+/** Whether she is one he would take: up on the grass, and not about to go off in his face. A goose who is out for blood he leaves well alone, and an owl on the wing he cannot reach. */
+const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[b.kind].once && !b.out;
 
 /** Takes the nearest bird in reach, if there is one. Returns whether the flock is one short. */
 export function snatch(g: Game, r: Raider): boolean {

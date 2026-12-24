@@ -1,5 +1,6 @@
 import type { Breed, ChickenDef, Palette, Rank } from "../game/types";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, STRAW } from "../palette";
+import { drawGoose, drawOwl } from "./goose-owl";
 import { drawStar, oval } from "./things";
 
 // The chickens are drawn the way the Exploding Chickens logo is: flat shapes, no outlines.
@@ -24,12 +25,17 @@ interface Rig {
   wing: number;
   legW: number;
   toe: number;
+  /** How wide she is in a picture, and how far her middle is from between her feet, if not as wide as a chicken. */
+  wide?: number;
+  mid?: number;
 }
 
 export const RIGS: Record<Breed, Rig> = {
   rooster: { hipY: 30, hipDX: 8, leg: 34, bodyUp: 22, rx: 25, ry: 27, headX: 9, headUp: 36, headR: 14.5, beak: 1, wing: 27, legW: 3.4, toe: 8 },
   hen: { hipY: 20, hipDX: 10, leg: 23, bodyUp: 25, rx: 31, ry: 28, headX: 8, headUp: 31, headR: 15, beak: 1, wing: 29, legW: 3.4, toe: 8 },
   chick: { hipY: 10, hipDX: 6, leg: 12, bodyUp: 15, rx: 18, ry: 16.5, headX: 4, headUp: 19, headR: 13.5, beak: 0.72, wing: 14, legW: 2.6, toe: 5.5 },
+  goose: { hipY: 19, hipDX: 8, leg: 22, bodyUp: 19, rx: 32, ry: 21, headX: 25, headUp: 50, headR: 11, beak: 1.3, wing: 36, legW: 3.8, toe: 7, wide: 104, mid: 4 },
+  owl: { hipY: 5, hipDX: 8, leg: 7, bodyUp: 27, rx: 26, ry: 29, headX: 1, headUp: 25, headR: 22, beak: 0.5, wing: 29, legW: 3.4, toe: 5, wide: 64, mid: 0 },
 };
 
 type Eye = "open" | "angry" | "hurt" | "closed" | "happy";
@@ -56,6 +62,8 @@ export interface Pose {
   f2y: number;
   tail: number;
   eye: Eye;
+  /** An owl in the air: how far up her wings are, from -1 to 1. */
+  air?: number;
 }
 
 export const REST: Pose = {
@@ -99,7 +107,7 @@ export function flashPalette(def: ChickenDef): Palette {
 
 // Colours worked out from a palette are kept, so nothing is parsed or mixed while drawing.
 const shadeCache = new WeakMap<Palette, { leg: string; tail: string; glint: string }>();
-function shadesOf(c: Palette) {
+export function shadesOf(c: Palette) {
   let s = shadeCache.get(c);
   if (!s) {
     // The glint is white on a dark eye, dark on a pale one.
@@ -131,7 +139,7 @@ const SPOTS = [
 
 type Ctx = CanvasRenderingContext2D;
 
-function leg(ctx: Ctx, r: Rig, color: string, hx: number, hy: number, fx: number, fy: number) {
+export function leg(ctx: Ctx, r: Rig, color: string, hx: number, hy: number, fx: number, fy: number) {
   const dx = fx - hx;
   const dy = fy - hy;
   const d = Math.hypot(dx, dy) || 0.001;
@@ -273,6 +281,8 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette) {
  * A bird who has earned a rosette wears it on her chest, red or blue, and a bigger one edged with gold once she has every step of it.
  */
 export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palette, rosette: Rank = 0) {
+  if (def.breed === "goose") return drawGoose(ctx, def, p, palette, rosette);
+  if (def.breed === "owl") return drawOwl(ctx, def, p, palette, rosette);
   const r = RIGS[def.breed];
   const c = palette ?? def.colors;
   const L = def.look;
@@ -352,7 +362,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
-  if (rosette) drawRosette(ctx, r.rx * CHEST, by, rosette > 2 ? BEST_ROSETTE : ROSETTE, rosette);
+  if (rosette) drawRosette(ctx, r.rx * CHEST, by, rosette);
   ctx.restore();
 }
 
@@ -378,7 +388,8 @@ const ROSETTE = 11;
 const BEST_ROSETTE = 14.5;
 
 /** A straw rosette with a ribbon behind it: red for the first path, blue for the second, and with a gold edge for the last step of either. */
-function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: Exclude<Rank, 0>) {
+export function drawRosette(ctx: Ctx, x: number, y: number, rank: Exclude<Rank, 0>) {
+  const r = rank > 2 ? BEST_ROSETTE : ROSETTE;
   const blue = rank === 2 || rank === 4;
   ctx.fillStyle = blue ? "#26466e" : BARN_DEEP;
   ctx.beginPath();

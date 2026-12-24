@@ -2,6 +2,7 @@ import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
 import { carryOff } from "./raccoon";
 import { RAIDERS } from "./raiders";
+import { feetOf } from "./sorties";
 import { pathOf } from "./yards";
 
 // The raiders who do more than walk in and bite: the stoat who runs off with an egg, the skunk nobody can throw
@@ -54,11 +55,12 @@ export const eggsOut = (g: Game): number => g.raiders.reduce((n, r) => n + (r.hp
  * there are. It is asked every tick and never written on her stats, which are only worked out again when the flock changes.
  */
 export function reekOn(g: Game, b: Bird): number {
-  if (!FLOCK[b.kind].shot && b.kind !== "rusty") return 0;
+  if (!FLOCK[b.kind].shot && !FLOCK[b.kind].goes && b.kind !== "rusty") return 0;
+  const { x, y } = feetOf(b);
   let worst = 0;
   for (const r of g.raiders) {
     const reek = RAIDERS[r.kind].reek;
-    if (reek && r.hp > 0 && reek.slower > worst && Math.hypot(r.x - b.x, r.y - b.y) <= reek.reach) worst = reek.slower;
+    if (reek && r.hp > 0 && reek.slower > worst && Math.hypot(r.x - x, r.y - y) <= reek.reach) worst = reek.slower;
   }
   return worst;
 }

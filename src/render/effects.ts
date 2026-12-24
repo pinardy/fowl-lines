@@ -54,6 +54,16 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "lay":
         p.word(e.x, e.y - 50, "+1 egg", CREAM, 17);
         break;
+      case "honk":
+        p.word(e.x, e.y - 58, "Honk!", CREAM, 15);
+        break;
+      case "nip":
+        p.spark(e.x, e.y, 5);
+        break;
+      case "swoop":
+        p.feathers(e.x, e.y, "#8a6242", 3, 1.6);
+        p.spark(e.x, e.y, 9);
+        break;
       case "bite":
         p.feathers(e.x, e.y, "#7d5a3f", 3, 1.8);
         break;

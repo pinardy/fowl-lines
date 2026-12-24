@@ -5,8 +5,9 @@ import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { HZ } from "../game/rounds";
 import { BirdPicture } from "./Pictures";
 
-/** The key for each kind's trick: the one under the number that picks her card. */
-export const TRICK_KEYS = "qwertyuiop";
+/** The key for each card, and the one below it for that kind's trick. Two of them have none, so their two keys do nothing. */
+export const CARD_KEYS = "1234567890-=as";
+export const TRICK_KEYS = "qwertyuiop[]zx";
 const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.toUpperCase() ?? "";
 
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;

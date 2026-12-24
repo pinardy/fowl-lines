@@ -26,8 +26,8 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
   magpie: { text: "Flies fast. Honey and boots can't reach it, but Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
   stoat: {
-    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom holds it up both ways.",
-    bring: ["tom", "clover", "pip"],
+    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom and Mabel hold it up both ways.",
+    bring: ["tom", "goose", "clover"],
     ahead: 1,
   },
   mole: {
@@ -38,10 +38,10 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
   hawk: {
     text: "Flies, and is tougher than a magpie. Dot's clods do 4 times the damage, and Rusty's crow brings it down to the ground.",
-    bring: ["dot", "rusty"],
+    bring: ["dot", "owl", "rusty"],
     ahead: 1,
   },
-  badger: { text: "Slow, but has 7 times the health of a fox. Stick it in honey and hit it hard.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  badger: { text: "Slow, but has 7 times the health of a fox. Hold it with honey or Mabel, and hit it hard.", bring: ["duke", "goose", "clover"], ahead: 1 },
   skunk: {
     text: "Chickens near it throw 40% slower. See it off from further away than the smell reaches.",
     bring: ["ziggy", "puddles", "duke"],
@@ -49,10 +49,10 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
   raccoon: {
     text: "Runs off with a chicken from beside the path. See him off before the hedge to get her back.",
-    bring: ["tom", "clover", "ziggy"],
+    bring: ["tom", "goose", "clover"],
     ahead: 1,
   },
-  wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "goose"], ahead: 1 },
   sow: {
     text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
     bring: ["duke", "puddles", "pepper"],

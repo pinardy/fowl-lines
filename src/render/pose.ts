@@ -4,6 +4,7 @@ import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
+import { awayPose } from "./sorties";
 import { SIZE, STILL, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 
 // There are no sprite sheets. What a bird or a raider is doing is turned into a pose for
@@ -131,6 +132,9 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
         return { ...base, rot: -0.3 * (1 - k), bx: -3 * (1 - k), hx: -4 * (1 - k), wing: 0.9 * (1 - k), beak: 0.7, eye: "hurt" };
       }
       return bearing(b.kind, base);
+    case "goose":
+    case "owl":
+      return awayPose(b, base);
     default: {
       const long = throwTicks(b);
       return b.act < long ? throwPose(b.kind, base, 1 - b.act / long) : base;

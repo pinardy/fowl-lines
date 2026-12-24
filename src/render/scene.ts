@@ -3,6 +3,7 @@ import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
+import { POST } from "../game/sorties";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
@@ -15,6 +16,7 @@ import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
+import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
@@ -82,6 +84,13 @@ const BIRD_BOX: Record<Breed, Box> = {
   rooster: { left: 68, right: 34, up: 113, down: 12 },
   hen: { left: 44, right: 34, up: 100, down: 12 },
   chick: { left: 33, right: 33, up: 67, down: 12 },
+  goose: { left: 60, right: 58, up: 108, down: 12 },
+  owl: { left: 40, right: 40, up: 92, down: 14 },
+};
+/** The goose with her neck out or her wings up, and the owl with her wings spread. */
+const AWAY_BOX: Partial<Record<Breed, Box>> = {
+  goose: { left: 72, right: 82, up: 108, down: 14 },
+  owl: { left: 82, right: 82, up: 112, down: 26 },
 };
 const LUNGE = 19;
 const LANTERN = 12;
@@ -108,6 +117,9 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
     if (b.act < 46) return null;
   } else if (kind === "tom") {
     if (b.act < 8) return null;
+  } else if (FLOCK[kind].goes) {
+    const away = awayFrame(b);
+    if (away.frame) return awaySprite(b, away.frame, away.pace);
   } else {
     const long = throwTicks(b);
     if (b.act < long) frame = Math.max(1, Math.round((1 - b.act / long) * THROWS));
@@ -123,10 +135,26 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
   const box = BIRD_BOX[def.breed];
   const room = { left: box.left * z, right: (box.right + (frame ? LUNGE : 0) + (def.look.lantern ? LANTERN : 0)) * z, up: box.up * z, down: box.down * z };
   return makeSprite(key, room, (ctx) => {
-    if (def.ground !== "water") birdShadow(ctx, def.size, 0, 0);
+    if (def.ground !== "water" && kind !== "owl") birdShadow(ctx, def.size, 0, 0);
     ctx.scale(z, z);
     const pose = breathing((breath / breaths) * 2 - 1);
     drawChicken(ctx, def, frame ? throwPose(kind, pose, frame / THROWS) : bearing(kind, pose), undefined, rank);
+  });
+}
+
+/** The kept picture of a goose or an owl who is out. Which step of a run it is goes where the breathing goes for the others. */
+function awaySprite(b: Bird, frame: number, pace: number): Sprite {
+  const rank = rankOf(b);
+  const key = BIRD + (((BIRD_IDS.indexOf(b.kind) * 5 + rank) * 16 + frame) * 32 + pace);
+  const had = findSprite(key);
+  if (had) return had;
+  const def = FLOCK[b.kind];
+  const z = BIRD_SCALE * def.size;
+  const box = AWAY_BOX[def.breed]!;
+  return makeSprite(key, { left: box.left * z, right: box.right * z, up: box.up * z, down: box.down * z }, (ctx) => {
+    if (b.kind === "goose") birdShadow(ctx, def.size, 0, 0);
+    ctx.scale(z, z);
+    drawChicken(ctx, def, framePose(b, breathing(0), frame, pace), undefined, rank);
   });
 }
 
@@ -134,6 +162,10 @@ const birdShadow = (ctx: Ctx, size: number, x: number, y: number) => oval(ctx, x
 
 function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
   const def = FLOCK[b.kind];
+  if (def.goes) {
+    drawGoer(ctx, g, b, view);
+    return;
+  }
   const wet = def.ground === "water";
   const lift = liftOf(g.map, b);
   const y = wet ? b.y + 4 : b.y - lift;
@@ -156,12 +188,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
     if (shelly) drawMound(ctx, 0, -4, b.age >= SHELLY_DIG * HZ, view.tick);
     ctx.restore();
   }
-  // Stars round her head.
-  if (b.stunUntil > g.tick)
-    for (let i = 0; i < 3; i++) {
-      const a = view.tick * 0.12 + (i * Math.PI * 2) / 3;
-      drawStar(ctx, b.x + Math.cos(a) * 15, b.y - lift - 58 * def.size + Math.sin(a) * 5, 4.5, STRAW);
-    }
+  if (b.stunUntil > g.tick) drawDizzy(ctx, b.x, b.y - lift - 58 * def.size, view.tick);
   if (reekOn(g, b)) drawWhiff(ctx, { ...b, y: b.y - lift }, view.tick);
   if (b.kind === "tom" && b.hp < b.s.hp) drawBar(ctx, b.x, b.y - 78, 40, b.hp / b.s.hp, LEAF);
   if (b.id === view.selected) {
@@ -171,6 +198,45 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
     ctx.ellipse(b.x, b.y - lift + 1, 24 * def.size, 9 * def.size, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+}
+
+/** Stars round her head. */
+function drawDizzy(ctx: Ctx, x: number, y: number, tick: number) {
+  for (let i = 0; i < 3; i++) {
+    const a = tick * 0.12 + (i * Math.PI * 2) / 3;
+    drawStar(ctx, x + Math.cos(a) * 15, y + Math.sin(a) * 5, 4.5, STRAW);
+  }
+}
+
+/** Mabel or Olive, wherever she has got to. Her nest or post is drawn by itself, as it does not go with her. */
+function drawGoer(ctx: Ctx, g: Game, b: Bird, view: View) {
+  const { size } = FLOCK[b.kind];
+  const owl = b.kind === "owl";
+  const at = whereabouts(g, b);
+  if (owl && b.out) oval(ctx, at.x, at.ground + 2, 15, 5, "rgba(20,8,2,0.22)");
+  if (b.id === view.selected) {
+    ctx.strokeStyle = CREAM;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(at.x, at.ground + 1, 28 * size, 10 * size, 0, 0, TURN);
+    ctx.stroke();
+  }
+  drawPower(ctx, { ...b, x: at.x, y: at.ground }, view.tick);
+  const home = liftOf(g.map, b);
+  drawBrood(ctx, b, view.tick, { x: b.x, y: b.y - home }, true);
+  const sprite = birdSprite(g, b, view);
+  if (sprite) stamp(ctx, sprite, at.x, at.y, view.k, b.face < 0);
+  else {
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.scale(b.face * BIRD_SCALE * size, BIRD_SCALE * size);
+    drawChicken(ctx, FLOCK[b.kind], poseOf(b, view.tick, g), undefined, rankOf(b));
+    ctx.restore();
+  }
+  if (!b.out) drawHome(ctx, b, b.x, b.y - home, view.k, "front");
+  drawBrood(ctx, b, view.tick, { x: b.x, y: b.y - home }, false);
+  if (b.stunUntil > g.tick) drawDizzy(ctx, at.x, at.y - 62 * size, view.tick);
+  if (reekOn(g, b)) drawWhiff(ctx, { ...b, x: at.x, y: at.y }, view.tick);
 }
 
 const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -413,8 +479,11 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFallen(ctx, g, view.tick, stampAt);
   drawNests(ctx, g, view.tick, stampAt);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider }[] = [];
-  for (const b of g.towers) things.push({ y: b.y, t: b });
+  const things: { y: number; t?: Bird; r?: Raider; home?: Bird }[] = [];
+  for (const b of g.towers) {
+    if (FLOCK[b.kind].goes) things.push({ y: b.y - 0.5, home: b });
+    things.push({ y: !b.out ? b.y : b.kind === "owl" ? b.out.y + 420 : b.out.y, t: b });
+  }
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else things.push({ y: r.y + (isFlying(g, r) ? 400 : 0), r });
@@ -422,6 +491,12 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) {
     if (thing.t) drawBird(ctx, g, thing.t, view);
+    else if (thing.home) {
+      const { home } = thing;
+      const y = home.y - liftOf(g.map, home);
+      drawHome(ctx, home, home.x, y, k, "back");
+      if (home.out) drawHome(ctx, home, home.x, y, k, "front");
+    }
     else drawRaiderAt(ctx, g, thing.r!, view);
   }
   for (const b of g.towers) {
@@ -449,10 +524,12 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
     const def = FLOCK[kind];
+    const lift = liftOf(g.map, { kind, x: spot.x, y: spot.y });
     ctx.save();
     ctx.globalAlpha = spot.ok ? 0.85 : 0.5;
-    const lift = liftOf(g.map, { kind, x: spot.x, y: spot.y });
-    ctx.translate(spot.x, spot.y - lift);
+    const post = kind === "owl" ? POST : 0;
+    if (def.goes) drawHome(ctx, { kind, out: null }, spot.x, spot.y - lift, k, "back");
+    ctx.translate(spot.x, spot.y - lift - post);
     ctx.scale(BIRD_SCALE * def.size, BIRD_SCALE * def.size);
     drawChicken(ctx, def, idlePose(view.tick, 1), spot.ok ? undefined : flashPalette(def));
     ctx.restore();

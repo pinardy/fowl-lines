@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl";
 
 export interface Palette {
   body: string;
@@ -33,8 +33,8 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
 export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
 export type Ground = "grass" | "path" | "water";
@@ -109,6 +109,17 @@ export interface Stats {
   brisk: number;
   /** The best `brisk` she stands in herself. */
   haste: number;
+  // For the goose and the owl, who go to the raiders instead of throwing (see sorties.ts).
+  /** The share of its speed a boss loses while Mabel has it by the leg. Everybody else stops dead. */
+  grip: number;
+  /** How fast she hauls whoever she has back up the path, in units a second. */
+  haul: number;
+  /** Goslings who run out with her, and hold a raider each. */
+  brood: number;
+  /** How many more raiders Olive calls on before she goes home. */
+  calls: number;
+  /** A raider Olive leaves with less than this share of its health gives up. */
+  daunt: number;
 }
 
 export interface Upgrade {
@@ -128,6 +139,8 @@ export interface FlockDef extends ChickenDef {
   shot: ShotKind | null;
   /** Used up when she goes off. */
   once?: boolean;
+  /** Goes to the raiders herself, instead of throwing. */
+  goes?: boolean;
   tip: string;
   blurb: string;
   base: Partial<Stats>;
@@ -211,6 +224,29 @@ export interface Path {
   length: number;
 }
 
+/** A gosling, and the raider it has hold of or is after, or 0. */
+export interface Gosling extends Point {
+  prey: number;
+}
+
+/** Where a bird is while she is away from her own place, which stays hers. */
+export interface Outing extends Point {
+  /** How high up she is. */
+  z: number;
+  /** Ticks since she left. */
+  t: number;
+  /** The raider she is after, or 0 on her way home. */
+  prey: number;
+  /** Mabel: she has it by the leg. */
+  held: boolean;
+  brood: Gosling[];
+  /** Olive: the raiders she has hit since she left her post. */
+  hit: number[];
+  /** Olive on her night flight: the path she is following, and how far along it she is. The path is -1 the rest of the time. */
+  lane: number;
+  d: number;
+}
+
 /** A bird in the yard. */
 export interface Bird extends Point {
   id: number;
@@ -239,6 +275,8 @@ export interface Bird extends Point {
   streak: number;
   /** Eggs Goldie has given up this round, or times Tom has got up. */
   used: number;
+  /** The goose and the owl: where she has got to, or null while she is at home. */
+  out: Outing | null;
   s: Stats;
   /** Raiders seen off. */
   tally: number;
@@ -329,7 +367,7 @@ export interface Shot extends Point {
 export type GameEvent =
   | { t: "throw"; kind: ShotKind }
   | { t: "hit"; kind: ShotKind; x: number; y: number }
-  | { t: "clang" | "up" | "lay" | "bite"; x: number; y: number }
+  | { t: "clang" | "up" | "lay" | "bite" | "honk" | "nip" | "swoop"; x: number; y: number }
   | { t: "off"; x: number; y: number; kind: RaiderId; corn: number }
   | { t: "in"; kind: RaiderId; eggs: number }
   | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
