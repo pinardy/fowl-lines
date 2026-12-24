@@ -75,12 +75,9 @@ function goalOf(g: Game, r: Raider): Point {
   return lamp ? { x: lamp.x, y: lamp.y } : pointAt(pathOf(g.map, r.lane), r.d);
 }
 
-/** Where a raider will be in so many ticks, if nothing stops it, or was so many ago. */
-export function placeIn(g: Game, r: Raider, ticks: number): Point {
-  // A boar who is on his way to a tree is as well thrown at where he is.
-  if (r.astray) return { x: r.x, y: r.y };
+/** Where somebody who is off the path will be in so many ticks, or was so many ago. For anybody at all, ask `placeIn` in scarecrow.ts. */
+export function strayIn(g: Game, r: Raider, ticks: number): Point {
   const far = r.v * ticks;
-  if (!r.off) return pointAt(pathOf(g.map, r.lane), r.d + far);
   const over = r.kind === "heron" && crossingOf(g.map, r.lane);
   if (over) return onCrossing(over, r.d + far);
   const to = goalOf(g, r);
@@ -95,7 +92,7 @@ export function stray(g: Game, r: Raider, v: number) {
   r.v = v;
   r.stride += v * 0.3;
   const { x } = r;
-  const to = placeIn(g, r, 1);
+  const to = strayIn(g, r, 1);
   if (over) r.d = Math.max(startOf(over), r.d + v);
   r.x = to.x;
   r.y = to.y;

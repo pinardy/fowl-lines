@@ -394,6 +394,7 @@ describe("handicaps", () => {
   it("swift: raiders get a quarter further", () => {
     const far = (rules: Game["rules"]) => {
       const g = out(0, 0, rules);
+      g.scarecrow = null;
       while (!g.raiders.length) step(g);
       for (let i = 0; i < 99; i++) step(g);
       return g.raiders[0].d;

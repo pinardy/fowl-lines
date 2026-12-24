@@ -26,6 +26,7 @@ import { holdMusic, setEnergy, startMusic } from "../audio/music";
 import { setMuted, unlockAudio } from "../audio/sounds";
 import { CREAM } from "../palette";
 import { Particles } from "../render/particles";
+import { HIM } from "../render/scarecrow";
 import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
@@ -37,6 +38,7 @@ import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
 import { hear, sound } from "./noises";
 import { RaiderPanel } from "./RaiderPanel";
+import { STRAWMAN, ScarecrowPanel } from "./Scarecrow";
 import { Scout } from "./Scout";
 import { GuestButton, LegSheet, SeasonSheet } from "./Season";
 import { Send } from "./Send";
@@ -204,7 +206,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
-    if (selected && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
+    if (selected && selected !== HIM && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   const greeted = useCallback(() => setBorn(null), []);
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
@@ -364,6 +366,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const chosen = birdOf(g, selected);
   const fire = g.braziers.find((z) => z.id === selected);
   const quarry = raiderOf(g, selected);
+  const straw = selected === HIM && g.scarecrow;
   const keeps = g.rules.includes("keeps");
   const full = crowded(g);
   const afford = affordable(g) & ~full;
@@ -393,7 +396,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
-      <aside className={`side${chosen || fire || quarry ? " picked" : ""}`}>
+      <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel
             g={g}
@@ -423,8 +426,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           <BrazierPanel keeps={keeps} onClose={() => setSelected(0)} onTake={() => sellBird(fire.id)} />
         ) : quarry ? (
           <RaiderPanel g={g} r={quarry} onClose={() => setSelected(0)} />
+        ) : straw ? (
+          <ScarecrowPanel g={g} him={straw} onClose={() => setSelected(0)} onMove={() => hold(STRAWMAN)} />
         ) : (
-          <Shop prices={pricesIn(g)} afford={afford} full={full} placing={placing === FIRE ? null : placing} onPress={pressCard} onHover={setHovered} />
+          <Shop prices={pricesIn(g)} afford={afford} full={full} placing={placing === FIRE || placing === STRAWMAN ? null : placing} onPress={pressCard} onHover={setHovered} />
         )}
         <Send
           coming={setPieceOf(g.map, own)}

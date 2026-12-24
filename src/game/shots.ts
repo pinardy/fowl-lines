@@ -7,8 +7,8 @@ import { knockOff } from "./loft";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
+import { placeIn } from "./scarecrow";
 import { isFlying, isUnder, isWinged } from "./state";
-import { placeIn } from "./strays";
 import { isClear, stopAt } from "./trees";
 import { HEIGHT, WIDTH } from "./yards";
 

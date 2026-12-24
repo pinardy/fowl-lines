@@ -19,11 +19,12 @@ import { isUp, wadeShare } from "./river";
 import { pinch } from "./rook";
 import { HZ } from "./rounds";
 import { ownRound } from "./legs";
+import { mindHim, placeOf } from "./scarecrow";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
 import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
 import { stray } from "./strays";
-import { faceAlong, pathOf, pointAt } from "./yards";
+import { faceAlong, pathOf } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
 
@@ -90,7 +91,7 @@ function walk(g: Game, r: Raider, v: number) {
   r.v = v * way;
   r.d += r.v;
   r.stride += v * 0.3;
-  const at = pointAt(pathOf(g.map, r.lane), r.d);
+  const at = placeOf(g, r, r.d);
   r.x = at.x;
   r.y = at.y;
   r.face = faceAlong(at, way, r.face);
@@ -132,7 +133,7 @@ export function moveRaiders(g: Game) {
       nibble(g, r);
     } else r.bite = -1;
     const was = r.d;
-    walk(g, r, v);
+    walk(g, r, mindHim(g, r, v));
     leanOn(g, r, was);
     charge(g, r);
     comeDown(g, r);

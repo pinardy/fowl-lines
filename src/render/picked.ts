@@ -1,6 +1,6 @@
 import type { Game, Point, Raider } from "../game/types";
+import { placeIn } from "../game/scarecrow";
 import { isOnWing, isUnder } from "../game/state";
-import { placeIn } from "../game/strays";
 import { CREAM, INK } from "../palette";
 import { raised } from "./barn";
 import { SIZE, raiderHeight } from "./critters";

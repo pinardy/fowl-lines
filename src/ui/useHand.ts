@@ -6,14 +6,17 @@ import { FLOCK } from "../game/flock";
 import { liftOf } from "../game/ground";
 import { canBuy } from "../game/market";
 import { GUEST, settle } from "../game/season";
+import { canMoveHim, moveHim } from "../game/moving";
 import { birdOf } from "../game/state";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { unlockAudio } from "../audio/sounds";
 import type { Particles } from "../render/particles";
 import { isRightOn, raiderAt } from "../render/picked";
+import { HIM, isOnHim } from "../render/scarecrow";
 import { brazierAt } from "../render/winter";
 import { FIRE, type Held } from "./Brazier";
 import { sound } from "./noises";
+import { STRAWMAN } from "./Scarecrow";
 import { toStage, useFit } from "./stage";
 import { useLatest } from "./useLatest";
 
@@ -30,6 +33,8 @@ interface Press {
   /** Far enough to be a drag and not a tap. */
   moved: boolean;
   card: boolean;
+  /** It went down on the scarecrow, who comes along if it turns into a drag. */
+  him?: boolean;
 }
 
 /** Whether a press has turned into a drag by now. */
@@ -61,9 +66,9 @@ function birdAt(g: Game, at: Point, spare: number = 0): number {
   return found;
 }
 
-/** Who is at a place on the yard: a bird, or a brazier, or a raider if there is neither. Nobody is 0. */
+/** Who is at a place on the yard: a bird, or a brazier or the scarecrow, or a raider if there is none of them. Nobody is 0. */
 function whoIsAt(g: Game, at: Point, speed: number): number {
-  const here = birdAt(g, at) || brazierAt(g, at.x, at.y)?.id;
+  const here = birdAt(g, at) || brazierAt(g, at.x, at.y)?.id || (isOnHim(g, at) && HIM);
   if (here) return here;
   const r = raiderAt(g, at, LATE * speed);
   if (!r) return 0;
@@ -116,6 +121,10 @@ export function useHand(given: Given) {
       if (!putBrazier(g, x, y)) return sound("tick");
       sound("thump");
       particles.current.dust(x, y, "#dfeaf2", 9);
+    } else if (kind === STRAWMAN) {
+      if (!moveHim(g, x, y)) return sound("tick");
+      sound("pick");
+      particles.current.dust(x, y, "#e9d9b8", 7);
     } else if (moved) {
       if (!move(g, moved.id, x, y)) return sound("tick");
       sound("pick");
@@ -145,7 +154,7 @@ export function useHand(given: Given) {
     (kind: Held, e: ReactPointerEvent) => {
       unlockAudio();
       const g = game.current;
-      if (now.current.moving) return hold(null);
+      if (now.current.moving || now.current.placing === STRAWMAN || kind === STRAWMAN) return hold(null);
       if (!(kind === FIRE ? canLight(g) : canBuy(g, kind))) return sound("tick");
       if (now.current.placing === kind) return hold(null);
       sound("tap");
@@ -160,13 +169,21 @@ export function useHand(given: Given) {
     const mine = (e: PointerEvent) => (press.current?.card && press.current.id === e.pointerId ? press.current : null);
     const onMove = (e: PointerEvent) => {
       const p = mine(e);
-      if (p && isDrag(p, e)) aimAt(e.clientX, e.clientY, e.pointerType !== "mouse");
+      if (!p || !isDrag(p, e)) return;
+      if (p.him && now.current.placing !== STRAWMAN) {
+        // A round may have begun since he was picked up.
+        if (canMoveHim(game.current)) hold(STRAWMAN);
+        else return void (press.current = null);
+      }
+      aimAt(e.clientX, e.clientY, e.pointerType !== "mouse");
     };
     const onUp = (e: PointerEvent) => {
       const p = mine(e);
       if (!p) return;
       press.current = null;
-      if (p.moved && pointer.current.show) putDown();
+      if (p.moved && pointer.current.show && !(p.him && e.type === "pointercancel")) putDown();
+      // Dropped where he cannot go, or not dropped at all, he is back where he was.
+      if (p.moved && p.him) hold(null);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -176,7 +193,7 @@ export function useHand(given: Given) {
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
     };
-  }, [aimAt, putDown]);
+  }, [aimAt, putDown, hold, now, game]);
 
   /** Picks a bird up off the bank, to put her down somewhere dry. */
   const pickUp = (id: number) => {
@@ -197,15 +214,19 @@ export function useHand(given: Given) {
   // One off the bank has to be put down before anybody comes.
   const quiet = game.current.phase === "build";
   useEffect(() => {
-    if (moving && moving !== GUEST && !quiet) hold(null);
-  }, [moving, quiet, hold]);
+    if (((moving && moving !== GUEST) || placing === STRAWMAN) && !quiet) hold(null);
+  }, [moving, placing, quiet, hold]);
 
   /** What the yard itself listens for. */
   const onYard = {
     onPointerDown(e: ReactPointerEvent) {
       unlockAudio();
       if (e.button === 2) return;
-      if (!placing) return given.onTap(whoIsAt(game.current, toStage(fit.current, e.clientX, e.clientY), given.speed));
+      if (!placing) {
+        const who = whoIsAt(game.current, toStage(fit.current, e.clientX, e.clientY), given.speed);
+        if (who === HIM && canMoveHim(game.current)) press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true, him: true };
+        return given.onTap(who);
+      }
       e.currentTarget.setPointerCapture(e.pointerId);
       press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: false };
       aimAt(e.clientX, e.clientY, false);
@@ -223,7 +244,7 @@ export function useHand(given: Given) {
       if (placing) putDown();
     },
     onPointerCancel() {
-      press.current = null;
+      if (!press.current?.card) press.current = null;
     },
     onPointerLeave(e: ReactPointerEvent) {
       if (e.pointerType === "mouse" && !press.current) pointer.current.show = false;

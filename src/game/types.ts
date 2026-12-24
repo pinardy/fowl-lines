@@ -285,6 +285,8 @@ export interface Yard {
   loft?: number;
   /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
   gate?: Point & { post: number };
+  /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
+  scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -375,6 +377,14 @@ export interface Leap extends Point {
   t: number;
 }
 
+/** The scarecrow, who is part of the yard and nobody's bird (see scarecrow.ts). */
+export interface Scarecrow extends Point {
+  /** Where he stood for the last round to be held, and for how many of them he has stood there, or as good as. */
+  wasX: number;
+  wasY: number;
+  rounds: number;
+}
+
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
@@ -438,6 +448,8 @@ export interface Raider extends Point {
   curls: number;
   /** Corn a rook has in her beak and is making for the hedge with. */
   beak: number;
+  /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
+  balk: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -640,6 +652,8 @@ export interface Game {
   /** Eggs that have ever been put under a hen, and who has hatched and is waiting to be put down for nothing. */
   sat: number;
   gift: FlockId | null;
+  /** The scarecrow, in any yard with room for him. */
+  scarecrow: Scarecrow | null;
   events: GameEvent[];
 }
 
