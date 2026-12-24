@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Point, Stats } from "./types";
 import { statsOf } from "./flock";
 import { friendSpan } from "./market";
+import { everyBird } from "./raccoon";
 
 // Best friends: pairs of birds who help each other when they stand side by side. A bird has one friend at a time, and
 // keeps her until one of them goes, so putting somebody else down never breaks up a pair.
@@ -35,6 +36,8 @@ export const FRIENDSHIPS: readonly Friendship[] = [
   { pair: ["goldie", "tom"], says: "Goldie feeds Tom", gives: (s, kind) => kind === "goldie" && (s.treat = 0.25) },
   { pair: ["puddles", "duke"], says: "Bigger splash", gives: (s, kind) => kind === "duke" && (s.splash *= 1.35) },
   { pair: ["rusty", "pip"], says: "Rusty crows sooner", gives: (s, kind) => kind === "rusty" && (s.every *= 0.7) },
+  { pair: ["dot", "owl"], says: "Olive grounds flyers", gives: (s, kind) => kind === "owl" && (s.ground += 2) },
+  { pair: ["tom", "goose"], says: "Mabel hauls them back", gives: (s, kind) => kind === "goose" && (s.haul += 10) },
 ];
 
 /** What these two are to each other, if anything. */
@@ -54,10 +57,10 @@ function nearestFriend(g: Game, kind: FlockId, { x, y }: Point, among: readonly 
   return found;
 }
 
-/** Works out who is whose friend, first come, first served, and says so if there is a pair that was not one before. */
+/** Works out who is whose friend, first come, first served, and says so if there is a pair that was not one before. One a raccoon has is nobody's until she is back. */
 export function makeFriends(g: Game) {
   const were = g.towers.map((b) => b.friend);
-  for (const b of g.towers) b.friend = 0;
+  for (const b of everyBird(g)) b.friend = 0;
   g.towers.forEach((b, i) => {
     const friend = nearestFriend(g, b.kind, b, g.towers.slice(0, i));
     if (!friend) return;

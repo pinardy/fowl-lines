@@ -5,6 +5,7 @@ import { PAIR, isFull } from "../game/honours";
 import { birdCost } from "../game/market";
 import { Corn } from "./Icons";
 import { BirdPicture } from "./Pictures";
+import { CARD_KEYS } from "./Tricks";
 
 /** Which birds there is corn for, one bit each: a number, so that the shop is only drawn again when that changes. */
 export const affordable = (g: Game): number => FLOCK_ORDER.reduce((bits, kind, i) => (g.corn >= birdCost(g, kind) ? bits | (1 << i) : bits), 0);
@@ -40,7 +41,7 @@ export const Shop = memo(function Shop({ prices, afford, full, placing, onPress,
             onPointerLeave={() => onHover(null)}
             aria-label={`${def.name}, ${def.role}, ${costs[i]} corn. ${def.tip}`}
             aria-pressed={placing === kind}
-            title={`${"1234567890-="[i]}  ${def.tip}`}
+            title={`${CARD_KEYS[i].toUpperCase()}  ${def.tip}`}
           >
             <BirdPicture kind={kind} w={66} h={46} />
             <span className="card-name">{placing === kind ? "Cancel" : def.name}</span>
@@ -54,7 +55,6 @@ export const Shop = memo(function Shop({ prices, afford, full, placing, onPress,
                 </>
               )}
             </span>
-            <span className="card-role">{def.role}</span>
           </button>
         );
       })}

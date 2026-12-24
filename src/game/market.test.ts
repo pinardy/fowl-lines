@@ -5,6 +5,8 @@ import { FLOCK, FLOCK_ORDER, SHELLY_DIG, statsOf } from "./flock";
 import { FRIENDSHIPS, FRIEND_REACH, friendOf, friendsFor, friendship } from "./friends";
 import { ELBOWS, PERKS, birdCost, drawOffer, has, isMarketRound, openMarket, perkOf, stepCost, takePerk } from "./market";
 import { earlyCorn } from "./overlap";
+import { BRAZIER, EMBERS, putBrazier, takeUp } from "./frost";
+import { CONSOLATION } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import type { Bird, FlockId, Game, PerkId, Raider, RaiderId, Up } from "./types";
@@ -140,7 +142,7 @@ describe("what is on the stall", () => {
     });
     expect(new Set(all.map((offer) => offer.join())).size).toBeGreaterThan(30);
     // Everything turns up sooner or later.
-    const seen = new Set(Array.from({ length: 300 }, (_, seed) => drawOffer(at(seed, 0, { towers: rosette() }))).flat());
+    const seen = new Set([0, 6].flatMap((map) => Array.from({ length: 300 }, (_, seed) => drawOffer(at(seed, map, { towers: rosette() })))).flat());
     expect(seen.size).toBe(PERKS.length);
   });
   const rosette = () => {
@@ -155,6 +157,7 @@ describe("what is on the stall", () => {
       const all = offered(map);
       expect(all.has("mud")).toBe(yard.mud.length > 0);
       expect(all.has("hay")).toBe(yard.bales.length > 0);
+      expect(all.has("warm")).toBe(!!yard.frost);
       expect(all.has("encore")).toBe(false);
     });
     expect(offered(0, { had: [...FLOCK_ORDER] }).has("faces")).toBe(false);
@@ -318,6 +321,15 @@ describe("each perk", () => {
     expect(pay(pathOf(0).length - 100)).toBe(RAIDERS.badger.corn * 2);
   });
 
+  it("door: pays nothing for somebody a rat king has got up", () => {
+    const g = round(rich(0, ["door"]));
+    const r = bring(g, "fox", pathOf(0).length - 100);
+    r.risen = true;
+    const { corn } = g;
+    hurt(g, r, 1e6);
+    expect(g.corn).toBe(corn);
+  });
+
   it("hurry: doubles the corn for a round sent early", () => {
     const g = rich();
     sendRound(g);
@@ -359,6 +371,26 @@ describe("each perk", () => {
     sell(g, other.id);
     expect(b.s.rate).toBeCloseTo(0.75 * 1.3);
     expect(statsAt(g, "duke", { x: 500, y: 650 }).s.rate).toBeCloseTo(0.5 * 1.3);
+  });
+
+  it("warm: speeds up whoever is by a brazier, for as long as it stands, and makes no corn", () => {
+    const g = rich(6, ["warm"]);
+    const spots: [number, number][] = [];
+    for (let x = 100; x < 960; x += 20) for (let y = 120; y < 680; y += 20) spots.push([x, y]);
+    let z = null;
+    for (const [x, y] of spots) if ((z ??= putBrazier(g, x, y))) break;
+    const by = spots.filter(([x, y]) => spotFor(g, "henrietta", x, y).ok);
+    const far = ([x, y]: [number, number]) => Math.hypot(x - z!.x, y - z!.y);
+    const near = put(g, "henrietta", ...by.find((at) => far(at) < BRAZIER.reach - 30)!);
+    const off = put(g, "henrietta", ...by.find((at) => far(at) > BRAZIER.reach + 60)!);
+    const { rate } = statsOf("henrietta", [0, 0]);
+    expect(near.s.rate).toBeCloseTo(rate * 1.25);
+    expect(off.s.rate).toBeCloseTo(rate);
+    const { corn } = g;
+    expect(takeUp(g, z!.id)).toBe(true);
+    expect(g.corn).toBe(corn + EMBERS);
+    expect(EMBERS).toBeLessThan(BRAZIER.cost);
+    expect(near.s.rate).toBeCloseTo(rate);
   });
 
   it("honey: sticks to what is flying", () => {
@@ -485,7 +517,7 @@ describe("best friends", () => {
   it("are pairs of two different birds, each pair written once, and leave nobody out", () => {
     const keys = FRIENDSHIPS.map(({ pair }) => [...pair].sort().join());
     expect(new Set(keys).size).toBe(keys.length);
-    for (const kind of FLOCK_ORDER) if (!["goose", "owl"].includes(kind)) expect(FRIENDSHIPS.some(({ pair }) => pair.includes(kind)), kind).toBe(true);
+    for (const kind of FLOCK_ORDER) expect(FRIENDSHIPS.some(({ pair }) => pair.includes(kind)), kind).toBe(true);
     for (const { pair: [a, b], says } of FRIENDSHIPS) {
       expect(a).not.toBe(b);
       expect(friendship(a, b)).toBe(friendship(b, a));
@@ -603,6 +635,56 @@ describe("best friends", () => {
     const rusty = put(g, "rusty", 800, 300);
     put(g, "pip", 750, 300);
     expect(rusty.s.every).toBeCloseTo(5.5 * 0.7);
+  });
+
+  it("Olive grounds flyers with Dot, and Mabel hauls with Tom", () => {
+    const g = rich();
+    const owl = put(g, "owl", 790, 300);
+    expect(owl.s.ground).toBe(0);
+    put(g, "dot", 740, 300);
+    expect(owl.s.ground).toBe(2);
+    round(g);
+    const hawk = bring(g, "hawk", NEAR);
+    hawk.stunUntil = 1e9;
+    expect(isFlying(g, hawk)).toBe(true);
+    for (let i = 0; i < 10 * HZ && isFlying(g, hawk); i++) step(g);
+    expect(isFlying(g, hawk)).toBe(false);
+
+    const far = (friend: boolean) => {
+      const h = rich();
+      if (friend) put(h, "tom", 840, 420).stunUntil = 1e9;
+      const goose = put(h, "goose", 790, 400);
+      expect(goose.friend > 0).toBe(friend);
+      round(h);
+      const fox = bring(h, "fox", NEAR);
+      fox.hp = fox.max = 1e6;
+      while (!goose.out?.held) step(h);
+      const { d } = fox;
+      run(h, 2 * HZ);
+      return fox.d - d;
+    };
+    expect(far(true)).toBeLessThan(-10);
+    expect(far(false)).toBeCloseTo(0, 0);
+  });
+
+  it("are parted while a raccoon has one of them, and friends again when she is back", () => {
+    const g = round(rich(0, ["red"]));
+    const ziggy = put(g, "ziggy", 790, 300, [1, 0]);
+    const dot = put(g, "dot", 740, 300);
+    expect(ziggy.friend).toBe(dot.id);
+    const r = bring(g, "raccoon", 380);
+    while (!r.bird) step(g);
+    expect(r.bird.id).toBe(ziggy.id);
+    expect([ziggy.friend, dot.friend]).toEqual([0, 0]);
+    const back = again(g);
+    expect(back.had).toContain("ziggy");
+    expect(back.raiders[0].bird).toMatchObject({ friend: 0, encore: 0 });
+    // What comes back if he gets away is never more than was paid.
+    expect(Math.floor(ziggy.spent * CONSOLATION)).toBeLessThan(ziggy.spent);
+    hurt(g, r, 1e6);
+    step(g);
+    expect([ziggy.friend, dot.friend]).toEqual([dot.id, ziggy.id]);
+    expect(g.events.some((e) => e.t === "friends")).toBe(true);
   });
 
   it("can all be put side by side somewhere", () => {

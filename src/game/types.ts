@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl";
 
 export interface Palette {
   body: string;
@@ -33,8 +33,8 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
 export type Ground = "grass" | "path" | "water";
@@ -112,6 +112,17 @@ export interface Stats {
   /** With the right friend: the damage a second her quills do afterwards, and the share of a friend's health a scratch gives back. */
   burn: number;
   treat: number;
+  // For the goose and the owl, who go to the raiders instead of throwing (see sorties.ts).
+  /** The share of its speed a boss loses while Mabel has it by the leg. Everybody else stops dead. */
+  grip: number;
+  /** How fast she hauls whoever she has back up the path, in units a second. */
+  haul: number;
+  /** Goslings who run out with her, and hold a raider each. */
+  brood: number;
+  /** How many more raiders Olive calls on before she goes home. */
+  calls: number;
+  /** A raider Olive leaves with less than this share of its health gives up. */
+  daunt: number;
 }
 
 export interface Upgrade {
@@ -131,6 +142,8 @@ export interface FlockDef extends ChickenDef {
   shot: ShotKind | null;
   /** Used up when she goes off. */
   once?: boolean;
+  /** Goes to the raiders herself, instead of throwing. */
+  goes?: boolean;
   tip: string;
   blurb: string;
   base: Partial<Stats>;
@@ -186,6 +199,12 @@ export interface Mud {
   to: number;
 }
 
+/** What winter leaves on a yard's paths: ice, and drifts of snow, in stretches like the mud's. */
+export interface Frost {
+  ice: Mud[];
+  snow: Mud[];
+}
+
 export type Daylight = "day" | "dusk" | "night";
 
 export interface Yard {
@@ -202,6 +221,8 @@ export interface Yard {
   /** Hay bales, by their middles. A grass bird can be put on one, and sees further from up there. */
   bales: Point[];
   mud: Mud[];
+  /** Only in a yard where it is winter. */
+  frost?: Frost;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -212,6 +233,29 @@ export interface Path {
   ys: Float32Array;
   n: number;
   length: number;
+}
+
+/** A gosling, and the raider it has hold of or is after, or 0. */
+export interface Gosling extends Point {
+  prey: number;
+}
+
+/** Where a bird is while she is away from her own place, which stays hers. */
+export interface Outing extends Point {
+  /** How high up she is. */
+  z: number;
+  /** Ticks since she left. */
+  t: number;
+  /** The raider she is after, or 0 on her way home. */
+  prey: number;
+  /** Mabel: she has it by the leg. */
+  held: boolean;
+  brood: Gosling[];
+  /** Olive: the raiders she has hit since she left her post. */
+  hit: number[];
+  /** Olive on her night flight: the path she is following, and how far along it she is. The path is -1 the rest of the time. */
+  lane: number;
+  d: number;
 }
 
 /** A bird in the yard. */
@@ -246,9 +290,16 @@ export interface Bird extends Point {
   friend: number;
   /** 1 if she has done her trick, and may do it once more before she rests. */
   encore: number;
+  /** The goose and the owl: where she has got to, or null while she is at home. */
+  out: Outing | null;
   s: Stats;
   /** Raiders seen off. */
   tally: number;
+}
+
+/** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
+export interface Brazier extends Point {
+  id: number;
 }
 
 export interface Raider extends Point {
@@ -289,8 +340,25 @@ export interface Raider extends Point {
   stride: number;
   /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
+  /** How far it has been pushed back so far, all told. */
+  shoved: number;
   /** Eggs it has taken from the henhouse and is running for the hedge with. */
   loot: number;
+  /** The bird a raccoon has under his arm, just as she was when he took her. */
+  bird: Bird | null;
+  /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
+  risen: boolean;
+}
+
+/** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
+export interface Fallen extends Point {
+  id: number;
+  kind: RaiderId;
+  round: number;
+  lane: number;
+  d: number;
+  face: 1 | -1;
+  until: number;
 }
 
 /** A shot thrown high, from one place to another. */
@@ -320,21 +388,44 @@ export interface Shot extends Point {
   s: Stats;
 }
 
+/** A loaded corn cart on its way to the henhouse (see cart.ts). */
+export interface Cart extends Point {
+  /** The round it came with, the path it is on, how far along, and how far it moved this tick. */
+  round: number;
+  lane: number;
+  d: number;
+  v: number;
+  face: 1 | -1;
+  /** Corn on it now, and when it set out. */
+  load: number;
+  full: number;
+}
+
 /** Something that happened, for the sounds and the sparks. */
 export type GameEvent =
   | { t: "throw"; kind: ShotKind }
   | { t: "hit"; kind: ShotKind; x: number; y: number }
-  | { t: "clang" | "up" | "lay" | "bite"; x: number; y: number }
+  | { t: "clang" | "up" | "lay" | "bite" | "honk" | "nip" | "swoop"; x: number; y: number }
   | { t: "off"; x: number; y: number; kind: RaiderId; corn: number }
   | { t: "in"; kind: RaiderId; eggs: number }
   | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
   | { t: "burst"; x: number; y: number }
+  /** A raccoon has taken a bird from her place, or she is back in it. */
+  | { t: "snatched" | "returned"; x: number; y: number; kind: FlockId }
+  /** He got away with her, and this much corn came back. */
+  | { t: "taken"; x: number; y: number; kind: FlockId; corn: number }
+  /** A rat king has lifted his spoon, or banged his lid and got `n` raiders up. */
+  | { t: "spoon"; x: number; y: number }
+  | { t: "roused"; x: number; y: number; r: number; n: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
   | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
   | { t: "spared"; x: number; y: number; n: number }
+  /** The corn cart is home, with this much on it; or somebody has had a mouthful; or there is none left. */
+  | { t: "cart"; x: number; y: number; n: number }
+  | { t: "nibble" | "emptied"; x: number; y: number }
   /** `early` is the corn for sending it on top of another, if it was. */
   | { t: "round"; n: number; boss: boolean; early?: number }
   | { t: "held"; n: number; bonus: number }
@@ -359,7 +450,7 @@ export type RuleId = "lean" | "swift" | "keeps" | "pairs";
 /** What can be had on market day (see market.ts). */
 export type PerkId =
   | "faces" | "red" | "blue" | "money" | "door" | "hurry"
-  | "hay" | "mud" | "elbow" | "friends"
+  | "hay" | "mud" | "elbow" | "friends" | "warm"
   | "honey" | "bounce" | "light"
   | "twice" | "encore" | "tom" | "nests";
 
@@ -378,6 +469,8 @@ export interface Game {
   onward: boolean;
   towers: Bird[];
   raiders: Raider[];
+  /** Raiders seen off not long ago, the oldest first. See ratking.ts. */
+  fallen: Fallen[];
   shots: Shot[];
   /** Raiders still to come, and when, from every round that has been sent. */
   queue: Coming[];
@@ -387,6 +480,8 @@ export interface Game {
   seenOff: number;
   /** The last round to have been sent. It is ahead of `round` while there are raiders about, and further ahead if some were sent early. */
   sent: number;
+  /** The corn cart, while there is one on the path. */
+  cart: Cart | null;
   /** The handicaps, chosen before it began. */
   rules: RuleId[];
   /** What the medals go by, none of which can be taken back: eggs gone for good, whether Goldie was ever put down,
@@ -405,6 +500,8 @@ export interface Game {
   offer: PerkId[];
   /** The kinds of bird that have ever been put down. */
   had: FlockId[];
+  /** The braziers standing, in a winter yard. */
+  braziers: Brazier[];
   events: GameEvent[];
 }
 

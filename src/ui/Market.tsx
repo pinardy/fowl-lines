@@ -122,6 +122,13 @@ const ICONS: Record<PerkId, ReactNode> = {
       <path d={HEART} transform="translate(9 7) scale(0.95)" fill={STRAW} stroke={INK} strokeWidth="1.5" />
     </>
   ),
+  warm: (
+    <>
+      <path d="M-9 4 C-13 -6 -4 -9 -6 -20 C3 -16 1 -9 5 -15 C13 -8 13 -2 9 4 Z" fill="#e8622c" />
+      <path d="M-4 4 C-6 -3 0 -5 0 -11 C6 -6 7 -2 4 4 Z" fill={STRAW} />
+      <path d="M-15 3 H15 L10 14 H-10 Z M-7 14 L-11 21 M7 14 L11 21" fill="#4b3f41" stroke="#4b3f41" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
   honey: (
     <>
       <path d="M-9 -2 Q-26 -18 -23 -1 Q-20 8 -9 6 Z M9 -2 Q26 -18 23 -1 Q20 8 9 6 Z" fill={CREAM} stroke={INK} strokeWidth="1.4" />

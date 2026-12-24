@@ -1,8 +1,10 @@
 import type { Bird, FlockId, Game, PerkId, Raider } from "./types";
 import { restat } from "./engine";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
+import { BRAZIER, isWinter } from "./frost";
 import { HAY, onBale } from "./ground";
 import { halved } from "./honours";
+import { everyBird } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { kindsIn } from "./rounds";
 import { ROUNDS, YARDS, pathOf } from "./yards";
@@ -31,6 +33,8 @@ const ELBOW_PACE = 1.3;
 /** How much further apart friends can be, and how much faster they throw. */
 const FAR_FRIENDS = 2;
 const FRIEND_PACE = 1.15;
+/** How much faster everything is done within reach of a brazier. */
+const WARM_PACE = 1.25;
 /** Damage is multiplied by this to a raider in a lantern's light. */
 const LIT = 1.2;
 /** How far from the henhouse the back door reaches, along the path. */
@@ -72,10 +76,11 @@ export const PERKS: readonly Perk[] = [
   { id: "money", name: "Egg money", text: `Every egg you still have pays ${EGG_MONEY} corn after each round.`, sort: "corn" },
   { id: "door", name: "Back door", text: "Raiders seen off near the henhouse pay double.", sort: "corn" },
   { id: "hurry", name: "In good time", text: "Sending rounds early pays double.", sort: "corn", use: (g) => toCome(g) > 4 },
-  { id: "hay", name: "Mountains of hay", text: "Birds on hay reach much further, and throw faster.", sort: "place", use: (g) => YARDS[g.map].bales.length > 0 },
+  { id: "hay", name: "Mountains of hay", text: "Birds on hay are quicker, and reach much further.", sort: "place", use: (g) => YARDS[g.map].bales.length > 0 },
   { id: "mud", name: "Bottomless mud", text: "Mud slows raiders twice as much.", sort: "place", use: (g) => YARDS[g.map].mud.length > 0 },
-  { id: "elbow", name: "Elbow room", text: "A bird with nobody near her throws 30% faster.", sort: "place" },
-  { id: "friends", name: "Firm friends", text: "Best friends can stand twice as far apart, and throw faster.", sort: "place" },
+  { id: "elbow", name: "Elbow room", text: "A bird with nobody near her is 30% quicker.", sort: "place" },
+  { id: "friends", name: "Firm friends", text: "Best friends are quicker, and can stand twice as far apart.", sort: "place" },
+  { id: "warm", name: "Warm feet", text: "Birds near a brazier are a quarter quicker.", sort: "place", use: (g) => isWinter(g.map) },
   { id: "honey", name: "Flying honey", text: "Honey sticks to flyers too.", sort: "throw", use: (g) => flyersToCome(g) },
   { id: "bounce", name: "Rubber eggs", text: "Every egg bounces on to another raider.", sort: "throw" },
   { id: "light", name: "Nowhere to hide", text: "Raiders in Dot's light take a fifth more damage.", sort: "throw" },
@@ -149,7 +154,7 @@ export function mendMarket(g: Game) {
   g.perks = list<PerkId>(g.perks).filter(isPerk);
   g.offer = list<PerkId>(g.offer).filter((id) => isPerk(id) && !has(g, id));
   g.owed = Math.max(g.offer.length ? 1 : 0, Math.floor(Number(g.owed)) || 0);
-  g.had = list<FlockId>([...list(g.had), ...g.towers.map((b) => b.kind), ...(g.goldie ? ["goldie"] : [])]);
+  g.had = list<FlockId>([...list(g.had), ...everyBird(g).map((b) => b.kind), ...(g.goldie ? ["goldie"] : [])]);
 }
 
 // What things cost. Every price that is shown or paid is asked here.
@@ -185,6 +190,9 @@ export const friendSpan = (g: Game): number => (has(g, "friends") ? FAR_FRIENDS 
 /** Whether nobody is near a place, apart from the bird in question. */
 export const isAlone = (g: Game, b: Pick<Bird, "id" | "x" | "y">): boolean => !g.towers.some((o) => o.id !== b.id && Math.hypot(o.x - b.x, o.y - b.y) < ELBOWS);
 
+/** Whether a place is in the warmth of a brazier. */
+export const isWarm = (g: Game, { x, y }: Pick<Bird, "x" | "y">): boolean => g.braziers.some((z) => Math.hypot(z.x - x, z.y - y) <= BRAZIER.reach);
+
 /** What the perks do to a bird's own numbers. Asked by `restat`, after her range on hay and before her neighbours. */
 export function perkStats(g: Game, b: Bird) {
   if (!g.perks.length) return;
@@ -192,6 +200,7 @@ export function perkStats(g: Game, b: Bird) {
   let pace = 1;
   if (has(g, "hay") && onBale(g.map, b)) pace *= HAY_PACE;
   if (has(g, "elbow") && isAlone(g, b)) pace *= ELBOW_PACE;
+  if (has(g, "warm") && isWarm(g, b)) pace *= WARM_PACE;
   if (has(g, "friends") && b.friend) pace *= FRIEND_PACE;
   s.rate *= pace;
   s.every /= pace;

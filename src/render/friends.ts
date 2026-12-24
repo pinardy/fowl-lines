@@ -2,7 +2,7 @@ import type { Bird, FlockId, Game, PathPoint, Spot } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { friendOf, friendsFor } from "../game/friends";
 import { liftOf } from "../game/ground";
-import { backDoor, has, isAlone } from "../game/market";
+import { backDoor, has, isAlone, isWarm } from "../game/market";
 import { PATH_HALF, YARDS, pathOf, pointAt } from "../game/yards";
 import { CREAM, STRAW } from "../palette";
 
@@ -70,7 +70,9 @@ export function drawHopes(ctx: Ctx, g: Game, { kind, spot, show }: { kind: Flock
   }
   const y = spot.y - liftOf(g.map, { kind, x: spot.x, y: spot.y }) - 70;
   if (near) return { says, y: Math.min(y, near.y - liftOf(g.map, near) - 66 * FLOCK[near.kind].size - 26) };
-  return { says: has(g, "elbow") && FLOCK[kind].shot && isAlone(g, { id: 0, x: spot.x, y: spot.y }) ? "Elbow room: throws faster" : "", y };
+  if (!show || !spot.ok || (!FLOCK[kind].shot && !FLOCK[kind].goes && kind !== "rusty")) return { says: "", y };
+  if (has(g, "warm") && isWarm(g, spot)) return { says: "Warm feet: quicker", y };
+  return { says: has(g, "elbow") && isAlone(g, { id: 0, x: spot.x, y: spot.y }) ? "Elbow room: quicker" : "", y };
 }
 
 /** A flame, licking up from a place. */

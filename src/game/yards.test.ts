@@ -258,14 +258,17 @@ describe("a yard with two paths", () => {
     expect(r.d).toBeGreaterThan(450);
   });
 
-  it("has raiders on both paths in every round, and as good as shares each kind out", () => {
+  it("has raiders on both paths in every round, and the quick ones on another path from the slow ones in most", () => {
+    let parted = 0;
     for (let round = 1; round <= ROUNDS + 10; round++) {
       const queue = queueFor(GAPS, round, 0);
-      const count = (kind: RaiderId, lane: number) => queue.filter((c) => c.kind === kind && c.lane === lane).length;
-      for (const { kind } of queue) expect(Math.abs(count(kind, 0) - count(kind, 1))).toBeLessThanOrEqual(1);
-      expect(new Set(queue.map((c) => c.lane)).size).toBe(2);
       expect(queueFor(GAPS, round, 0)).toEqual(queue);
+      const there = [0, 1].map((lane) => queue.filter((c) => c.lane === lane));
+      for (const some of there) expect(some.length > 2 || some.some((c) => RAIDERS[c.kind].boss)).toBe(true);
+      const pace = there.map((some) => some.reduce((sum, c) => sum + RAIDERS[c.kind].speed, 0) / some.length);
+      if (Math.abs(pace[0] - pace[1]) > 12) parted++;
     }
+    expect(parted).toBeGreaterThan(20);
   });
 
   it("does not let a boss who comes alone take the same path every time", () => {
