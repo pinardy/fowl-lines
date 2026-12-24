@@ -1,7 +1,8 @@
 import type { Game, Point, Raider } from "../game/types";
-import { isFlying, isUnder } from "../game/state";
+import { isOnWing, isUnder } from "../game/state";
 import { placeIn } from "../game/strays";
 import { CREAM, INK } from "../palette";
+import { raised } from "./barn";
 import { SIZE, raiderHeight } from "./critters";
 import { RAIDER_SCALE } from "./pose";
 
@@ -20,7 +21,7 @@ const LEAST = 42;
 function bodyOf(g: Game, r: Raider): { half: number; tall: number; up: number } {
   const { z, nose } = SIZE[r.kind];
   const tall = (raiderHeight(r.kind) * RAIDER_SCALE) / 2;
-  return { half: nose * z * RAIDER_SCALE, tall, up: isFlying(g, r) ? ALOFT * z * RAIDER_SCALE : tall };
+  return { half: nose * z * RAIDER_SCALE, tall, up: raised(g, r) + (isOnWing(g, r) ? ALOFT * z * RAIDER_SCALE : tall) };
 }
 
 /** Whether a place is on a raider itself, and not only near it. */
@@ -61,10 +62,10 @@ export function raiderAt(g: Game, at: Point, ago: number = 0): Raider | undefine
     the way round one in the air, or it would look to be somebody else's. It goes over everybody, for the same reason. */
 export function drawPicked(ctx: Ctx, g: Game, r: Raider) {
   const { half, up } = bodyOf(g, r);
-  const flies = isFlying(g, r);
+  const flies = isOnWing(g, r);
   const rx = isUnder(g, r) ? 24 : half + (flies ? 10 : 5);
   ctx.beginPath();
-  ctx.ellipse(r.x, flies ? r.y - up : r.y + 1, rx, rx * (flies ? 0.72 : 0.36), 0, 0, Math.PI * 2);
+  ctx.ellipse(r.x, flies ? r.y - up : r.y - raised(g, r) + 1, rx, rx * (flies ? 0.72 : 0.36), 0, 0, Math.PI * 2);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 5;
   ctx.stroke();

@@ -64,7 +64,7 @@ function onCrossing(c: Crossing, d: number): Point {
 }
 
 /** Whether somebody is up in the air who does not live there. */
-export const isAloft = (r: Raider): boolean => r.kind === "moth" && r.off > 0;
+export const hasTakenOff = (r: Raider): boolean => r.kind === "moth" && r.off > 0;
 
 /** The lantern the moth has her eye on, if it is still there. */
 export const lampOf = (g: Game, r: Raider): Bird | undefined => g.towers.find((b) => b.id === r.lamp);

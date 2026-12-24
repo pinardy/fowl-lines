@@ -15,6 +15,7 @@ import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
+import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
 import { drawChicken, flashPalette } from "./chicken";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
@@ -368,10 +369,16 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   const { z, nose } = SIZE[r.kind];
   const pose = raiderPose(g, r, view.tick);
   const half = nose * z * RAIDER_SCALE;
+  const up = raised(g, r);
+  if (up) {
+    // Its shadow is on the floor, and there is another on the beam if it is standing on one.
+    raiderShadow(ctx, half * 0.8, false, r.x, r.y);
+    r = { ...r, y: r.y - up };
+  }
   const { k } = view;
   const sticky = r.slowUntil > g.tick && (!pose.flying || honeyFlies(g));
   const shadow = SHADOW + RAIDER_IDS.indexOf(r.kind) * 2 + (sticky ? 1 : 0);
-  stamp(ctx, findSprite(shadow) ?? makeSprite(shadow, { left: half, right: half, up: 5, down: 7 }, (c) => raiderShadow(c, half, sticky, 0, 0)), r.x, r.y, k);
+  if (!up || !(pose.flying || r.leap)) stamp(ctx, findSprite(shadow) ?? makeSprite(shadow, { left: half, right: half, up: 5, down: 7 }, (c) => raiderShadow(c, half, sticky, 0, 0)), r.x, r.y, k);
   const flip = r.face < 0;
   const px = flip ? -r.x * k : r.x * k;
   // On a coarse screen a slow walker is placed to the half pixel, or it would go in jerks.
@@ -551,12 +558,13 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else
-      add(r.y + (isFlying(g, r) ? 400 : 0), () => {
+      add(r.y + (isFlying(g, r) || r.leap ? 400 : 0), () => {
         drawRaiderAt(ctx, g, r, view);
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);
       });
   }
   YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, t, i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null)));
+  if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 }
@@ -613,6 +621,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(litYard(g, backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawOut(ctx, g);
   const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving);
   drawFlare(ctx, g);
   ctx.lineCap = "round";

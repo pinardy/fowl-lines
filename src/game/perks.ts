@@ -6,7 +6,7 @@ import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
 import { kindsIn } from "./rounds";
 import { has, isFlying } from "./state";
-import { ROUNDS, YARDS, pathOf } from "./yards";
+import { ROUNDS, YARDS, pathOf, toHenhouse } from "./yards";
 
 // What can be had on market days (see market.ts), and what each of them does. A perk is asked for by name wherever it
 // matters (`has`), and most of it is asked here.
@@ -127,7 +127,7 @@ export function deepMud(g: Game, r: Raider, share: number): number {
 }
 
 /** How far along a path the back door begins. */
-export const backDoor = (map: number, lane: number): number => pathOf(map, lane).length - BACK_DOOR;
+export const backDoor = (map: number, lane: number): number => toHenhouse(map, lane, 0) - BACK_DOOR;
 /** How many times over a raider pays, for where it was seen off. */
 export const doorShare = (g: Game, r: Raider): number => (has(g, "door") && r.d >= backDoor(g.map, r.lane) ? 2 : 1);
 

@@ -97,6 +97,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   lamp: 0,
   twin: 0,
   wild: false,
+  leap: null,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

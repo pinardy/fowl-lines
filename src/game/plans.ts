@@ -194,8 +194,35 @@ const WINTER_YARD: Plan = {
   packs: { wolf: 4, fox: 9 },
 };
 
+/** The Barn: whoever can climb comes along the beams, while the heavy ones keep the flock busy below. The floor is boards, so no moles. */
+const THE_BARN: Plan = {
+  own: {
+    2: [["weasel", 3, 2.4], ["fox", 9, 1, 3]],
+    3: [["weasel", 5, 1.6], ["fox", 9, 0.9, 3]],
+    4: [["bucket", 4, 2.2], ["fox", 10, 0.7, 4]],
+    5: [["stoat", 4, 2.25], ["fox", 15, 0.56, 3]],
+    6: [["weasel", 11, 0.82], ["bucket", 6, 1.33, 2]],
+    7: [["badger", 2, 5], ["fox", 18, 0.47, 2]],
+    8: [["raccoon", 1, 1], ["stoat", 5, 1.6, 5], ["bucket", 8, 0.98, 2]],
+    9: [["hawk", 5, 1.6], ["badger", 4, 2.25, 2], ["weasel", 10, 0.64, 7]],
+    10: [["raccoon", 4, 3], ["fox", 28, 0.35, 3]],
+    11: [["stoat", 9, 1.09], ["badger", 5, 1.92, 2]],
+    12: [["ratking", 1, 1], ["stoat", 8, 1.05, 2], ["bucket", 12, 0.75, 4]],
+    13: [["wolf", 4, 2.4], ["raccoon", 5, 2.24, 3]],
+    14: [["sow", 1, 1], ["badger", 6, 1.83, 3], ["weasel", 18, 0.47, 5]],
+    15: [["ratking", 2, 8], ["raccoon", 4, 2.25, 3], ["fox", 32, 0.33, 5]],
+    16: [["skunk", 4, 2.25], ["wolf", 5, 2.08, 2], ["stoat", 10, 0.96, 5]],
+    // The floor is quiet. Look up.
+    23: [["stoat", 18, 0.7], ["raccoon", 10, 1.44, 3], ["ratking", 2, 6, 6], ["weasel", 30, 0.32, 12]],
+  },
+  swap: { mole: ["raccoon", 0.2], magpie: ["weasel", 0.5], hawk: ["hawk", 0.5], stoat: ["stoat", 1.2], raccoon: ["raccoon", 1.8], ratking: ["ratking", 1.5] },
+  share: 1.3,
+  bosses: 0.8,
+  boss: "queenie",
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN];
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

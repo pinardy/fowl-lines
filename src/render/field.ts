@@ -2,6 +2,7 @@ import type { Pond } from "../game/types";
 import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { paintBarn, paintHay } from "./barn";
 import { paintBale, paintMud } from "./ground";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
@@ -61,6 +62,7 @@ function pond(ctx: Ctx, p: Pond, n: number) {
 export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
   if (yard.frost) return paintWinterYard(ctx, map, moon);
+  if (yard.loft !== undefined) return paintBarn(ctx, map);
   const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
@@ -153,6 +155,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
 /** The hedge on the right, which the raiders come out from behind. */
 function paintHedge(ctx: Ctx, map: number, moon: boolean) {
   if (YARDS[map].frost) return paintWinterHedge(ctx, moon);
+  if (YARDS[map].loft !== undefined) return paintHay(ctx);
   const rnd = scatter(1234);
   const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);

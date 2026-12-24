@@ -36,6 +36,13 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
     </>,
   ],
   wading: ["Wading", <path d="M2 8 Q5.3 4 8.7 8 T15.3 8 T22 8 M2 16 Q5.3 12 8.7 16 T15.3 16 T22 16" fill="none" stroke="#3a86b5" strokeWidth="3.2" strokeLinecap="round" />],
+  aloft: [
+    "Up on a beam",
+    <>
+      <path d="M1 14.5 H23 V20 H1 Z" fill="#a56c3d" stroke="#4b2c19" strokeWidth="1.4" />
+      <path d="M12 1.5 L18 8 H14.2 V12.5 H9.8 V8 H6 Z" fill="#3a86b5" />
+    </>,
+  ],
   sliding: ["Sliding on ice", <path d="M12 2.5 V21.5 M3.8 7.2 L20.2 16.8 M20.2 7.2 L3.8 16.8 M9 3.5 L12 6 L15 3.5 M9 20.5 L12 18 L15 20.5" fill="none" stroke="#4a9cc4" strokeWidth="2.4" strokeLinecap="round" />],
 };
 

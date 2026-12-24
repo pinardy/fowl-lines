@@ -1,8 +1,9 @@
 import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
+import { heightOf } from "./loft";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
-import { isFlying, isUnder, progress } from "./state";
+import { isFlying, isOnWing, isUnder, progress } from "./state";
 import { canSee } from "./trees";
 
 // Who a bird can get at, and which of them she picks.
@@ -11,7 +12,7 @@ import { canSee } from "./trees";
 export const isOutOfBounds = (r: Raider): boolean => r.x > 1005 || r.x < 58;
 
 /** How high up to aim. */
-export const middleOf = (g: Game, r: Raider): number => RAIDERS[r.kind].girth * 0.6 + (isFlying(g, r) ? 30 : 0);
+export const middleOf = (g: Game, r: Raider): number => RAIDERS[r.kind].girth * 0.6 + (isOnWing(g, r) ? 30 : heightOf(g, r));
 
 /** Whether a raider is in plain view of a bird. What flies is seen from everywhere; anybody else may have a tree in front. */
 export const inSight = (g: Game, b: Bird, r: Raider): boolean => r.hp > 0 && !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r));

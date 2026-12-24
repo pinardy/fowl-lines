@@ -3,6 +3,7 @@ import { closest } from "./aim";
 import { halved } from "./honours";
 import { recover } from "./mischief";
 import { enrage } from "./lynx";
+import { heightOf, knockOff } from "./loft";
 import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
@@ -54,7 +55,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     recover(g, r);
     sitDown(g, r);
     enrage(g, r);
-    g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });
+    g.events.push({ t: "off", x: r.x, y: r.y - heightOf(g, r), kind: r.kind, corn });
     if (r.swarm && r.slowUntil > g.tick) swarmOn(g, r);
   }
 }
@@ -113,6 +114,7 @@ export function blast(g: Game, x: number, y: number, radius: number, dmg: number
     if (how.stun) stun(g, r, how.stun);
     if (how.honey?.slow) honey(g, r, how.honey);
     if (how.ground && isWinged(r)) show(g, r, how.ground);
+    if (how.ground) knockOff(g, r);
   }
 }
 
@@ -123,6 +125,7 @@ export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
     shove(g, r, knock);
     stun(g, r, b.s.stun * heels(r));
     show(g, r, b.s.ground);
+    knockOff(g, r);
     if (b.s.dmg) hurt(g, r, b.s.dmg, { through: true, from: b.id });
     if (b.s.spook) r.spookUntil = g.tick + Math.round(b.s.spook * HZ);
   }

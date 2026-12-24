@@ -3,6 +3,7 @@ import { closest, middleOf, pickTarget } from "./aim";
 import { blast, honey, hurt, shove, show, stun } from "./blows";
 import { FLOCK } from "./flock";
 import { liftOf } from "./ground";
+import { knockOff } from "./loft";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
@@ -124,6 +125,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     r.burnUntil = g.tick + BURN_FOR * HZ;
   }
   if (s.ground && winged) show(g, r, s.ground);
+  if (shot.kind === "clod") knockOff(g, r);
   if (s.knock) shove(g, r, s.knock);
   // An egg or a clod that bursts does the same to whoever is standing by.
   if (s.splash)
@@ -132,6 +134,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
       const flies = isWinged(other);
       hurt(g, other, shot.dmg * (flies ? s.flyer : 1), { bucket: s.bucket, from: shot.from });
       if (s.ground && flies) show(g, other, s.ground);
+      if (shot.kind === "clod") knockOff(g, other);
     }
   return skip(g, shot, r) || --shot.pierce > 0;
 }

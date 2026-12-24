@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from "react";
 import type { FlockId, RaiderId } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { HEIGHT, WIDTH } from "../game/yards";
+import { paintBeams } from "../render/barn";
 import { RIGS } from "../render/chicken";
 import { paintYard } from "../render/field";
 import { drawBirdPicture, drawRaiderPicture, raiderRoom } from "../render/pose";
@@ -91,6 +92,7 @@ export const YardPicture = memo(function YardPicture({ map, w, first }: { map: n
       canvas.height = h * YARD_SHARP;
       ctx.scale(canvas.width / WIDTH, canvas.width / WIDTH);
       paintYard(ctx, map);
+      paintBeams(ctx, map);
     };
     if (first) waiting.unshift(paint);
     else waiting.push(paint);

@@ -56,6 +56,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
         {winter && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
         {isOn(g, "fog") && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
         {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
+        {isOn(g, "lamps") && <div className="chip piece lamps">{SET_PIECES.lamps.name}</div>}
         {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className={`hud right${frozen ? " frozen" : ""}`}>

@@ -1,7 +1,9 @@
 import type { Fallen, Game, Raider } from "./types";
 import { spawn } from "./fresh";
+import { landing } from "./loft";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
+import { isAloft } from "./state";
 import { faceAlong, pathOf, pointAt } from "./yards";
 
 // The rat king, who bangs on a tin lid until those who have been seen off get up and have another go. Wherever a raider
@@ -22,7 +24,9 @@ const FINDS_FEET = Math.round(0.7 * HZ);
 /** Remembers where a raider was seen off, unless it is a boss, a rat king, or somebody who has been got up once already. */
 export function sitDown(g: Game, r: Raider) {
   if (r.risen || r.kind === "ratking" || RAIDERS[r.kind].boss) return;
-  g.fallen.push({ id: r.id, kind: r.kind, round: r.round, lane: r.lane, d: r.d, x: r.x, y: r.y, face: r.face, until: g.tick + SITS_FOR });
+  // One seen off up on a beam sits on the floor.
+  const { lane, d, x, y } = isAloft(g, r) ? landing(g, r) : r;
+  g.fallen.push({ id: r.id, kind: r.kind, round: r.round, lane, d, x, y, face: r.face, until: g.tick + SITS_FOR });
   if (g.fallen.length > MOST_FALLEN) g.fallen.shift();
 }
 

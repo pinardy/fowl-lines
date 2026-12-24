@@ -108,6 +108,12 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 20, 90, BARN, 0, 24);
         p.ring(e.x, e.y - 20, 60, BARN, 0, 20);
         break;
+      case "tumble":
+        p.dust(e.x, e.y, "#e9c888", 6);
+        break;
+      case "thud":
+        p.thump(e.x, e.y, 30, soil);
+        break;
       case "up":
         p.stars(e.x, e.y - 30, STRAW, 10);
         p.ring(e.x, e.y - 20, 34, STRAW);

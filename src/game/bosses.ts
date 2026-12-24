@@ -2,6 +2,7 @@ import type { Game, Raider, RaiderId } from "./types";
 import { JAB_REACH, heron } from "./heron";
 import { lynx, lynxPace } from "./lynx";
 import { moth, mothPace } from "./moth";
+import { queenie } from "./queenie";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
@@ -57,6 +58,7 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   heron,
   moth,
   lynx,
+  queenie,
 };
 
 /** What the pace of some of them is multiplied by, for what they are up to. */

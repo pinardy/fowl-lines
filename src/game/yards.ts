@@ -264,6 +264,46 @@ export const YARDS: readonly Yard[] = [
       ],
     },
   },
+  {
+    name: "The Barn",
+    grade: "Medium",
+    time: "dusk",
+    corn: 400,
+    eggs: 20,
+    blurb: "Some raiders take the short way, along the beams.",
+    tip: "Dot and Rusty knock raiders off the beams.",
+    // Up and down the floor, and nearly straight across overhead.
+    lanes: [
+      [
+        [1070, 570],
+        [880, 570],
+        [880, 190],
+        [670, 190],
+        [670, 600],
+        [410, 600],
+        [410, 230],
+        [200, 230],
+        [200, 470],
+        [40, 470],
+      ],
+      [
+        [1070, 300],
+        [560, 300],
+        [560, 430],
+        [200, 430],
+      ],
+    ],
+    loft: 1,
+    // A drinking trough.
+    ponds: [{ x: 776, y: 452, rx: 66, ry: 36 }],
+    bales: [
+      { x: 776, y: 350 },
+      { x: 540, y: 520 },
+      { x: 304, y: 340 },
+      { x: 300, y: 600 },
+    ],
+    mud: [],
+  },
 ];
 
 /** Rounds to hold to win a yard. */
@@ -353,9 +393,27 @@ export function faceAt(map: number, { x, y }: Point): 1 | -1 {
   return pathOf(map, near.lane).xs[Math.round(near.d / STEP)] >= x ? 1 : -1;
 }
 
-/** The nearest place on any of a yard's paths, and which path that is. */
+/** Whether a lane is the one along the beams, where nobody can be put down and nothing lies about. */
+export const isLoft = (map: number, lane: number): boolean => YARDS[map].loft === lane;
+
+const feet = new Map<number, number>();
+/** How far along the floor the beams come down. */
+export function footOf(map: number): number {
+  let foot = feet.get(map);
+  if (foot === undefined) {
+    const { xs, ys, n } = pathOf(map, YARDS[map].loft);
+    feet.set(map, (foot = nearestOn(pathOf(map), xs[n - 1], ys[n - 1]).d));
+  }
+  return foot;
+}
+
+/** How far there is still to go from a place on a path. From the end of the beams there is a bit of floor as well. */
+export const toHenhouse = (map: number, lane: number, d: number): number => pathOf(map, lane).length - d + (isLoft(map, lane) ? pathOf(map).length - footOf(map) : 0);
+
+/** The nearest place on any of a yard's paths, and which path that is. The beams are over everybody's heads, so they do not count. */
 export function nearestLane(map: number, x: number, y: number) {
   return pathsOf(map)
     .map((path, lane) => ({ lane, ...nearestOn(path, x, y) }))
+    .filter(({ lane }) => !isLoft(map, lane))
     .reduce((a, b) => (b.gap < a.gap ? b : a));
 }

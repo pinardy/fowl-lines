@@ -3,7 +3,7 @@ import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { isSitting } from "../game/moth";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
-import { isFlying, isUnder } from "../game/state";
+import { isOnWing, isUnder } from "../game/state";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
 import { awayPose } from "./sorties";
 import { SIZE, STILL, drawRaider, raiderHeight, type RaiderPose } from "./critters";
@@ -153,14 +153,14 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     bite: r.bite >= 0 ? r.bite / 48 : -1,
     flash: r.flash > 0,
     stuck: false,
-    flying: isFlying(g, r),
+    flying: isOnWing(g, r),
     bucket: r.bucketMax ? r.bucket / r.bucketMax : 0,
     tick: tick + r.id * 7,
     under: isUnder(g, r),
     loot: r.loot > 0,
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
-    dash: r.dash > 0,
+    dash: r.dash > 0 || !!r.leap,
     look: 0,
     bird: r.bird?.kind,
     sits: isSitting(r),

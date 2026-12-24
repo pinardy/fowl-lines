@@ -5,6 +5,7 @@ import { nibble, rollCart } from "./cart";
 import { frostShare, isSliding } from "./frost";
 import { mudShare } from "./ground";
 import { SWIFT } from "./honours";
+import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
 import { deepMud } from "./perks";
 import { LADEN, snatch } from "./raccoon";
@@ -36,7 +37,7 @@ function smart(g: Game, r: Raider) {
 
 /** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
 function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
-  if (r.stunUntil > g.tick || r.windup > 0) return 0;
+  if (r.stunUntil > g.tick || r.windup > 0 || r.leap) return 0;
   const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
   let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
@@ -112,6 +113,7 @@ export function moveRaiders(g: Game) {
     if (r.flash > 0) r.flash--;
     smart(g, r);
     if (r.hp <= 0) continue;
+    holdOn(g, r);
     if (r.stunUntil <= g.tick) BOSS_TURNS[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
@@ -123,6 +125,7 @@ export function moveRaiders(g: Game) {
       nibble(g, r);
     } else r.bite = -1;
     walk(g, r, v);
+    comeDown(g, r);
     if (snatch(g, r)) restat(g);
     else arrive(g, r);
   }

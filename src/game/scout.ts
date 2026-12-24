@@ -93,6 +93,12 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  queenie: {
+    text: "The last boss, and she takes every egg if she gets in. She springs on to the beams, out of reach of boots and honey. A crow brings her down.",
+    bring: ["rusty", "ziggy", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
 };
 
 /** Who to bring for a kind of raider. For some, anybody will do. */

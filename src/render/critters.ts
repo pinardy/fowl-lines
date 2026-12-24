@@ -4,6 +4,7 @@ import { mixHex } from "./chicken";
 import { heron } from "./heron";
 import { lynx } from "./lynx";
 import { moth } from "./moth";
+import { queenie } from "./queenie";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
 
@@ -60,6 +61,7 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   heron: { z: 3.3, nose: 24, top: 44 },
   moth: { z: 3.5, nose: 25, top: 36 },
   lynx: { z: 3.2, nose: 24, top: 36 },
+  queenie: { z: 3.5, nose: 25, top: 33 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
@@ -738,6 +740,7 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   heron,
   moth,
   lynx,
+  queenie,
   stoat,
   skunk,
   sow,
