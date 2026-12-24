@@ -47,10 +47,13 @@ const MILL_POND: Plan = {
     15: [["hawk", 15, 0.8], ["badger", 5, 2.4, 2]],
     16: [["skunk", 3, 3], ["magpie", 34, 0.3, 5], ["weasel", 14, 0.5, 9]],
     18: [["sow", 1, 1], ["hawk", 18, 0.7, 3], ["wolf", 4, 2.6, 6]],
+    17: [["magpie", 32, 0.35], ["bucket", 14, 0.7, 3], ["stoat", 5, 1.8, 4]],
+    19: [["hawk", 14, 0.8], ["raccoon", 2, 5, 3], ["magpie", 22, 0.35, 5]],
+    23: [["bucket", 18, 0.6], ["magpie", 26, 0.35, 3], ["ratking", 1, 1, 7]],
     // The whole flock of them, and not much on foot.
     28: [["magpie", 30, 0.3], ["hawk", 22, 0.5, 4], ["wolf", 6, 1.8, 8], ["magpie", 30, 0.25, 14]],
   },
-  swap: { wolf: ["hawk", 2], weasel: ["magpie", 0.9], mole: ["mole", 0.6], badger: ["badger", 0.8] },
+  swap: { wolf: ["hawk", 2], weasel: ["magpie", 0.9], mole: ["mole", 0.6], badger: ["badger", 0.8], ratking: ["ratking", 0.5] },
   share: 1,
   bosses: 0.4,
 };
@@ -73,6 +76,7 @@ const SHORT_CUT: Plan = {
     14: [["wolf", 3, 3.2], ["weasel", 30, 0.35, 4]],
     15: [["mole", 14, 0.8], ["wolf", 3, 3, 4]],
     16: [["sow", 2, 6], ["mole", 12, 0.8, 2], ["weasel", 14, 0.5, 8]],
+    19: [["mole", 18, 0.6], ["raccoon", 2, 5, 4], ["weasel", 24, 0.35, 5]],
     // One long rush, and then the ground moves.
     23: [["weasel", 70, 0.2], ["stoat", 10, 1, 4], ["mole", 24, 0.45, 9]],
   },
@@ -85,7 +89,7 @@ const TWO_GAPS: Plan = {
   own: {
     2: [["fox", 8, 1, 0, 0], ["fox", 6, 1, 7, 1]],
     3: [["weasel", 5, 1.3, 0, 1], ["fox", 9, 0.9, 5, 0]],
-    4: [["fox", 14, 0.6, 0, 0], ["weasel", 8, 0.8, 7, 1]],
+    4: [["fox", 14, 0.7, 0, 0], ["weasel", 6, 1, 8, 1]],
     5: [["bucket", 5, 2, 0, 0], ["fox", 14, 0.6, 5, 1]],
     6: [["magpie", 8, 1, 0, 1], ["bucket", 5, 1.6, 2, 0]],
     7: [["stoat", 3, 2.6, 0, 0], ["bucket", 7, 1.4, 1, 1], ["weasel", 8, 0.6, 8, 0]],
@@ -99,8 +103,8 @@ const TWO_GAPS: Plan = {
     14: [["wolf", 3, 3, 0, 0], ["fox", 24, 0.35, 2, 0], ["bucket", 12, 0.8, 5, 1]],
   },
   swap: {},
-  share: 0.9,
-  bosses: 0.7,
+  share: 0.95,
+  bosses: 0.5,
   split: true,
 };
 
@@ -114,17 +118,17 @@ const OLD_ORCHARD: Plan = {
     7: [["skunk", 2, 5], ["fox", 18, 0.5, 2]],
     8: [["stoat", 7, 1.5], ["bucket", 6, 1.3, 3]],
     9: [["mole", 4, 2.2], ["weasel", 14, 0.5, 4]],
-    10: [["skunk", 3, 3], ["fox", 20, 0.4, 2], ["stoat", 4, 1.8, 7]],
+    10: [["raccoon", 1, 1], ["fox", 22, 0.4, 2], ["stoat", 4, 1.8, 7]],
     11: [["hawk", 5, 1.7], ["bucket", 9, 1, 3]],
-    12: [["stoat", 12, 0.9], ["skunk", 3, 3, 2]],
+    12: [["stoat", 10, 1], ["raccoon", 2, 5, 3], ["skunk", 3, 3, 4]],
     13: [["badger", 4, 2.8], ["magpie", 14, 0.5, 4]],
     14: [["skunk", 6, 2], ["weasel", 24, 0.4, 4], ["mole", 5, 1.5, 6]],
-    15: [["wolf", 3, 3.2], ["stoat", 12, 0.8, 4]],
+    15: [["wolf", 3, 3.2], ["raccoon", 3, 3.5, 2], ["stoat", 10, 0.9, 4]],
     16: [["sow", 1, 1], ["skunk", 5, 2, 2], ["hawk", 8, 1, 6]],
     // Never mind the henhouse. Mind the hedge.
-    23: [["stoat", 34, 0.45], ["skunk", 8, 1.6, 3], ["bucket", 14, 0.7, 6]],
+    23: [["stoat", 28, 0.5], ["raccoon", 5, 2.5, 2], ["skunk", 6, 2, 3], ["bucket", 14, 0.7, 6]],
   },
-  swap: { badger: ["skunk", 1.3], mole: ["stoat", 0.8], hawk: ["hawk", 0.7], wolf: ["wolf", 0.8] },
+  swap: { badger: ["skunk", 1.3], mole: ["stoat", 0.8], hawk: ["hawk", 0.7], wolf: ["wolf", 0.8], raccoon: ["raccoon", 1.3] },
   share: 1,
   bosses: 0.6,
 };
@@ -136,8 +140,8 @@ const THE_FORD: Plan = {
     4: [["bucket", 6, 1.6], ["fox", 8, 0.8, 3]],
     5: [["weasel", 6, 1.2], ["bucket", 6, 1.5, 3]],
     6: [["badger", 1, 1], ["fox", 14, 0.6, 3]],
-    7: [["badger", 2, 4], ["bucket", 7, 1.3, 2]],
-    8: [["magpie", 8, 1], ["bucket", 8, 1.1, 2]],
+    7: [["badger", 2, 5], ["bucket", 5, 1.8, 2]],
+    8: [["magpie", 8, 1], ["bucket", 7, 1.2, 2]],
     9: [["badger", 4, 2.8], ["weasel", 9, 0.7, 6]],
     10: [["sow", 1, 1], ["fox", 18, 0.5, 4], ["bucket", 5, 1.3, 6]],
     11: [["mole", 4, 2], ["badger", 5, 2.4, 2]],
@@ -150,8 +154,8 @@ const THE_FORD: Plan = {
     26: [["sow", 7, 3], ["badger", 12, 1.4, 2], ["bucket", 24, 0.5, 6]],
   },
   swap: { fox: ["bucket", 0.4], wolf: ["badger", 0.9], mole: ["badger", 0.25], hawk: ["hawk", 0.6], magpie: ["magpie", 0.6] },
-  share: 0.95,
-  bosses: 0.6,
+  share: 1.05,
+  bosses: 0.4,
 };
 
 /** Winter Yard: hungry, and hunting together. The ground is too hard for moles. */
@@ -164,7 +168,7 @@ const WINTER_YARD: Plan = {
     6: [["magpie", 7, 1.1], ...packs("fox", 8, 2, 7, 3)],
     7: [["stoat", 3, 2.6], ...packs("fox", 9, 2, 7, 3)],
     8: [["wolf", 1, 1], ...packs("fox", 9, 2, 7, 3)],
-    9: [["wolf", 2, 4], ["bucket", 7, 1.2, 3]],
+    9: [["wolf", 2, 6], ["bucket", 6, 1.4, 3]],
     10: [["badger", 2, 4], ...packs("fox", 10, 3, 6, 3)],
     12: [["hawk", 5, 1.6], ...packs("fox", 12, 2, 7, 3)],
     13: [["mole", 3, 2.4], ...packs("wolf", 3, 2, 10, 4)],
@@ -176,6 +180,7 @@ const WINTER_YARD: Plan = {
   },
   swap: { mole: ["fox", 1.5], badger: ["wolf", 0.55], weasel: ["fox", 0.7], bucket: ["bucket", 0.7], hawk: ["hawk", 0.7] },
   share: 0.9,
+  bosses: 0.6,
   packs: { wolf: 4, fox: 9 },
 };
 
@@ -220,9 +225,12 @@ export function planFor(map: number, round: number, script: readonly Group[]): r
   return plan.split ? parted(groups, round) : groups;
 }
 
+/** What some are worth on top of their own health: a bucket, and five piglets. */
+const EXTRA: Partial<Record<RaiderId, number>> = { bucket: 8, sow: 25 };
+
 /** A full moon: about as much trouble as the round would have been, but nearly all of it wolves, in packs, with foxes tagging along. */
 export function wolfPack(groups: readonly Group[], lanes: number): Group[] {
-  const trouble = groups.reduce((sum, [kind, count]) => sum + (RAIDERS[kind].hp + (RAIDERS[kind].litter ? 25 : 0)) * count, 0);
+  const trouble = groups.reduce((sum, [kind, count]) => sum + (RAIDERS[kind].hp + (EXTRA[kind] ?? 0)) * count, 0);
   const wolves = Math.max(4, Math.round((trouble * 0.85) / RAIDERS.wolf.hp));
   const times = Math.ceil(wolves / 5);
   const out: Group[] = [];

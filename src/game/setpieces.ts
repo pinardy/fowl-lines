@@ -16,14 +16,14 @@ export const SET_PIECES: Record<SetPieceId, { name: string; text: string }> = {
 
 /** When they come in each yard. Never before round 6, nor with a boss, nor in the round a new raider is met. */
 const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
-  { 11: "cart", 17: "fog", 21: "moon", 27: "cart" },
+  { 11: "cart", 17: "fog", 23: "moon", 27: "cart" },
   { 11: "fog", 17: "cart", 22: "moon", 27: "fog" },
   // It is dark there already, so no fog.
   { 13: "cart", 17: "moon", 21: "cart", 27: "moon" },
   { 13: "cart", 18: "moon", 23: "fog", 27: "cart" },
   { 8: "cart", 14: "fog", 19: "cart", 24: "moon", 28: "cart" },
   { 9: "fog", 12: "cart", 18: "moon", 23: "fog", 27: "cart" },
-  { 11: "moon", 17: "cart", 22: "fog", 27: "moon" },
+  { 11: "moon", 19: "cart", 22: "fog", 27: "moon" },
 ];
 
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */

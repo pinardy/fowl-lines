@@ -1,4 +1,5 @@
 import type { FlockId, Game, MedalId, RuleId } from "./types";
+import { everyBird } from "./raccoon";
 import { ROUNDS } from "./yards";
 
 // Reasons to come back: the medals a yard can be won with, and the handicaps it can be played under.
@@ -51,4 +52,4 @@ export const isRule = (id: unknown): id is RuleId => RULES.some((r) => r.id === 
 /** What a raider or a round pays in this yard. */
 export const halved = (g: Game, corn: number): number => (g.rules.includes("lean") ? Math.floor(corn / 2) : corn);
 /** There are as many of this bird as the handicaps allow. */
-export const isFull = (g: Game, kind: FlockId): boolean => g.rules.includes("pairs") && g.towers.filter((b) => b.kind === kind).length >= PAIR;
+export const isFull = (g: Game, kind: FlockId): boolean => g.rules.includes("pairs") && everyBird(g).filter((b) => b.kind === kind).length >= PAIR;

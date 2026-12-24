@@ -1,5 +1,6 @@
 import type { Cart, Game, PathPoint, Raider } from "./types";
 import { halved } from "./honours";
+import { heading } from "./mischief";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { cartLane } from "./setpieces";
@@ -48,8 +49,8 @@ function home(g: Game, cart: Cart) {
   g.events.push({ t: "cart", x: cart.x, y: cart.y, n });
 }
 
-/** On its feet and on its way in. Bosses have bigger things in mind. */
-const isHungry = (r: Raider, onFoot: (r: Raider) => boolean): boolean => r.hp > 0 && !r.loot && !RAIDERS[r.kind].boss && onFoot(r);
+/** On its feet and on its way in. Bosses have bigger things in mind, and so has a rat king with his spoon up. */
+const isHungry = (r: Raider, onFoot: (r: Raider) => boolean): boolean => r.hp > 0 && heading(r) > 0 && r.windup <= 0 && !RAIDERS[r.kind].boss && onFoot(r);
 /** Where round the cart each raider likes to stand, so that they are not all in the one place. */
 const placeAt = (r: Raider): number => ((r.id * 5) % 7) * 9 - BESIDE + 4;
 

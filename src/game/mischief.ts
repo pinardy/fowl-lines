@@ -1,19 +1,21 @@
 import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
+import { carryOff } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { pathOf } from "./yards";
 
 // The raiders who do more than walk in and bite: the stoat who runs off with an egg, the skunk nobody can throw
 // straight near, and the sow with her piglets. The engine asks these questions at the right moments.
 
-/** Which way along the path a raider is going: 1 for the henhouse, -1 for the hedge, with an egg. */
-export const heading = (r: Raider): 1 | -1 => (r.loot > 0 ? -1 : 1);
+/** Which way along the path a raider is going: 1 for the henhouse, -1 for the hedge, with an egg or a chicken. */
+export const heading = (r: Raider): 1 | -1 => (r.loot > 0 || r.bird ? -1 : 1);
 
 /**
  * How near a raider is to what it is after, for birds who aim at the first or the last: the henhouse, or the hedge for a thief.
- * It is counted back from 0 on getting there, because one path can be longer than another.
+ * It is counted back from 0 on getting there, because one path can be longer than another. A raccoon with a chicken counts as
+ * twice as near as he is, since she is worth more than an egg and there is only the way back to catch him on.
  */
-export const progress = (g: Game, r: Raider): number => (r.loot > 0 ? -r.d : r.d - pathOf(g.map, r.lane).length);
+export const progress = (g: Game, r: Raider): number => (r.bird ? -r.d / 2 : r.loot > 0 ? -r.d : r.d - pathOf(g.map, r.lane).length);
 
 /** Where a raider ends up when it is pushed back the way it came. For a thief, that is back towards the henhouse. */
 export const pushedBack = (g: Game, r: Raider, far: number): number => Math.max(0, Math.min(pathOf(g.map, r.lane).length, r.d - far * heading(r)));
@@ -29,9 +31,10 @@ export function grab(g: Game, r: Raider): boolean {
   return true;
 }
 
-/** Through the hedge and away. The egg has been counted already, so all that is left is to say so. */
+/** Through the hedge and away. The egg has been counted already, so all that is left is to say so. A chicken has not. */
 export function flee(g: Game, r: Raider) {
   r.hp = 0;
+  if (r.bird) return carryOff(g, r);
   g.events.push({ t: "fled", x: r.x, y: r.y, eggs: r.loot });
 }
 
@@ -63,13 +66,13 @@ export function reekOn(g: Game, b: Bird): number {
 /** How far apart the piglets are strung out, along the path behind where the sow stood. */
 const LITTER_GAP = 16;
 
-/** How far along the path each of a sow's piglets starts, now that she has been seen off. Got in, she keeps them to herself. */
+/** How far along the path each of a sow's piglets starts, now that she has been seen off. Got in, she keeps them to herself, and once is enough. */
 export function litterOf(g: Game, r: Raider): number[] {
   const { litter } = RAIDERS[r.kind];
-  if (!litter || r.d >= pathOf(g.map, r.lane).length) return [];
+  if (!litter || r.risen || r.d >= pathOf(g.map, r.lane).length) return [];
   return Array.from({ length: litter.count }, (_, i) => Math.max(0, r.d - i * LITTER_GAP));
 }
 
-/** Raiders still to be seen off, piglets not yet met included, so that the count only ever goes down. */
+/** Raiders still to be seen off, piglets not yet met included, so that the count only goes up when a rat king has got somebody up. */
 export const toGo = (g: Game): number =>
-  [...g.queue, ...g.raiders].reduce((n, r) => n + 1 + (RAIDERS[r.kind].litter?.count ?? 0), 0);
+  [...g.queue, ...g.raiders].reduce((n, r) => n + 1 + ("risen" in r && r.risen ? 0 : (RAIDERS[r.kind].litter?.count ?? 0)), 0);

@@ -1,6 +1,7 @@
-import type { RaiderId } from "../game/types";
+import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { mixHex } from "./chicken";
+import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
 
 // The raiders: flat ovals, no outlines, stick legs, a dot of an eye.
@@ -24,7 +25,9 @@ export interface RaiderPose {
   /** A thief with an egg in its mouth, and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
-  /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. */
+  /** Who a raccoon has under his arm. */
+  bird?: FlockId;
+  /** Bruin and the rat king: 0 to 1 through drawing a paw or a spoon back. Reynard: 0 to 1 through a crouch. */
   windup?: number;
   /** Reynard: at full stretch, and which way he is looking while he crouches. */
   dash?: boolean;
@@ -52,6 +55,8 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
   piglet: { z: 1.7, nose: 18, top: 19 },
+  raccoon: { z: 2.2, nose: 22, top: 25 },
+  ratking: { z: 2.3, nose: 19, top: 45 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -64,7 +69,7 @@ const white = (hex: string) => {
   return c;
 };
 
-function tri(ctx: Ctx, fill: string, ax: number, ay: number, bx: number, by: number, cx: number, cy: number) {
+export function tri(ctx: Ctx, fill: string, ax: number, ay: number, bx: number, by: number, cx: number, cy: number) {
   ctx.fillStyle = fill;
   ctx.beginPath();
   ctx.moveTo(ax, ay);
@@ -75,7 +80,7 @@ function tri(ctx: Ctx, fill: string, ax: number, ay: number, bx: number, by: num
 }
 
 /** Four stick legs: the far pair darker, each pair stepping against the other. */
-function legs(ctx: Ctx, xs: [number, number], top: number, len: number, stride: number, near: string, far: string, width: number) {
+export function legs(ctx: Ctx, xs: [number, number], top: number, len: number, stride: number, near: string, far: string, width: number) {
   ctx.lineCap = "round";
   ctx.lineWidth = width;
   for (const [color, dx, ph] of [
@@ -725,6 +730,8 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   skunk,
   sow,
   piglet,
+  raccoon,
+  ratking,
 };
 
 /**

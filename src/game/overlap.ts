@@ -37,7 +37,8 @@ export function isOn(g: Game, piece: SetPieceId): boolean {
 /** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */
 export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) => r.round <= round) || g.queue.some((c) => c.round <= round);
 
-const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? Math.max(0, r.hp / r.max) : 1), 0);
+/** Somebody a rat king has got up is worth nothing, or seeing them off twice would make a round look fuller than it is. */
+const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? (r.risen ? 0 : Math.max(0, r.hp / r.max)) : 1), 0);
 /** What each round of each yard is worth, once it has been asked. */
 const whole = new Map<string, number>();
 /** How much of a round is still about, from 0 to 1, going by what its raiders are worth and how hurt they are. */

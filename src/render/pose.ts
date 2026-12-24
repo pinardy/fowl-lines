@@ -157,6 +157,7 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
     dash: r.dash > 0,
     look: 0,
+    bird: r.bird?.kind,
   };
 }
 
