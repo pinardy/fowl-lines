@@ -38,7 +38,7 @@ const PIN = 5;
 export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   henrietta: {
     name: "Spilt eggs",
-    blurb: "Every raider on foot in her reach slips over, and is down for 2 seconds.",
+    blurb: "Trips up every raider on foot near her for 2 seconds.",
     rest: 40,
     reach: (b) => b.s.range,
     use(g, b) {
@@ -52,7 +52,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   pip: {
     name: "Sugar rush",
-    blurb: "2.5 times the speed and half as far again for 5 seconds. Then she has to sit down for 3.",
+    blurb: "Throws 2.5 times as fast, and further, for 5 seconds. Then she sits down for 3.",
     rest: 35,
     lasts: 5,
     reach: (b) => b.s.range * 1.5,
@@ -64,7 +64,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   dot: {
     name: "Flare",
-    blurb: "Lights up the whole yard for 8 seconds. Moles come into view, and what flies comes down to the ground.",
+    blurb: "Lights the whole yard for 8 seconds. Moles show, and flyers come down.",
     rest: 45,
     lasts: 8,
     reach: () => ALL_OVER,
@@ -72,7 +72,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   clover: {
     name: "Honey flood",
-    blurb: "Pours honey over everything on foot in her reach and a bit beyond. It slows them by 75% for 8 seconds.",
+    blurb: "Slows everything on foot around her by 75% for 8 seconds.",
     rest: 45,
     reach: (b) => b.s.range * 1.25,
     use(g, b) {
@@ -86,7 +86,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   goldie: {
     name: "Harvest",
-    blurb: "For 10 seconds, every raider seen off pays double.",
+    blurb: "Every raider seen off pays double for 10 seconds.",
     rest: 60,
     lasts: 10,
     reach: () => ALL_OVER,
@@ -94,7 +94,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   puddles: {
     name: "Record skim",
-    blurb: "One stone that skips on to 30 more raiders, for double damage, and takes the bucket off any it meets.",
+    blurb: "One stone skips 30 times, for double damage. Buckets come off.",
     rest: 35,
     reach: (b) => b.s.range,
     use(g, b) {
@@ -105,7 +105,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   ziggy: {
     name: "Pinned",
-    blurb: "Pins the toughest raider in the yard to the spot for 5 seconds. Bosses too.",
+    blurb: "Pins the toughest raider for 5 seconds. Bosses too.",
     rest: 50,
     reach: () => ALL_OVER,
     use(g, b) {
@@ -124,14 +124,14 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   rusty: {
     name: "Reveille",
-    blurb: "Crows there and then, more than twice as far as usual, and sends raiders back twice as far.",
+    blurb: "One huge crow that sends raiders back twice as far.",
     rest: 45,
     reach: (b) => b.s.range * 2.2,
     use: (g, b) => crow(g, b, b.s.range * 2.2, b.s.knock * 2),
   },
   duke: {
     name: "The big boot",
-    blurb: "One enormous boot: 6 times the damage over twice the room, and whoever is left is stunned for 2 seconds.",
+    blurb: "One enormous boot: 6 times the damage, and a 2-second stun.",
     rest: 45,
     reach: (b) => b.s.range,
     use(g, b) {
@@ -142,7 +142,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   tom: {
     name: "Digs in",
-    blurb: "For 8 seconds nothing hurts him and nothing gets by, over the ground or under it.",
+    blurb: "Nothing hurts him or gets past him for 8 seconds.",
     rest: 40,
     lasts: 8,
     reach: () => 70,
