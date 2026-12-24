@@ -1,9 +1,10 @@
-import type { Bird, Brazier, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import type { Bird, Brazier, Breed, Cart, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
 import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { BRAZIER, isBuried } from "../game/frost";
-import { liftOf, lightOf, onBale } from "../game/ground";
+import { isDim, liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
+import { isOn } from "../game/overlap";
 import { POST } from "../game/sorties";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
@@ -18,6 +19,7 @@ import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
+import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
@@ -65,7 +67,8 @@ function reachOf(g: Game, kind: FlockId, spot: Spot): { reach: number; note: str
   const { s, dark } = statsAt(g, kind, spot);
   if (isBuried(g, { kind, ...spot })) return { reach: s.splash, note: "Under snow she won't go off" };
   const hay = s.range > 0 && onBale(g.map, { kind, x: spot.x, y: spot.y });
-  return { reach: s.range || s.splash || 0, note: hay ? (dark ? "On hay, but in the dark" : "On hay: reaches further") : dark ? "In the dark: shorter reach" : "" };
+  const murk = isOn(g, "fog") ? "fog" : "dark";
+  return { reach: s.range || s.splash || 0, note: hay ? (dark ? `On hay, but in the ${murk}` : "On hay: reaches further") : dark ? `In the ${murk}: shorter reach` : "" };
 }
 
 // Pictures are kept under a number. The top part of it says what sort of thing it is, and the rest which one,
@@ -409,16 +412,18 @@ function shotSprite(g: Game, shot: Shot): Sprite {
   });
 }
 
-/** The yard with every lantern's light on it, and the dark round them at night, painted again only when one is put down, sold or turned up. */
+/** The yard with every lantern's light on it, and the dark round them at night, or the fog, painted again only when one is put down, sold or turned up. */
 function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
+  const fog = isOn(g, "fog");
+  const night = !fog && isDim(g);
   let lamps = "";
   for (const b of g.towers) {
     if (b.kind === "dot") lamps += `${b.x},${b.y},${b.s.range},${lightOf(b)};`;
   }
-  const night = YARDS[g.map].time === "night";
   const back = thawedYard(g, backdrop, k);
-  if (!lamps && !night) return back;
+  if (!lamps && !night && !fog) return back;
   lamps += firesKey(g);
+  lamps += fog ? "fog" : night ? "night" : "";
   if (!backdrop.lit) {
     const c = document.createElement("canvas");
     c.width = backdrop.back.width;
@@ -432,8 +437,8 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(back, 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  if (night) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })));
-  const glow = lampGlow(g.map);
+  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : undefined);
+  const glow = Math.max(lampGlow(g.map), fog ? 0.2 : 0);
   for (const b of g.towers) {
     if (b.kind !== "dot") continue;
     const light = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.s.range);
@@ -492,12 +497,13 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFallen(ctx, g, view.tick, stampAt);
   drawNests(ctx, g, view.tick, stampAt);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider; home?: Bird; z?: Brazier }[] = [];
+  const things: { y: number; t?: Bird; r?: Raider; home?: Bird; z?: Brazier; cart?: Cart }[] = [];
   for (const b of g.towers) {
     if (FLOCK[b.kind].goes) things.push({ y: b.y - 0.5, home: b });
     things.push({ y: !b.out ? b.y : b.kind === "owl" ? b.out.y + 420 : b.out.y, t: b });
   }
   for (const z of g.braziers) things.push({ y: z.y, z });
+  if (g.cart) things.push({ y: g.cart.y - 1, cart: g.cart });
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else things.push({ y: r.y + (isFlying(g, r) ? 400 : 0), r });
@@ -513,7 +519,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     } else if (thing.z) {
       if (thing.z.id === view.selected) drawHearthRing(ctx, thing.z);
       drawBrazier(ctx, thing.z, view.tick);
-    } else drawRaiderAt(ctx, g, thing.r!, view);
+    } else if (thing.cart) drawCart(ctx, thing.cart);
+    else drawRaiderAt(ctx, g, thing.r!, view);
   }
   for (const b of g.towers) {
     if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, view.tick + b.id * 13);
@@ -531,6 +538,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
+  if (isOn(g, "fog")) drawMist(ctx, view.tick);
   drawMarks(g, view.tick, stampAt);
   view.particles.draw(ctx, view.words);
   drawFlakes(ctx, g.map, view.tick);
@@ -538,6 +546,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawGaps(ctx, g);
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
     const def = FLOCK[kind];

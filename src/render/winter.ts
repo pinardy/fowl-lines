@@ -3,7 +3,7 @@ import { BRAZIER, brazierSpot, isWinter, meltedFrom, underfoot } from "../game/f
 import { BALE } from "../game/ground";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pathsOf, pointAt } from "../game/yards";
 import { CREAM } from "../palette";
-import { HEDGE, HORIZON, WALL, barn, cloud, fence, henhouse, hills, onPath, pine, rect, scatter, tracePaths, type Backdrop } from "./field";
+import { HEDGE, HORIZON, MOONLIT, WALL, barn, cloud, fence, fullMoon, henhouse, hills, onPath, pine, rect, scatter, tracePaths, type Backdrop } from "./field";
 import { paintBale } from "./ground";
 import { fillRound, oval } from "./things";
 
@@ -243,28 +243,34 @@ function lying(ctx: Ctx, x0: number, x1: number, y: number, deep: number, rnd: (
 }
 
 /** Paints a whole yard in winter, all but the hedge: `paintYard` hands over to this. */
-export function paintWinterYard(ctx: Ctx, map: number) {
+export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
   const yard = YARDS[map];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
   const ground = HORIZON + 10;
   const sky = ctx.createLinearGradient(0, 0, 0, HORIZON);
-  sky.addColorStop(0, "#7fa6c6");
-  sky.addColorStop(1, "#dbe7ee");
+  if (moon) for (const [stop, color] of MOONLIT.stops) sky.addColorStop(stop, color);
+  else {
+    sky.addColorStop(0, "#7fa6c6");
+    sky.addColorStop(1, "#dbe7ee");
+  }
   rect(ctx, 0, 0, w, HORIZON + 12, sky);
-  oval(ctx, w * 0.82, 22, 24, 24, "rgba(255,246,214,0.35)");
-  oval(ctx, w * 0.82, 22, 13, 13, "#fff4cf");
+  if (moon) fullMoon(ctx);
+  else {
+    oval(ctx, w * 0.82, 22, 24, 24, "rgba(255,246,214,0.35)");
+    oval(ctx, w * 0.82, 22, 13, 13, "#fff4cf");
+  }
   for (const [x, y, s] of [
     [0.16, 24, 0.9],
     [0.5, 16, 0.8],
     [0.95, 28, 0.8],
   ])
-    cloud(ctx, w * x, y, s, "#eef4f8");
-  hills(ctx, w, HORIZON - 10, HEIGHT, 9, 190, 0.6, "#b5c8d8");
+    cloud(ctx, w * x, y, s, moon ? MOONLIT.cloud : "#eef4f8");
+  hills(ctx, w, HORIZON - 10, HEIGHT, 9, 190, 0.6, moon ? MOONLIT.far : "#b5c8d8");
   for (let i = 0; i < 9; i++) pine(ctx, (i + 0.3 + rnd() * 0.5) * (w / 9), HORIZON - 2 - rnd() * 6, 0.5 + rnd() * 0.3, "#5a7f7c", WHITE);
   barn(ctx, w * 0.63, HORIZON + 2, 0.66);
   lying(ctx, w * 0.63 - 14, w * 0.63 + 14, HORIZON - 31, 4, rnd);
-  hills(ctx, w, HORIZON + 4, HEIGHT, 4, 260, 2.2, "#a9bfd2");
+  hills(ctx, w, HORIZON + 4, HEIGHT, 4, 260, 2.2, moon ? "#6d82b0" : "#a9bfd2");
   // The ground: snow, blown about, and trodden to mud by the henhouse.
   rect(ctx, 0, ground, w, HEIGHT - ground, SNOW);
   for (let i = 0; i < 40; i++)
@@ -360,20 +366,31 @@ export function paintWinterYard(ctx: Ctx, map: number) {
     ctx.lineTo(x, HORIZON - 2 + long);
     ctx.fill();
   }
+  if (moon) moonWash(ctx, 0, ground);
+}
+
+/** The blue that a full moon turns everything, over whatever has been painted already. */
+function moonWash(ctx: Ctx, x: number, y: number) {
+  const how = ctx.globalCompositeOperation;
+  ctx.globalCompositeOperation = "multiply";
+  rect(ctx, x, y, WIDTH - x, HEIGHT - y, MOONLIT.wash!);
+  ctx.globalCompositeOperation = how;
 }
 
 /** The hedge with snow on it: `paintHedge` hands over to this. */
-export function paintWinterHedge(ctx: Ctx) {
+export function paintWinterHedge(ctx: Ctx, moon: boolean) {
   const rnd = scatter(1234);
-  rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, "#3c6156");
-  for (let y = HORIZON - 20; y < HEIGHT + 30; y += 30) oval(ctx, HEDGE + 30 + rnd() * 10, y, 34 + rnd() * 8, 27 + rnd() * 6, "#3c6156");
+  // It is cut out against nothing, so there is no washing it blue afterwards.
+  const [deep, leaf, under, top] = moon ? ["#263f55", "#2f4c62", "#7d8fbf", "#a5b6e0"] : ["#3c6156", "#4a7164", WHITE_DEEP, WHITE];
+  rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, deep);
+  for (let y = HORIZON - 20; y < HEIGHT + 30; y += 30) oval(ctx, HEDGE + 30 + rnd() * 10, y, 34 + rnd() * 8, 27 + rnd() * 6, deep);
   for (let y = HORIZON - 6; y < HEIGHT + 30; y += 34) {
     const x = HEDGE + 58 + rnd() * 20;
     const r = 26 + rnd() * 10;
-    oval(ctx, x, y, r, r * 0.82, "#4a7164");
-    oval(ctx, x - 1, y - r * 0.44, r * 0.86, r * 0.36, WHITE_DEEP);
-    oval(ctx, x - 2, y - r * 0.52, r * 0.78, r * 0.3, WHITE);
-    oval(ctx, x - r - 8, y + 6, 9 + rnd() * 5, 5, WHITE);
+    oval(ctx, x, y, r, r * 0.82, leaf);
+    oval(ctx, x - 1, y - r * 0.44, r * 0.86, r * 0.36, under);
+    oval(ctx, x - 2, y - r * 0.52, r * 0.78, r * 0.3, top);
+    oval(ctx, x - r - 8, y + 6, 9 + rnd() * 5, 5, top);
   }
   for (let i = 0; i < 12; i++) oval(ctx, HEDGE + 8 + rnd() * 30, HORIZON + rnd() * (HEIGHT - HORIZON), 5, 2.6, "#5c8475", -0.6 + rnd() * 0.5);
 }

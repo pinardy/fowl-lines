@@ -48,7 +48,7 @@ export const YARDS: readonly Yard[] = [
     name: "Mill Pond",
     grade: "Medium",
     time: "dusk",
-    corn: 320,
+    corn: 380,
     eggs: 20,
     blurb: "Three sides of a pond. Puddles has the run of the middle.",
     lanes: [
@@ -100,7 +100,7 @@ export const YARDS: readonly Yard[] = [
     corn: 600,
     eggs: 20,
     blurb: "Two gaps in the hedge, and one henhouse. Mind both.",
-    tip: "Raiders come both ways here, turn and turn about. A chicken in the middle can reach both paths.",
+    tip: "Look by each gap to see who is coming that way. A chicken in the middle can reach both paths.",
     // Side by side through the middle, or half the flock would never have anything to do.
     lanes: [
       [

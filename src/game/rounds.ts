@@ -1,4 +1,6 @@
 import type { Coming, RaiderId } from "./types";
+import { planFor, wolfPack, type Group } from "./plans";
+import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
@@ -6,9 +8,7 @@ import { ROUNDS, YARDS } from "./yards";
 /** Ticks a second. */
 export const HZ = 60;
 
-/** How many of a kind, the seconds between them, and the seconds before the first. */
-type Group = [kind: RaiderId, count: number, gap: number, after?: number];
-
+/** Long Meadow's rounds, and what the other yards make theirs from (see plans.ts). */
 const SCRIPT: Group[][] = [
   [["fox", 8, 1.5]],
   [["fox", 14, 1]],
@@ -183,7 +183,13 @@ function beyond(round: number): Group[] {
 }
 
 /** What comes in a round of a yard. */
-const groupsIn = (_map: number, round: number): readonly Group[] => (round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+function groupsIn(map: number, round: number): readonly Group[] {
+  const groups = planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+  const piece = setPieceOf(map, round);
+  if (piece === "moon") return wolfPack(groups, YARDS[map].lanes.length);
+  // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.
+  return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, cartLane(map, round)]] : groups;
+}
 
 /** Raiders' health is multiplied by this. */
 export function toughness(round: number): number {
@@ -202,12 +208,15 @@ export function kindsIn(map: number, round: number): RaiderId[] {
 }
 
 /**
- * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn. Which path
- * is first changes every two rounds, or a boss who comes alone (rounds 20 and 30) would always come the same way.
+ * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn,
+ * unless they were given one. Which path is first changes every two rounds, or a boss who comes alone (rounds 20 and 30)
+ * would always come the same way. A corn cart is let get a little way ahead of them.
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
   const lanes = YARDS[map].lanes.length;
   const queue: Coming[] = [];
-  for (const [kind, count, gap, after = 0] of groupsIn(map, round)) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: (i + (round >> 1)) % lanes });
+  const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
+  for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))
+    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: lane ?? (i + (round >> 1)) % lanes });
   return queue.sort((a, b) => a.at - b.at);
 }

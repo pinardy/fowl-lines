@@ -1,0 +1,84 @@
+import type { Cart, Game, PathPoint, Raider } from "./types";
+import { halved } from "./honours";
+import { heading } from "./mischief";
+import { RAIDERS } from "./raiders";
+import { HZ } from "./rounds";
+import { cartLane } from "./setpieces";
+import { pathOf, pointAt } from "./yards";
+
+// The corn cart: it rolls down the path from the hedge, and whatever is still on it at the henhouse is the player's.
+// Raiders on foot who come up with it leave off what they were doing to help themselves. Losing it costs nothing else.
+
+/** Units a second it rolls at, and what that is multiplied by with raiders hanging off it, and with nobody on foot in the yard. */
+const ROLL = 32;
+const DRAG = 0.5;
+const HURRY = 4;
+/** How near a raider has to be to get at it, and how many can at once. The rest have to walk on by. */
+const BESIDE = 34;
+export const ROOM = 3;
+/** Ticks between a raider's mouthfuls, and the share of a full load that each one is. */
+const MOUTHFUL_EVERY = 48;
+const MOUTHFUL = 0.02;
+
+/** Corn on the cart as it sets out. */
+export const loadOf = (round: number): number => 60 + round * 6;
+
+const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
+
+/** Puts it where it has got to. */
+function park(g: Game, cart: Cart) {
+  pointAt(pathOf(g.map, cart.lane), cart.d, at);
+  cart.x = at.x;
+  cart.y = at.y;
+  if (Math.abs(at.dx) > 0.35) cart.face = at.dx > 0 ? 1 : -1;
+}
+
+/** Sends the cart out. If there is one on its way still, that one is home. */
+export function sendCart(g: Game, round: number) {
+  if (g.cart) home(g, g.cart);
+  const full = loadOf(round);
+  g.cart = { round, lane: cartLane(g.map, round), d: 0, v: 0, x: 0, y: 0, face: -1, load: full, full };
+  park(g, g.cart);
+}
+
+/** At the henhouse: what is left goes in the store. */
+function home(g: Game, cart: Cart) {
+  const n = halved(g, cart.load);
+  g.corn += n;
+  g.cart = null;
+  g.events.push({ t: "cart", x: cart.x, y: cart.y, n });
+}
+
+/** On its feet and on its way in. Bosses have bigger things in mind, and so has a rat king with his spoon up. */
+const isHungry = (r: Raider, onFoot: (r: Raider) => boolean): boolean => r.hp > 0 && heading(r) > 0 && r.windup <= 0 && !RAIDERS[r.kind].boss && onFoot(r);
+/** Where round the cart each raider likes to stand, so that they are not all in the one place. */
+const placeAt = (r: Raider): number => ((r.id * 5) % 7) * 9 - BESIDE + 4;
+
+/** Rolls the cart on by a tick, and says who is at it: those who stay beside it, and get no further than it does. */
+export function rollCart(g: Game, onFoot: (r: Raider) => boolean): readonly Raider[] {
+  const { cart } = g;
+  if (!cart) return [];
+  const hungry = g.raiders.filter((r) => isHungry(r, onFoot));
+  const thieves = hungry.filter((r) => r.lane === cart.lane && r.d - cart.d >= placeAt(r) && r.d - cart.d <= BESIDE).slice(0, ROOM);
+  const quiet = !hungry.length && !g.queue.length;
+  cart.v = (ROLL / HZ) * (thieves.length ? DRAG : quiet ? HURRY : 1);
+  cart.d += cart.v;
+  park(g, cart);
+  if (cart.d < pathOf(g.map, cart.lane).length - 30) return thieves;
+  home(g, cart);
+  return [];
+}
+
+/** A raider at the cart chews, and every so often there is a mouthful less. */
+export function nibble(g: Game, r: Raider) {
+  const { cart } = g;
+  if (!cart) return;
+  r.bite = r.bite < 0 ? 0 : r.bite + 1;
+  if (r.bite < MOUTHFUL_EVERY) return;
+  r.bite = 0;
+  cart.load = Math.max(0, cart.load - Math.ceil(cart.full * MOUTHFUL));
+  g.events.push({ t: "nibble", x: cart.x, y: cart.y - 24 });
+  if (cart.load > 0) return;
+  g.cart = null;
+  g.events.push({ t: "emptied", x: cart.x, y: cart.y });
+}

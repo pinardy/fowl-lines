@@ -376,6 +376,19 @@ export interface Shot extends Point {
   s: Stats;
 }
 
+/** A loaded corn cart on its way to the henhouse (see cart.ts). */
+export interface Cart extends Point {
+  /** The round it came with, the path it is on, how far along, and how far it moved this tick. */
+  round: number;
+  lane: number;
+  d: number;
+  v: number;
+  face: 1 | -1;
+  /** Corn on it now, and when it set out. */
+  load: number;
+  full: number;
+}
+
 /** Something that happened, for the sounds and the sparks. */
 export type GameEvent =
   | { t: "throw"; kind: ShotKind }
@@ -398,6 +411,9 @@ export type GameEvent =
   | { t: "gone"; x: number; y: number; kind: FlockId }
   | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
   | { t: "spared"; x: number; y: number; n: number }
+  /** The corn cart is home, with this much on it; or somebody has had a mouthful; or there is none left. */
+  | { t: "cart"; x: number; y: number; n: number }
+  | { t: "nibble" | "emptied"; x: number; y: number }
   /** `early` is the corn for sending it on top of another, if it was. */
   | { t: "round"; n: number; boss: boolean; early?: number }
   | { t: "held"; n: number; bonus: number }
@@ -440,6 +456,8 @@ export interface Game {
   seenOff: number;
   /** The last round to have been sent. It is ahead of `round` while there are raiders about, and further ahead if some were sent early. */
   sent: number;
+  /** The corn cart, while there is one on the path. */
+  cart: Cart | null;
   /** The handicaps, chosen before it began. */
   rules: RuleId[];
   /** What the medals go by, none of which can be taken back: eggs gone for good, whether Goldie was ever put down,

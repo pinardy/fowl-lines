@@ -100,6 +100,19 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "fled":
         p.word(WIDTH - 90, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
+      case "cart":
+        p.word(e.x + 46, e.y - 60, `Corn home: +${e.n}`, STRAW, 24);
+        p.stars(e.x, e.y - 20, STRAW, 14);
+        p.ring(e.x, e.y - 12, 44, STRAW);
+        break;
+      case "nibble":
+        p.shards(e.x, e.y, ["#f0c24f", "#c99a2a"], 3, 2.2);
+        break;
+      case "emptied":
+        p.word(e.x, e.y - 50, "All eaten", "#f6a08e", 22);
+        p.shards(e.x, e.y - 14, ["#a9743f", "#7a4a29"], 10, 3);
+        p.dust(e.x, e.y, soil, 10);
+        break;
       case "burst":
         p.dust(e.x, e.y, soil, 12);
         p.ring(e.x, e.y - 12, 44, "#f7b7b2");

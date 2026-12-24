@@ -9,16 +9,17 @@ import { halved, isFull } from "../game/honours";
 import { eggsOut, toGo } from "../game/mischief";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
-import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
+import { earlyCorn, isOn, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { HZ, kindsIn, roundPay } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
+import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
 import { play, setMuted, unlockAudio, type SfxName } from "../audio/sounds";
 import { CREAM } from "../palette";
 import { showEvents } from "../render/effects";
-import { makeBackdrop, type Backdrop } from "../render/field";
+import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { clearSprites } from "../render/sprites";
@@ -161,6 +162,16 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             case "fled":
               sound("crack");
               break;
+            case "cart":
+              sound("crate");
+              sound("bell3");
+              break;
+            case "nibble":
+              sound("peck", 160);
+              break;
+            case "emptied":
+              sound("down");
+              break;
             case "burst":
               sound("dizzy");
               break;
@@ -292,10 +303,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       const ctx = el?.getContext("2d");
       if (el && ctx) {
         const k = Math.max(0.5, Math.min(3, Math.round(fit.current.scale * (window.devicePixelRatio || 1) * 10) / 10));
-        const key = `${g.map}:${k}`;
+        const moon = isOn(g, "moon");
+        const key = backdropKey(g.map, k, moon);
         const due = sheet ? time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME) : steps > 0 || placing !== null;
         if (backdrop.current?.key !== key) {
-          backdrop.current = makeBackdrop(g.map, k);
+          backdrop.current = makeBackdrop(g.map, k, moon);
           el.width = backdrop.current.back.width;
           el.height = backdrop.current.back.height;
           drawn = 0;
@@ -318,7 +330,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       const chosen = g.towers.find((b) => b.id === now.current.selected);
       const tricks = g.phase === "wave" ? tricksIn(g) : [];
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
-      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${cryFor(g)}|${kingAbout(g)}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
+      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
       const counts = `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}|${Math.ceil(restLeft(g, chosen) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
@@ -602,6 +614,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [hold, faster, sellBird, send, early, doKind]);
   const yard = YARDS[g.map];
+  const piece = banner && setPieceOf(g.map, banner.n);
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
   const full = crowded(g);
   const afford = affordable(g.corn) & ~full;
@@ -662,6 +675,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           )}
         </div>
         {isWinter(g.map) && <BrazierButton corn={g.corn} out={g.braziers.length} held={placing === FIRE} onPress={pressCard} />}
+        {isOn(g, "fog") && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
+        {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
+        {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className="hud right">
         <button
@@ -684,6 +700,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           {banner.n}
           {banner.early !== undefined && <small className="early">{`Sent early: +${banner.early} corn`}</small>}
           {banner.boss && <small>Something big is coming</small>}
+          {piece && <small>{SET_PIECES[piece].text}</small>}
         </div>
       )}
       {coming.length > 0 && (
