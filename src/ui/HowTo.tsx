@@ -18,7 +18,7 @@ const STEPS: [picture: ReactNode, name: string, text: string][] = [
   [<BirdPicture kind="henrietta" w={64} h={64} />, "Place chickens", "Tap a card, then the grass by the path. Hay bales add reach."],
   [<Corn size={56} />, "Earn corn", "Every raider seen off pays. Spend it on your flock."],
   [<BirdPicture kind="ziggy" w={64} h={64} />, "Upgrade them", "Tap a chicken. Two steps of one rosette earn a trick."],
-  [<BirdPicture kind="rusty" w={64} h={64} />, "Use their tricks", "Tap the buttons under the yard during a round."],
+  [<BirdPicture kind="rusty" w={64} h={64} />, "Use their tricks", "Tap the buttons beside the yard during a round."],
   [<RaiderPicture kind="weasel" w={64} h={50} />, "Send rounds early", "Tap the round button twice for extra corn."],
 ];
 
@@ -145,7 +145,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
           )}
         </div>
         {/* Nobody on a phone has any keys to press. */}
-        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · Delete sells · Esc lets go</p>}
+        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
         <button className="big" onClick={onClose}>
           Got it
         </button>

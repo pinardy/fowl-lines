@@ -77,6 +77,9 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
 };
 
+/** Who to bring for a kind of raider. For some, anybody will do. */
+export const bringFor = (kind: RaiderId): readonly FlockId[] => ADVICE[kind]?.bring ?? [];
+
 const firsts = new Map<number, Map<RaiderId, number>>();
 /** The round each kind of raider is first seen in, in one yard. */
 function firstsIn(map: number): Map<RaiderId, number> {

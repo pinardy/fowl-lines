@@ -9,7 +9,7 @@ import { revive } from "./revive";
 import { kindsIn, queueFor, roundPay, toughness } from "./rounds";
 import { firstRound, warnings } from "./scout";
 import { ROUNDS, YARDS, pathOf } from "./yards";
-import { until } from "./testing";
+import { put, until } from "./testing";
 
 const END = pathOf(0).length;
 
@@ -86,6 +86,17 @@ describe("the stoat", () => {
     const lost = yard(["stoat", END - 1]);
     lost.eggs = 1;
     expect(until(lost, () => lost.phase === "lost").map((e) => e.t)).toEqual(["grab", "fled", "lost"]);
+  });
+
+  it("says how many eggs were lost by it getting away, which is none if Goldie gives one of hers", () => {
+    const away = (g: Game) => until(g, () => g.phase !== "wave").filter((e) => e.t === "fled" || e.t === "spared");
+    const g = yard(["stoat", END - 1]);
+    until(g, carrying);
+    expect(away(g)).toMatchObject([{ t: "fled", eggs: 1 }]);
+    const kept = yard(["stoat", END - 1]);
+    until(kept, carrying);
+    put(kept, "goldie", 130, 420, [0, 3]);
+    expect(away(kept)).toMatchObject([{ t: "spared", n: 1 }, { t: "fled", eggs: 0 }]);
   });
 
   it("goes in and stays in when there is nothing left to take", () => {

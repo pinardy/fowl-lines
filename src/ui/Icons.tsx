@@ -33,6 +33,7 @@ const PATHS = {
   mute: <path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6" />,
   music: <path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  undo: <path d="M9 4L4 9l5 5M4 9h10a5.5 5.5 0 010 11H9" />,
   menu: <path d="M5 7h14M5 12h14M5 17h14" />,
   auto: <path d="M5 12a7 7 0 0112-5l2-2v6h-6l2.2-2.2A4.5 4.5 0 007.5 12M19 12a7 7 0 01-12 5l-2 2v-6h6l-2.2 2.2A4.5 4.5 0 0016.5 12" />,
 } satisfies Record<string, ReactNode>;

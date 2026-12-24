@@ -1,0 +1,168 @@
+/* The sheet at the end of a game, wide enough for how it went to go in one row. */
+.sheet.end {
+  width: 770px;
+}
+
+.sheet .end-yard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -6px 0 6px;
+  font-size: 19px;
+}
+
+.end-yard span {
+  display: grid;
+}
+
+.score {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.score li {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 6px 10px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.score li > svg {
+  width: 44px;
+  height: 44px;
+}
+
+.score b {
+  font-size: 30px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.score span {
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--cream-deep);
+}
+
+/* The best bird, on grass, where the white ones and the black ones both show up. */
+.score .star {
+  flex: 2;
+  flex-direction: row;
+  gap: 6px;
+  background: #a9bd6c;
+  color: var(--ink);
+}
+
+.star div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.star span {
+  color: var(--ink);
+}
+
+.star strong {
+  font-size: 23px;
+  line-height: 1.1;
+}
+
+.star b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.score em {
+  position: absolute;
+  top: -14px;
+  right: -4px;
+  padding: 0 9px;
+  border-radius: 11px;
+  background: var(--straw);
+  color: var(--ink);
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.score em.old {
+  background: var(--table-lit);
+  color: var(--cream);
+}
+
+.end .medal-row {
+  margin: 0 0 6px;
+}
+
+.end-row {
+  display: flex;
+  gap: 12px;
+}
+
+.end-row .big {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+.phone .sheet.end {
+  width: 920px;
+  gap: 14px;
+}
+
+.phone .sheet .end-yard {
+  margin-bottom: 10px;
+  font-size: 27px;
+}
+
+.phone .score li {
+  padding-top: 16px;
+}
+
+.phone .score span {
+  font-size: 24px;
+}
+
+.phone .score b {
+  font-size: 40px;
+}
+
+.phone .star strong {
+  font-size: 31px;
+}
+
+.phone .score em {
+  top: -18px;
+  font-size: 22px;
+  line-height: 30px;
+  border-radius: 15px;
+}
+
+.phone .end .medal-row li {
+  font-size: 22px;
+}
+
+.phone .end .medal-row em {
+  font-size: 22px;
+  line-height: 26px;
+  border-radius: 13px;
+}
+
+.phone .end-row .big {
+  height: 80px;
+  border-radius: 40px;
+  font-size: 28px;
+}

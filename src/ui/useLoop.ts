@@ -2,13 +2,15 @@ import { useEffect, type MutableRefObject, type RefObject } from "react";
 import type { Game, GameEvent } from "../game/types";
 import { heldBack, restLeft, tricksIn } from "../game/abilities";
 import { moveSpot, spotFor } from "../game/birds";
+import { pays } from "../game/blows";
 import { step } from "../game/engine";
 import { toGo } from "../game/mischief";
 import { earlyCorn, isOn } from "../game/overlap";
+import { plightOf } from "../game/plight";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
-import { birdOf } from "../game/state";
+import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import type { Particles } from "../render/particles";
@@ -24,7 +26,7 @@ const TICK = 1000 / HZ;
 export const TOP_SPEED = 4;
 /** The most ticks to catch up on in one frame. */
 const MOST_STEPS = 6 * TOP_SPEED;
-/** Milliseconds between looks at the numbers that change all the time, and between frames behind a sheet. */
+/** Milliseconds between looks at the numbers that change all the time, and between frames behind a sheet or while the yard is stopped. */
 const COUNTS_EVERY = 80;
 const SHEET_FRAME = 60;
 const WON_FRAME = 30;
@@ -36,10 +38,14 @@ interface Given {
   pointer: MutableRefObject<{ x: number; y: number; show: boolean }>;
   /** The sheet that is up, which stops the game. */
   sheet: string | null;
+  /** The player has stopped the yard to look round it. There may be a sheet up as well. */
+  frozen: boolean;
   speed: number;
   selected: number;
   placing: Held | null;
   moving: number;
+  /** Which path of the picked bird is being thought about, if either. */
+  trying: number | null;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -48,10 +54,11 @@ interface Given {
 /** Everything React shows of a game that has to be right straight away, and then what only has to be right soon. */
 function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const b = birdOf(g, selected);
+  const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
-    `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
 
@@ -64,6 +71,8 @@ export function useLoop(given: Given) {
     let last = performance.now();
     let owed = 0;
     let clock = 0;
+    // The same, but it goes on while the yard is stopped, for what is there to help the player and not part of the yard.
+    let awake = 0;
     let drawn = 0;
     let backdrop: Backdrop | null = null;
     let shown = "";
@@ -77,11 +86,15 @@ export function useLoop(given: Given) {
       g.events.length = 0;
     };
 
-    /** Moves the game on by as many ticks as have gone by, and says how many that was. */
+    /** Moves the game on by as many ticks as have gone by, and says in how many of them anything moved. */
     const run = (g: Game, passed: number): number => {
-      const { sheet, speed, particles } = latest.current;
+      const { sheet, frozen, speed, particles } = latest.current;
       let steps = 0;
-      if (!sheet) {
+      if (!sheet && frozen) {
+        // Whatever is in the air comes down, and what the player does still throws up its stars.
+        owed += passed;
+        for (; owed >= TICK; owed -= TICK) if (particles.current.step()) steps++;
+      } else if (!sheet) {
         owed += passed * speed;
         while (owed >= TICK && steps < MOST_STEPS) {
           step(g);
@@ -96,9 +109,9 @@ export function useLoop(given: Given) {
       return steps;
     };
 
-    /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet. */
+    /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, placing, moving, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -110,7 +123,8 @@ export function useLoop(given: Given) {
         el.height = backdrop.back.height;
         drawn = 0;
       }
-      const due = sheet ? time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME) : steps > 0 || placing !== null;
+      const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
+      const due = sheet ? waited : steps > 0 || placing !== null || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;
@@ -125,6 +139,10 @@ export function useLoop(given: Given) {
         ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        // Only while nothing is moving, with nothing in the way and nothing in hand.
+        marks: (g.phase === "build" || frozen) && !sheet && !placing,
+        now: awake,
+        trying,
       });
     };
 
@@ -132,7 +150,9 @@ export function useLoop(given: Given) {
       const g = latest.current.game.current;
       const passed = Math.min(100, time - last);
       last = time;
-      clock += passed / TICK;
+      // The flames, the snow and everybody's breath stop too.
+      if (!latest.current.frozen) clock += passed / TICK;
+      awake += passed / TICK;
       draw(g, time, run(g, passed));
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
       const [state, counts] = shownOf(g, latest.current.selected);

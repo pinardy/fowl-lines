@@ -1,15 +1,17 @@
 import { memo } from "react";
 import type { Phase } from "../game/types";
-import { kindsIn } from "../game/rounds";
+import { RAIDERS } from "../game/raiders";
+import type { Heads } from "../game/rounds";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { Corn, Icon } from "./Icons";
 import { RaiderPicture } from "./Pictures";
 
 interface Props {
   map: number;
-  /** Rounds held, and the last one sent. */
-  round: number;
+  /** The last round sent. */
   last: number;
+  /** Who is in the next round, or left of what is out: whichever is to be shown. */
+  heads: readonly Heads[];
   phase: Phase;
   /** Raiders still to be seen off. */
   left: number;
@@ -29,19 +31,36 @@ interface Props {
 }
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
-export const Send = memo(function Send({ map, round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
+export const Send = memo(function Send({ map, last, heads, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
   const busy = phase === "wave";
-  // While the player makes up their mind about the next round, that is the one to show.
   const ahead = !busy || armed;
-  const kinds = ahead ? kindsIn(map, last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(map, last - i)).flat();
   const piece = ahead ? setPieceOf(map, last + 1) : null;
+  const says = `${ahead ? "Next" : "Now"}: ${[...(piece ? [SET_PIECES[piece].name] : []), ...heads.map(([kind, n]) => `${RAIDERS[kind].name} ${n}`)].join(", ")}`;
   return (
     <div className="send">
-      <div className={`next${piece ? " odd" : ""}`}>
-        <span>{ahead ? "Next" : "Now"}</span>
-        {piece && <em className={`piece ${piece}`}>{SET_PIECES[piece].name}</em>}
-        {[...new Set(kinds)].slice(0, piece ? 3 : 5).map((kind) => (
-          <RaiderPicture key={kind} kind={kind} w={34} h={30} />
+      <div className={`next${heads.length > 3 ? " many" : ""}${busy && armed ? " armed" : ""}`} role="img" aria-label={says}>
+        {piece ? (
+          <em className={`piece ${piece}`}>
+            {/* In a crowd there is no room for both words of it on a small phone. */}
+            {piece === "cart" && heads.length > 4 ? (
+              <>
+                <span className="long">{SET_PIECES.cart.name}</span>
+                <span className="short">
+                  <Corn size={30} />
+                </span>
+              </>
+            ) : (
+              SET_PIECES[piece].name
+            )}
+          </em>
+        ) : (
+          <span>{ahead ? "Next" : "Now"}</span>
+        )}
+        {heads.map(([kind, n]) => (
+          <div key={kind} className={RAIDERS[kind].boss ? "boss" : ""} title={RAIDERS[kind].name}>
+            <RaiderPicture kind={kind} w={60} h={42} />
+            <b>{n}</b>
+          </div>
         ))}
       </div>
       <div className="send-row">

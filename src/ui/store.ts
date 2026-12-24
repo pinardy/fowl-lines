@@ -78,6 +78,13 @@ export function record(s: Store, g: Game): Pick<Store, "best" | "won" | "medals"
   };
 }
 
+/**
+ * Whether a game has held more rounds than its yard ever had. By the end of one the store has its rounds in it already,
+ * so `before` is what the store said when the game came on to the screen. If it was being carried on with, that may be
+ * its own doing, and then it has to have held another round since: this can miss a record, but never makes one up.
+ */
+export const isRecord = (before: number, g: Game): boolean => g.round > before;
+
 /** For a new game: what its market days hang on. Any number but the last one will do. */
 export const freshSeed = (): number => 1 + Math.floor(Math.random() * 0x7ffffffe);
 

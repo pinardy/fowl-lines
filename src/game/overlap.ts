@@ -1,7 +1,7 @@
-import type { Coming, Game, Raider } from "./types";
+import type { Coming, Game, Raider, RaiderId } from "./types";
 import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
-import { queueFor, roundPay } from "./rounds";
+import { type Heads, bossesFirst, kindsIn, queueFor, roundPay } from "./rounds";
 import { type SetPieceId, setPieceOf } from "./setpieces";
 import { has } from "./state";
 import { ROUNDS } from "./yards";
@@ -37,6 +37,14 @@ export function isOn(g: Game, piece: SetPieceId): boolean {
 
 /** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */
 export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) => r.round <= round) || g.queue.some((c) => c.round <= round);
+
+/** Who is still to be seen off in the rounds that are out, and how many of each: any boss, and then the others by round, in the order they turned up. */
+export function headsLeft(g: Game): Heads[] {
+  const left = new Map<RaiderId, number>();
+  for (let round = g.round + 1; round <= latestRound(g); round++) for (const kind of kindsIn(g.map, round)) left.set(kind, 0);
+  for (const r of [...g.raiders, ...g.queue]) left.set(r.kind, (left.get(r.kind) ?? 0) + 1);
+  return bossesFirst([...left].filter(([, n]) => n > 0));
+}
 
 /** Somebody a rat king has got up is worth nothing, or seeing them off twice would make a round look fuller than it is. */
 const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? (r.risen ? 0 : Math.max(0, r.hp / r.max)) : 1), 0);

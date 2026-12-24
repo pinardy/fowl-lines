@@ -23,11 +23,11 @@ export function grab(g: Game, r: Raider): boolean {
   return true;
 }
 
-/** Through the hedge and away. The egg has been counted already, so all that is left is to say so. A chicken has not. */
-export function flee(g: Game, r: Raider) {
+/** Through the hedge and away, with `gone` eggs lost by it. They have been counted already, so all that is left is to say so. A chicken has not. */
+export function flee(g: Game, r: Raider, gone: number) {
   r.hp = 0;
   if (r.bird) return carryOff(g, r);
-  g.events.push({ t: "fled", x: r.x, y: r.y, eggs: r.loot });
+  g.events.push({ t: "fled", x: r.x, y: r.y, eggs: gone });
 }
 
 /** Puts back what a thief was carrying when it was seen off, as far as there is room. */

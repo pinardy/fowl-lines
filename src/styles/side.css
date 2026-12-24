@@ -537,6 +537,7 @@
   background: #cdbfa6;
   box-shadow: 0 3px #a9987f;
   color: var(--barn-deep);
+  cursor: default;
 }
 
 .buy:not(.poor):active {
@@ -689,23 +690,86 @@
   gap: 6px;
 }
 
+/* Who is next, or who is left. Each kind has a patch of grass to be seen on, with how many there are in the corner.
+   Anybody there is no room for, far on past the last round, goes on to a second line, which does not show. */
 .next {
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 2px;
-  height: 38px;
-  padding: 0 8px;
-  border-radius: 10px;
-  background: var(--panel);
+  gap: 3px;
+  height: 46px;
+  overflow: hidden;
 }
 
-.next span {
-  margin-right: 4px;
+.next > span {
+  margin: 0 4px;
   font-size: 13px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--cream-deep);
+}
+
+.next > div {
+  position: relative;
+  flex: 1 1 0;
+  min-width: min-content;
+  max-width: 78px;
+  height: 100%;
+  padding: 0 3px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  border-radius: 8px;
+  --under: #a9bd6c;
+  background: var(--under);
+  color: var(--ink);
+}
+
+.next canvas {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: calc(100% - 2px) !important;
+  height: 36px !important;
+  object-fit: contain;
+  object-position: 0 0;
+}
+
+.next b {
+  position: relative;
+  font-size: 18px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 0 3px var(--under),
+    0 0 3px var(--under),
+    0 0 3px var(--under);
+}
+
+/* The bosses come first, and are ringed in red. */
+.next .boss {
+  --under: var(--straw);
+  box-shadow: inset 0 0 0 3px var(--barn);
+}
+
+/* What the button would send, if it were tapped again. */
+.next.armed {
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px var(--barn);
+}
+
+.next.many {
+  gap: 2px;
+}
+
+.next.many > div {
+  padding: 0 1px;
+}
+
+.next.many > span {
+  display: none;
 }
 
 .send-row {
@@ -792,11 +856,6 @@
   color: var(--cream);
 }
 
-.next canvas {
-  min-width: 0;
-  object-fit: contain;
-}
-
 .go.early {
   white-space: nowrap;
 }
@@ -831,18 +890,34 @@
   color: var(--cream-deep);
 }
 
+/* Two words go one above the other. */
 .next .piece {
-  margin-right: 4px;
-  padding: 3px 8px;
+  flex: 0 0 min-content;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
   border-radius: 8px;
   font-size: 14px;
   font-style: normal;
   font-weight: 700;
-  line-height: 1.1;
-  white-space: nowrap;
+  line-height: 1.05;
 }
 
-.phone .next span {
+.phone .next {
+  height: 48px;
+}
+
+.phone .next canvas {
+  height: 38px !important;
+}
+
+.phone .next b {
+  font-size: 23px;
+  line-height: 22px;
+}
+
+.phone .next > span {
   font-size: 22px;
   letter-spacing: 0;
 }
@@ -882,10 +957,23 @@
 }
 
 .phone .next .piece {
+  padding: 0 4px;
   font-size: 22px;
+  line-height: 20px;
 }
 
-/* The label says as much, and who is coming needs the room. */
-.phone:not(.roomy) .next.odd > span {
-  display: none;
+.phone.roomy .next {
+  gap: 5px;
+}
+
+.phone.roomy .next > div {
+  max-width: 92px;
+}
+
+.phone.roomy .next canvas {
+  height: 46px !important;
+}
+
+.phone.roomy .next.many > span {
+  display: inline;
 }
