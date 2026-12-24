@@ -1,0 +1,891 @@
+/* The panel down the right-hand side. */
+.side {
+  position: absolute;
+  left: 1040px;
+  right: 0;
+  top: 0;
+  height: 720px;
+  padding: 8px 10px;
+  background: var(--table);
+  box-shadow: inset 5px 0 0 var(--table-deep);
+  display: flex;
+  flex-direction: column;
+}
+
+/* The shop: two columns of seven, or on a phone with a wide side panel, three of five. What a card leaves out, the hint says. */
+.shop {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 73px;
+  gap: 6px 8px;
+  padding-left: 4px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--cream-deep);
+  overflow: hidden;
+}
+
+.card canvas {
+  margin-top: 1px;
+  width: 57px !important;
+  height: 40px !important;
+}
+
+.card-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.card-cost {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card.poor {
+  background: #bfae95;
+  box-shadow: 0 3px #9c8b74;
+}
+
+.card.poor canvas {
+  opacity: 0.55;
+}
+
+.card.poor .card-cost {
+  color: var(--barn-deep);
+}
+
+.card.held {
+  background: var(--straw);
+  box-shadow:
+    0 3px 0 var(--straw-deep),
+    0 0 0 3px var(--cream);
+}
+
+.card:not(.poor):active {
+  transform: translateY(2px);
+}
+
+.card-cost.cheap,
+.buy.cheap:not(.poor) {
+  color: #1f6b52;
+}
+
+.phone .shop {
+  grid-auto-rows: 72px;
+  gap: 6px 8px;
+}
+
+.phone .card {
+  display: grid;
+  grid-template: "name name" 27px "picture cost" 1fr / 46px 1fr;
+  align-items: center;
+  justify-items: center;
+}
+
+.phone .card canvas {
+  grid-area: picture;
+  width: 50px !important;
+  height: 35px !important;
+  margin: 0;
+}
+
+.phone .card-name {
+  grid-area: name;
+  font-size: 22px;
+  line-height: 26px;
+}
+
+.phone .card-cost {
+  grid-area: cost;
+}
+
+.roomy .card-cost {
+  font-size: 23px;
+}
+
+.phone:not(.roomy) .card-cost {
+  gap: 0;
+  font-size: 22px;
+}
+
+.phone.roomy .shop {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 102px;
+  gap: 7px;
+}
+
+.phone.roomy .card {
+  grid-template: "name" 27px "picture" 1fr "cost" 25px / 1fr;
+  justify-items: center;
+}
+
+.phone.roomy .card canvas {
+  width: 69px !important;
+  height: 48px !important;
+}
+
+/* A bird, or a brazier. */
+.panel {
+  flex: none;
+  height: 557px;
+  margin-left: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.panel-head canvas {
+  flex: none;
+  border-radius: 8px;
+  background: var(--cream);
+}
+
+.panel-head div {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-head b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.panel-head span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--cream-deep);
+}
+
+.aims {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.aims button {
+  height: 30px;
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cream-deep);
+}
+
+.aims button.on {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.health {
+  position: relative;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--table-deep);
+  overflow: hidden;
+}
+
+.health i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--leaf);
+}
+
+.health span {
+  position: relative;
+  display: block;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.blurb {
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.sell {
+  margin-top: auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 18px;
+  background: var(--barn);
+  box-shadow: 0 3px 0 var(--barn-deep);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.sell:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--barn-deep);
+}
+
+/* What the ground does for a bird, on her panel. */
+.footing {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--straw);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.footing.dark {
+  background: #26304f;
+  color: var(--cream);
+}
+
+.not-sold {
+  margin: auto 0 0;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--panel);
+  font-size: 14px;
+  line-height: 36px;
+  text-align: center;
+  color: var(--cream-deep);
+}
+
+.bank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 18px;
+  background: #2f6f93;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.bank button {
+  flex: none;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 17px;
+  background: var(--straw);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bank button:active {
+  transform: translateY(2px);
+}
+
+.panel.brazier .panel-head svg {
+  flex: none;
+  border-radius: 8px;
+}
+
+.panel.brazier .panel-head > svg {
+  background: var(--cream);
+}
+
+.panel.brazier .blurb {
+  font-size: 17px;
+}
+
+.friend {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 9px;
+  background: #ee6f80;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.friend i {
+  color: var(--cream);
+  font-style: normal;
+}
+
+.phone .panel {
+  height: 540px;
+}
+
+.phone .panel-head b {
+  font-size: 24px;
+}
+
+.phone .panel-head span {
+  font-size: 19px;
+  line-height: 1.15;
+}
+
+.phone:not(.roomy) .panel-head {
+  gap: 6px;
+}
+
+.phone:not(.roomy) .panel-head canvas {
+  width: 53px !important;
+  height: 48px !important;
+}
+
+.phone:not(.roomy) .panel-head b {
+  font-size: 21px;
+}
+
+.phone:not(.roomy) .panel-head .round-btn {
+  width: 42px;
+  height: 42px;
+}
+
+.phone .aims button {
+  height: 40px;
+  font-size: 18px;
+}
+
+.phone .health {
+  height: 28px;
+  border-radius: 14px;
+}
+
+.phone .health span {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.phone .blurb {
+  font-size: 21px;
+}
+
+.phone .sell {
+  height: 44px;
+  border-radius: 22px;
+  font-size: 21px;
+}
+
+.roomy .panel-head b {
+  font-size: 28px;
+}
+
+.roomy .panel-head span,
+.roomy .aims button {
+  font-size: 21px;
+}
+
+.phone .footing {
+  flex-wrap: wrap;
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.phone .not-sold {
+  height: 44px;
+  font-size: 20px;
+  line-height: 44px;
+}
+
+.phone .side.picked .panel {
+  height: 584px;
+}
+
+.phone .bank {
+  min-height: 70px;
+  padding: 4px 5px 4px 14px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+.phone .bank button {
+  height: 64px;
+  padding: 0 20px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+
+.phone .panel.brazier .blurb {
+  font-size: 25px;
+}
+
+.phone .friend {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.phone:not(.roomy) .friend i {
+  display: none;
+}
+
+/* Her rosettes. */
+.path {
+  position: relative;
+  padding: 7px 9px 8px;
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  border-left: 7px solid var(--barn);
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+}
+
+.path.p1 {
+  border-left-color: var(--sky);
+}
+
+.path b {
+  font-size: 16.5px;
+  line-height: 1.15;
+}
+
+.path p {
+  margin: 2px 0 6px;
+  font-size: 13px;
+  line-height: 1.25;
+  flex: 1;
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+
+.pips i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--barn);
+}
+
+.p1 .pips i {
+  border-color: var(--sky);
+}
+
+.pips i.on {
+  background: var(--barn);
+}
+
+.p1 .pips i.on {
+  background: var(--sky);
+}
+
+.pips em {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #8a6a4e;
+}
+
+.path.shut {
+  background: #bfae95;
+}
+
+.buy {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 14px 0 9px;
+  border-radius: 16px;
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.buy.poor {
+  background: #cdbfa6;
+  box-shadow: 0 3px #a9987f;
+  color: var(--barn-deep);
+}
+
+.buy:not(.poor):active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+.phone .path b {
+  font-size: 22px;
+}
+
+.phone .path p {
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.phone .pips em {
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.phone .buy {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+.roomy .path b {
+  font-size: 25px;
+}
+
+.roomy .path p,
+.roomy .blurb {
+  font-size: 23px;
+}
+
+.phone .panel .path {
+  min-height: 0;
+}
+
+.phone .panel .buy {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+}
+
+.phone .panel .pips {
+  height: 38px;
+  margin: 0;
+}
+
+.phone:not(.roomy) .pips em {
+  display: none;
+}
+
+/* Her trick. */
+.trick {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 1px 6px;
+  padding: 6px 9px 7px;
+  border-radius: 10px;
+  background: #bfae95;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #9c8b74;
+  text-align: left;
+  overflow: hidden;
+}
+
+.trick.ready {
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+}
+
+.trick.ready:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+/* In the panel there is writing under it, so it is a bar along the bottom. */
+.trick::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--rest);
+  height: 5px;
+  background: var(--barn);
+}
+
+.trick b {
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.trick em {
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trick span {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+
+.trick-to-come {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--cream-deep);
+}
+
+.phone .trick b {
+  font-size: 22px;
+}
+
+.phone .trick em {
+  font-size: 20px;
+}
+
+.phone .trick span,
+.phone .trick-to-come {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+/* No room for all of it. How to play has it. */
+.phone:not(.roomy) .trick span {
+  display: none;
+}
+
+.phone:not(.roomy) .trick {
+  min-height: 46px;
+}
+
+/* Sending the next round. */
+.send {
+  margin-top: auto;
+  margin-left: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.next span {
+  margin-right: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cream-deep);
+}
+
+.send-row {
+  display: flex;
+  gap: 7px;
+}
+
+.go {
+  flex: 1;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--straw-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1.1;
+}
+
+.go b {
+  font-size: 21px;
+}
+
+.go small {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--barn-deep);
+}
+
+.go:disabled small {
+  display: none;
+}
+
+.go:disabled {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  background: var(--table-lit);
+  color: var(--cream-deep);
+  box-shadow: 0 4px 0 var(--table-deep);
+}
+
+.go:not(:disabled):active,
+.speed:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+.speed {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--straw-deep);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.auto {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 13px;
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--cream-deep);
+}
+
+.auto.on {
+  background: var(--leaf);
+  color: var(--cream);
+}
+
+.next canvas {
+  min-width: 0;
+  object-fit: contain;
+}
+
+.go.early {
+  white-space: nowrap;
+}
+
+.go small i {
+  margin-left: 7px;
+  font-style: normal;
+  color: var(--ink);
+}
+
+.go.early b {
+  font-size: 19px;
+}
+
+.go.armed {
+  background: var(--barn);
+  color: var(--cream);
+  box-shadow: 0 4px 0 var(--barn-deep);
+}
+
+.go.armed small {
+  color: var(--cream);
+}
+
+.go.early:disabled {
+  flex-direction: column;
+  gap: 0;
+}
+
+.go.early:disabled small {
+  display: flex;
+  color: var(--cream-deep);
+}
+
+.next .piece {
+  margin-right: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.phone .next span {
+  font-size: 22px;
+  letter-spacing: 0;
+}
+
+.phone .speed {
+  font-size: 22px;
+}
+
+.phone .go {
+  font-size: 20px;
+}
+
+.phone .go b {
+  font-size: 25px;
+}
+
+.phone .go small {
+  font-size: 22px;
+}
+
+.phone .auto {
+  height: 38px;
+  border-radius: 19px;
+  font-size: 22px;
+}
+
+.phone .go.early b {
+  font-size: 22px;
+}
+
+.phone .go small i {
+  margin-left: 5px;
+}
+
+.phone .side.picked .next {
+  display: none;
+}
+
+.phone .next .piece {
+  font-size: 22px;
+}
+
+/* The label says as much, and who is coming needs the room. */
+.phone:not(.roomy) .next.odd > span {
+  display: none;
+}

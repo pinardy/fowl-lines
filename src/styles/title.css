@@ -1,0 +1,278 @@
+/* The title. */
+.title {
+  position: absolute;
+  inset: 0;
+  padding: 26px 46px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: radial-gradient(900px 520px at 50% 0, var(--table-lit), var(--table) 70%);
+}
+
+.title header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.mascot {
+  flex: none;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: #7cc46c;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 5px 0 var(--table-deep);
+  overflow: hidden;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 76px;
+  line-height: 0.95;
+  font-weight: 700;
+  color: var(--straw);
+  text-shadow: 0 5px 0 var(--ink);
+}
+
+.title header p {
+  margin: 8px 0 0;
+  font-size: 21px;
+  color: var(--cream-deep);
+}
+
+.title-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+  align-self: flex-start;
+}
+
+.title footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.phone .title {
+  gap: 14px;
+  padding: 18px 30px;
+}
+
+.phone .title header p {
+  display: none;
+}
+
+.phone .mascot {
+  width: 84px;
+  height: 84px;
+}
+
+.phone .title h1 {
+  font-size: 66px;
+}
+
+/* The yards, and the one that is picked. */
+.pinned {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pinned > span {
+  align-self: flex-start;
+  display: flex;
+  gap: 3px;
+  padding: 3px 5px;
+  border-radius: 9px;
+  background: #1408028c;
+}
+
+.pinned .medal.off {
+  opacity: 0.55;
+}
+
+.yards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  gap: 18px;
+}
+
+.yard-list {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+
+.yard-list button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7px 7px 0;
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--cream-deep);
+}
+
+.yard-list button.on {
+  background: var(--straw);
+  box-shadow: 0 5px 0 var(--straw-deep);
+}
+
+.yard-list canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-radius: 10px;
+  background: #70b962;
+  object-fit: cover;
+}
+
+.yard-list span {
+  flex: none;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* In the corner: held, or how far it got. */
+.yard-list em {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 17px;
+  background: var(--table-deep);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 34px;
+  text-align: center;
+}
+
+.yard-list .medal {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+
+.yard-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--cream-deep);
+}
+
+.yard-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.yard-view > canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: #70b962;
+  object-fit: cover;
+}
+
+.yard-card .pinned {
+  left: 8px;
+  top: 8px;
+}
+
+.yard-card h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.yard-card p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #7a5b40;
+}
+
+.yard-card .yard-blurb {
+  min-height: 2.5em;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.yard-card .big {
+  flex: none;
+  width: 100%;
+}
+
+.yard-card .big:focus-visible {
+  outline-color: var(--ink);
+}
+
+.phone .pinned .medal {
+  width: 34px;
+  height: 43px;
+}
+
+.phone .pinned .plate {
+  width: 32px;
+  height: 32px;
+}
+
+/* The picture says as much. */
+.phone .yard-card .yard-blurb {
+  display: none;
+}
+
+.phone .yard-list span {
+  font-size: 25px;
+}
+
+.phone.roomy .yard-list span {
+  font-size: 29px;
+}
+
+.phone .yard-list em {
+  font-size: 25px;
+}
+
+.phone .yard-card h2 {
+  font-size: 40px;
+}
+
+.phone .yard-card .grade {
+  font-size: 24px;
+}
+
+.phone .yard-card p {
+  font-size: 26px;
+}
