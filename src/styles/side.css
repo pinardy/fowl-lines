@@ -537,6 +537,7 @@
   background: #cdbfa6;
   box-shadow: 0 3px #a9987f;
   color: var(--barn-deep);
+  cursor: default;
 }
 
 .buy:not(.poor):active {

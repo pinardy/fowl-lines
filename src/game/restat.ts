@@ -1,6 +1,6 @@
 import type { Bird, FlockId, Game, Point, Stats, Up } from "./types";
 import { ABILITIES } from "./abilities";
-import { statsOf } from "./flock";
+import { FLOCK, canUpgrade, statsOf } from "./flock";
 import { friendStats, makeFriends } from "./friends";
 import { DARK, hayShare, inDark } from "./ground";
 import { hayOf, perkStats } from "./perks";
@@ -49,4 +49,22 @@ export function statsAt(g: Game, kind: FlockId, { x, y }: Point, up: Up = [0, 0]
   const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her], events: [] };
   restat(then);
   return { s: her.s, dark: inDark(then, her) };
+}
+
+/** How far a bird reaches: as far as she throws, or as far as she goes off. */
+const ringOf = (s: Stats): number => s.range || s.splash || 0;
+
+/**
+ * How far a bird in the yard would reach with the next step on one of her paths, where she stands and with everybody round
+ * her, or 0 if it makes no odds. It is tried out on a copy, so she keeps the friend she has. Whether there is corn for it is
+ * neither here nor there.
+ */
+export function reachWith(g: Game, b: Bird, path: number): number {
+  if (!FLOCK[b.kind].paths || !canUpgrade(b.up, path)) return 0;
+  const up: Up = [b.up[0], b.up[1]];
+  up[path]++;
+  const then: Game = { ...g, towers: g.towers.map((t) => (t === b ? { ...t, up } : { ...t })), events: [] };
+  restat(then);
+  const reach = ringOf(then.towers[g.towers.indexOf(b)].s);
+  return Math.abs(reach - ringOf(b.s)) < 1 ? 0 : reach;
 }

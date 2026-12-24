@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, PerkId } from "./types";
-import { FLOCK, FLOCK_ORDER } from "./flock";
+import { FLOCK, FLOCK_ORDER, canUpgrade } from "./flock";
 import { isFull } from "./honours";
 import { MARKET_LATER, PERKS, isPerk, type Perk } from "./perks";
 import { restat } from "./restat";
@@ -94,6 +94,9 @@ export function stepCost(g: Game, kind: FlockId, path: number, i: number): numbe
   const { cost } = FLOCK[kind].paths![path][i];
   return has(g, path === 0 ? "red" : "blue") ? tidy(cost * RIBBON) : cost;
 }
+
+/** Whether a bird has a next step on one of her paths, and there is corn for it now. */
+export const canStep = (g: Game, b: Bird, path: number): boolean => !!FLOCK[b.kind].paths && canUpgrade(b.up, path) && g.corn >= stepCost(g, b.kind, path, b.up[path]);
 
 /** What it would cost to have a bird like this one again. Nobody sells for more, or a perk would be a way to make corn. */
 export function costAgain(g: Game, b: Bird): number {

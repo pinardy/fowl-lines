@@ -42,6 +42,8 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
+  /** Which path of the picked bird is being thought about, if either. */
+  trying: number | null;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -66,6 +68,8 @@ export function useLoop(given: Given) {
     let last = performance.now();
     let owed = 0;
     let clock = 0;
+    // The same, but it goes on while the yard is stopped, for what is there to help the player and not part of the yard.
+    let awake = 0;
     let drawn = 0;
     let backdrop: Backdrop | null = null;
     let shown = "";
@@ -104,7 +108,7 @@ export function useLoop(given: Given) {
 
     /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, frozen, placing, moving, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -132,6 +136,10 @@ export function useLoop(given: Given) {
         ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        // Only while nothing is moving, with nothing in the way and nothing in hand.
+        marks: (g.phase === "build" || frozen) && !sheet && !placing,
+        now: awake,
+        trying,
       });
     };
 
@@ -141,6 +149,7 @@ export function useLoop(given: Given) {
       last = time;
       // The flames, the snow and everybody's breath stop too.
       if (!latest.current.frozen) clock += passed / TICK;
+      awake += passed / TICK;
       draw(g, time, run(g, passed));
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
       const [state, counts] = shownOf(g, latest.current.selected);
