@@ -6,7 +6,7 @@ import { BIRD_ROOM, YARDS } from "./yards";
 // What the ground does for whoever is on it: the dark, the hay bales and the mud.
 
 /** The share of her range a bird loses in the dark, and the share she gains on a bale. */
-export const DARK = 0.25;
+export const DARK = 0.15;
 export const HAY = 0.2;
 /** The share of its speed a raider loses in mud, and a boss. */
 export const MUD = 0.3;

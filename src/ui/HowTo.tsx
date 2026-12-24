@@ -73,7 +73,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
                 <p>
                   <b>Mind where she stands.</b>
                   {
-                    " A hay bale gives her 20% more range. After dark she loses 25%, unless she is in Dot's lantern light (Rusty does not mind). Mud slows whoever walks through it."
+                    " A hay bale gives her 20% more range. After dark she loses 15%, unless she is in Dot's lantern light (Rusty does not mind). Mud slows whoever walks through it."
                   }
                 </p>
               </div>

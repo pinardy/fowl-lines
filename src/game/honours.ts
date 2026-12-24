@@ -4,7 +4,7 @@ import { ROUNDS } from "./yards";
 // Reasons to come back: the medals a yard can be won with, and the handicaps it can be played under.
 
 /** The most birds at once for "Small flock", and the rounds to send early for "In a hurry". */
-export const FEW = 12;
+export const FEW = 15;
 export const HURRIED = 15;
 
 export interface Medal {

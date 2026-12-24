@@ -10,7 +10,7 @@ import { halved } from "./honours";
 /** The most rounds that can be out at once. */
 export const MOST_OUT = 3;
 /** A round sent early pays this share of its usual corn, for each round it lands on top of that is all still there. */
-export const EARLY_SHARE = 0.75;
+export const EARLY_SHARE = 0.6;
 /** A round sent early counts towards the medal if at least this much of the one before it was still about. */
 export const BRAVE = 0.5;
 

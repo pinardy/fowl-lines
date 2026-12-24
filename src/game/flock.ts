@@ -101,7 +101,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     shot: "clod",
     tip: "Her lantern shows up moles. Her clods bring down birds.",
     blurb:
-      "Speckled and unbothered. A mole in her lantern's light can be hit by everyone. Her clods do little harm on the ground, but four times as much to anything in the air.",
+      "Speckled and unbothered. A mole in her lantern's light can be hit by everyone, and after dark the others see as far in it as they do by day. Her clods do little harm on the ground, but four times as much to anything in the air.",
     colors: { body: "#d6d0c8", belly: "#b9b2a9", wing: "#aaa39a", comb: "#cf5d4f", beak: STRAW, leg: STRAW, tail: "#aaa39a", eye: INK },
     look: { comb: 0.8, wattle: 0.8, tail: "tuft", spots: "#8d867e", lantern: true },
     base: { range: 150, rate: 0.95, dmg: 1, pierce: 1, speed: 520, flyer: 4 },

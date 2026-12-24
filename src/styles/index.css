@@ -1799,7 +1799,7 @@ button:focus-visible {
 .tricks {
   position: absolute;
   left: 76px;
-  bottom: 8px;
+  bottom: 5px;
   display: flex;
   gap: 8px;
   pointer-events: none;
@@ -1948,14 +1948,18 @@ button:focus-visible {
   color: var(--cream-deep);
 }
 
+.phone .tricks {
+  bottom: 4px;
+}
+
 .phone .tricks button {
   width: 86px;
-  height: 84px;
+  height: 74px;
 }
 
 .phone .tricks canvas {
-  width: 72px !important;
-  height: 64px !important;
+  width: 66px !important;
+  height: 58px !important;
 }
 
 .phone .tricks b {

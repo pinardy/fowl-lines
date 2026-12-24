@@ -281,7 +281,7 @@ describe("a yard with two paths", () => {
 
   it("is lost by minding only one of them", () => {
     const g = rich(GAPS);
-    for (const [x, y] of [[700, 120], [750, 120], [800, 120], [570, 220], [670, 246], [520, 270]]) put(g, "henrietta", x, y);
+    for (const [x, y] of [[650, 250], [700, 250], [750, 250], [760, 200], [870, 240], [870, 120]]) put(g, "henrietta", x, y);
     while (g.round < 10 && g.phase !== "lost") {
       sendRound(g);
       while (g.phase === "wave") step(g);
