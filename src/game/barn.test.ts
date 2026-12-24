@@ -20,7 +20,7 @@ import { bring, copy, put, rich, round, run, saved, until } from "./testing";
 const BARN = YARDS.findIndex((yard) => yard.name === "The Barn");
 const LOFT = YARDS[BARN].loft!;
 const barn = (): Game => round(rich(BARN));
-const CLIMBERS: RaiderId[] = ["weasel", "stoat", "raccoon", "ratking", "magpie", "hawk"];
+const CLIMBERS: RaiderId[] = ["weasel", "stoat", "raccoon", "ratking", "magpie", "hawk", "rook"];
 
 describe("the way along the beams", () => {
   it("is taken by whoever can climb or fly, and by nobody else", () => {

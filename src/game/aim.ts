@@ -1,6 +1,7 @@
 import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
 import { heightOf } from "./loft";
+import { isCurled } from "./hedgehog";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { isFlying, isOnWing, isUnder, progress } from "./state";
@@ -41,6 +42,8 @@ export function pickTarget(g: Game, b: Bird, not: Raider[] = []): Raider | null 
     let score = b.aim === "first" ? far : b.aim === "last" ? -far : b.aim === "close" ? -dist : (r.hp + r.bucket) * 10000 + r.d;
     // Clover would sooner have one with no honey on it yet.
     if (b.kind === "clover" && r.slowUntil - g.tick < 30) score += 1000000000;
+    // Nobody throws at a ball of spines while there is somebody else about, unless a boot would knock it over.
+    if (isCurled(g, r) && b.kind !== "duke") score -= 10000000000;
     if (score > top) {
       top = score;
       best = r;

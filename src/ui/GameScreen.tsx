@@ -24,6 +24,7 @@ import { Particles } from "../render/particles";
 import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
+import { useRobbed } from "./CornChip";
 import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
@@ -150,10 +151,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     }, BREATHER);
 
   const [alarm, raise] = useAlarm();
+  const [robbed, tellCorn] = useRobbed();
   const onEvent = (e: GameEvent) => {
     const g = game.current;
     hear(e);
     raise(e);
+    tellCorn(e);
     switch (e.t) {
       case "round": {
         setBanner({ n: e.n, boss: e.boss, early: e.early });
@@ -343,7 +346,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     <div className="game">
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
       {frozen && <div className="frost" />}
-      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
+      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
       {banner && <Banner key={banner.n} map={g.map} {...banner} />}
       {coming.length > 0 && (
         <Scout

@@ -3,6 +3,7 @@ import { canAim, canHit, isOutOfBounds, pickTarget } from "./aim";
 import { hurt, shove, show } from "./blows";
 import { liftOf } from "./ground";
 import { heightOf, knockOff } from "./loft";
+import { isCurled } from "./hedgehog";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { isFlying, isOnWing, isUnder, isWinged, pushedBack, raiderOf } from "./state";
@@ -75,7 +76,8 @@ export function runGoose(g: Game, b: Bird, pace: number) {
   b.cd = Math.max(0, b.cd - pace);
   if (b.out) b.out.t++;
   let prey = raiderOf(g, b.out?.prey ?? 0);
-  if (prey && (!isAbove(g, prey) || gap(prey, b) > s.range * LEASH)) prey = undefined;
+  // Nor does she hang on to a beakful of spines, if there is anybody else.
+  if (prey && (!isAbove(g, prey) || gap(prey, b) > s.range * LEASH || isCurled(g, prey))) prey = undefined;
   if (!prey) {
     if (b.out) {
       b.out.prey = 0;

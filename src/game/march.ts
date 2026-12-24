@@ -4,6 +4,7 @@ import { BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
 import { frostShare, isSliding } from "./frost";
 import { mudShare } from "./ground";
+import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
 import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
@@ -12,6 +13,7 @@ import { LADEN, snatch } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { restat } from "./restat";
 import { isUp, wadeShare } from "./river";
+import { pinch } from "./rook";
 import { HZ } from "./rounds";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
@@ -31,13 +33,13 @@ const GROUNDED = 0.6;
 /** What bees and burning do to it, once a second. */
 function smart(g: Game, r: Raider) {
   if ((g.tick + r.id) % HZ) return;
-  if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true });
-  if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true });
+  if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true, under: true });
+  if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true, under: true });
 }
 
 /** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
 function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
-  if (r.stunUntil > g.tick || r.windup > 0 || r.leap) return 0;
+  if (r.stunUntil > g.tick || r.windup > 0 || r.leap || isHuddled(g, r)) return 0;
   const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
   let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
@@ -63,7 +65,7 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.windup > 0) return;
+  if (r.stunUntil > g.tick || r.windup > 0 || isHuddled(g, r)) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;
@@ -95,7 +97,7 @@ function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
     flee(g, r, loseEggs(g, r.loot, true));
-  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r)) {
+  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r) && !pinch(g, r)) {
     r.hp = 0;
     const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
     g.events.push({ t: "in", kind: r.kind, eggs });

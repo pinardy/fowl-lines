@@ -772,6 +772,32 @@
   display: none;
 }
 
+/* In a real crowd the last few make way for how many of them there are, unless there is room. */
+.next .extra {
+  display: none;
+}
+
+.next .rest {
+  flex: none;
+  margin: auto 3px;
+  font-size: 18px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--cream);
+}
+
+.phone .next .rest {
+  font-size: 23px;
+}
+
+.phone.roomy .next .extra {
+  display: flex;
+}
+
+.phone.roomy .next .rest {
+  display: none;
+}
+
 .send-row {
   display: flex;
   gap: 7px;
