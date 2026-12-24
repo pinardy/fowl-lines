@@ -3,7 +3,7 @@ import { FLOCK } from "./flock";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
-import { ROUNDS } from "./yards";
+import { ROUNDS, YARDS } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -24,10 +24,10 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     bring: ["ziggy", "duke", "pepper"],
     ahead: 1,
   },
-  magpie: { text: "Flies fast. Honey and boots can't reach it, but Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
+  magpie: { text: "Flies fast, too high for boots. Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
   stoat: {
-    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom holds it up both ways.",
-    bring: ["tom", "clover", "pip"],
+    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom and Mabel hold it up both ways.",
+    bring: ["tom", "goose", "clover"],
     ahead: 1,
   },
   mole: {
@@ -38,19 +38,29 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
   hawk: {
     text: "Flies, and is tougher than a magpie. Dot's clods do 4 times the damage, and Rusty's crow brings it down to the ground.",
-    bring: ["dot", "rusty"],
+    bring: ["dot", "owl", "rusty"],
     ahead: 1,
   },
-  badger: { text: "Slow, but has 7 times the health of a fox. Stick it in honey and hit it hard.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  badger: { text: "Slow, but has 7 times the health of a fox. Hold it with honey or Mabel, and hit it hard.", bring: ["duke", "goose", "clover"], ahead: 1 },
   skunk: {
     text: "Chickens near it throw 40% slower. See it off from further away than the smell reaches.",
     bring: ["ziggy", "puddles", "duke"],
     ahead: 1,
   },
-  wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  raccoon: {
+    text: "Runs off with a chicken from beside the path. See him off before the hedge to get her back.",
+    bring: ["tom", "goose", "clover"],
+    ahead: 1,
+  },
+  wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "goose"], ahead: 1 },
   sow: {
     text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
     bring: ["duke", "puddles", "pepper"],
+    ahead: 1,
+  },
+  ratking: {
+    text: "Gets up the last 3 raiders seen off near him. Set your best chicken to aim at Strong.",
+    bring: ["ziggy", "duke", "rusty"],
     ahead: 1,
   },
   reynard: {
@@ -67,18 +77,27 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
 };
 
-const firsts = new Map<RaiderId, number>();
-/** The round a kind of raider is first seen in. */
-export function firstRound(kind: RaiderId): number | undefined {
-  if (!firsts.size)
-    for (let round = ROUNDS; round >= 1; round--)
-      for (const k of kindsIn(round)) {
-        firsts.set(k, round);
-        // Piglets are not down to come at all. They are first seen when their mother is.
-        const { litter } = RAIDERS[k];
-        if (litter) firsts.set(litter.kind, round);
-      }
-  return firsts.get(kind);
+const firsts = new Map<number, Map<RaiderId, number>>();
+/** The round each kind of raider is first seen in, in one yard. */
+function firstsIn(map: number): Map<RaiderId, number> {
+  let all = firsts.get(map);
+  if (all) return all;
+  firsts.set(map, (all = new Map()));
+  for (let round = ROUNDS; round >= 1; round--)
+    for (const k of kindsIn(map, round)) {
+      all.set(k, round);
+      // Piglets are not down to come at all. They are first seen when their mother is.
+      const { litter } = RAIDERS[k];
+      if (litter) all.set(litter.kind, round);
+    }
+  return all;
+}
+
+/** The round a kind of raider is first seen in, in one yard or, with none given, in whichever has it soonest. */
+export function firstRound(kind: RaiderId, map?: number): number | undefined {
+  if (map !== undefined) return firstsIn(map).get(kind);
+  const all = YARDS.map((_, i) => firstsIn(i).get(kind)).filter((round) => round !== undefined);
+  return all.length ? Math.min(...all) : undefined;
 }
 
 export interface Warning {
@@ -105,11 +124,11 @@ export function warnings(g: Game, met: readonly string[], read: ReadonlySet<stri
     const advice = ADVICE[kind];
     if (!advice) continue;
     let round = soonest;
-    while (round <= soonest + advice.ahead && !kindsIn(round).includes(kind)) round++;
+    while (round <= soonest + advice.ahead && !kindsIn(g.map, round).includes(kind)) round++;
     if (round > soonest + advice.ahead || read.has(warningKey({ kind, round }))) continue;
     const bring = advice.bring.map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
     const ready = !bring.length || bring.some((b) => b.have) || (kind === "bucket" && g.towers.some((b) => b.s.bucket > 1));
-    if (round === firstRound(kind) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
+    if (round === firstRound(kind, g.map) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
       continue;
     out.push({ kind, round, next: round === soonest, text: advice.text, bring, ready, wait: !!advice.grave && !ready && round === soonest });
   }

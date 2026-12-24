@@ -1,6 +1,6 @@
-import type { Path, PathPoint, Yard } from "./types";
+import type { Path, PathPoint, Point, Yard } from "./types";
 
-// The four yards, and the paths through each of them.
+// The yards, and the paths through each of them.
 
 /** The size of a yard, in units. */
 export const WIDTH = 1040;
@@ -48,7 +48,7 @@ export const YARDS: readonly Yard[] = [
     name: "Mill Pond",
     grade: "Medium",
     time: "dusk",
-    corn: 320,
+    corn: 380,
     eggs: 20,
     blurb: "Three sides of a pond. Puddles has the run of the middle.",
     lanes: [
@@ -100,7 +100,7 @@ export const YARDS: readonly Yard[] = [
     corn: 600,
     eggs: 20,
     blurb: "Two gaps in the hedge, and one henhouse. Mind both.",
-    tip: "Raiders come both ways here, turn and turn about. A chicken in the middle can reach both paths.",
+    tip: "Look by each gap to see who is coming that way. A chicken in the middle can reach both paths.",
     // Side by side through the middle, or half the flock would never have anything to do.
     lanes: [
       [
@@ -138,16 +138,142 @@ export const YARDS: readonly Yard[] = [
       { lane: 1, from: 640, to: 790 },
     ],
   },
+  {
+    name: "Old Orchard",
+    grade: "Medium",
+    time: "day",
+    corn: 400,
+    eggs: 20,
+    blurb: "Apple trees stop throws. Pick your spot.",
+    tip: "Trees stop throws. She can't see into the dark part of her ring.",
+    lanes: [
+      [
+        [1070, 650],
+        [850, 650],
+        [850, 190],
+        [650, 190],
+        [650, 600],
+        [450, 600],
+        [450, 210],
+        [250, 210],
+        [250, 560],
+        [40, 560],
+      ],
+    ],
+    ponds: [{ x: 550, y: 400, rx: 46, ry: 50 }],
+    bales: [
+      { x: 750, y: 400 },
+      { x: 350, y: 420 },
+    ],
+    mud: [
+      { lane: 0, from: 1000, to: 1130 },
+      { lane: 0, from: 2000, to: 2140 },
+    ],
+    // Each is far enough below the path above it not to hide who is on it.
+    trees: [
+      { x: 750, y: 290, r: 26 },
+      { x: 750, y: 510, r: 26 },
+      { x: 550, y: 170, r: 26 },
+      { x: 550, y: 520, r: 26 },
+      { x: 350, y: 310, r: 26 },
+      { x: 350, y: 540, r: 26 },
+      { x: 150, y: 320, r: 26 },
+      { x: 910, y: 340, r: 26 },
+      { x: 150, y: 660, r: 26 },
+      { x: 330, y: 665, r: 26 },
+      { x: 150, y: 155, r: 26 },
+    ],
+  },
+  {
+    name: "The Ford",
+    grade: "Medium",
+    time: "dusk",
+    corn: 320,
+    eggs: 20,
+    blurb: "The river floods in the rain. The best spots get wet.",
+    tip: "It rains every fourth round, and the marked bank floods.",
+    lanes: [
+      [
+        [1070, 190],
+        [620, 190],
+        [620, 450],
+        [420, 450],
+        [420, 190],
+        [160, 190],
+        [160, 430],
+        [40, 430],
+      ],
+    ],
+    ponds: [],
+    bales: [
+      { x: 720, y: 330 },
+      { x: 290, y: 340 },
+    ],
+    mud: [{ lane: 0, from: 1440, to: 1560 }],
+    river: {
+      line: [
+        [540, 20],
+        [540, 170],
+        [510, 310],
+        [520, 450],
+        [525, 570],
+        [610, 760],
+      ],
+      half: 25,
+      flood: 74,
+    },
+  },
+  {
+    name: "Winter Yard",
+    grade: "Hard",
+    time: "day",
+    corn: 400,
+    eggs: 20,
+    blurb: "Ice on the path. Melt it, or mind it.",
+    tip: "Raiders slide fast on ice. A brazier melts it.",
+    lanes: [
+      [
+        [1070, 520],
+        [860, 520],
+        [860, 180],
+        [640, 180],
+        [330, 590],
+        [170, 590],
+        [170, 330],
+        [40, 330],
+      ],
+    ],
+    // Not frozen over: Puddles has seen to that.
+    ponds: [
+      { x: 690, y: 440, rx: 84, ry: 52 },
+    ],
+    bales: [
+      { x: 740, y: 270 },
+      { x: 330, y: 440 },
+    ],
+    mud: [],
+    frost: {
+      ice: [
+        { lane: 0, from: 260, to: 470 },
+        { lane: 0, from: 800, to: 1190 },
+      ],
+      snow: [
+        { lane: 0, from: 560, to: 690 },
+        { lane: 0, from: 1290, to: 1360 },
+        { lane: 0, from: 1450, to: 1590 },
+      ],
+    },
+  },
 ];
 
 /** Rounds to hold to win a yard. */
 export const ROUNDS = 30;
 /** The gap between a path's points, and how far from a corner it starts to turn. */
-const STEP = 4;
+export const STEP = 4;
 const BEND = 46;
 
 /** Rounds off a path's corners, then lays points along the result an even step apart. */
-function layPath(corners: Yard["lanes"][number]): Path {
+export function layPath(corners: Yard["lanes"][number]): Path {
   const pts: [number, number][] = [corners[0]];
   for (let i = 1; i < corners.length - 1; i++) {
     const [ax, ay] = corners[i - 1];
@@ -219,6 +345,12 @@ export function nearestOn(path: Path, x: number, y: number) {
     }
   }
   return { gap: Math.sqrt(best), d: at * STEP };
+}
+
+/** Which way a bird looks from a place that is not on a path: towards the nearest one. */
+export function faceAt(map: number, { x, y }: Point): 1 | -1 {
+  const near = nearestLane(map, x, y);
+  return pathOf(map, near.lane).xs[Math.round(near.d / STEP)] >= x ? 1 : -1;
 }
 
 /** The nearest place on any of a yard's paths, and which path that is. */

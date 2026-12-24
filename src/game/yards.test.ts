@@ -221,9 +221,8 @@ describe("a yard with two paths", () => {
   const paths = pathsOf(GAPS);
   const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
-  it("is last, so that what was kept about the others still fits them", () => {
-    expect(GAPS).toBe(YARDS.length - 1);
-    expect(YARDS.slice(0, 3).map((yard) => yard.name)).toEqual(["Long Meadow", "Mill Pond", "Short Cut"]);
+  it("stays where it is in the list, as do the rest, so that what was kept about them still fits", () => {
+    expect(YARDS.map((yard) => yard.name)).toEqual(["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps", "Old Orchard", "The Ford", "Winter Yard"]);
   });
 
   it("brings both of them to the one door, and keeps them apart until then", () => {
@@ -259,21 +258,24 @@ describe("a yard with two paths", () => {
     expect(r.d).toBeGreaterThan(450);
   });
 
-  it("has raiders on both paths in every round, and as good as shares each kind out", () => {
+  it("has raiders on both paths in every round, and the quick ones on another path from the slow ones in most", () => {
+    let parted = 0;
     for (let round = 1; round <= ROUNDS + 10; round++) {
-      const queue = queueFor(round, 0, 2);
-      const count = (kind: RaiderId, lane: number) => queue.filter((c) => c.kind === kind && c.lane === lane).length;
-      for (const { kind } of queue) expect(Math.abs(count(kind, 0) - count(kind, 1))).toBeLessThanOrEqual(1);
-      expect(new Set(queue.map((c) => c.lane)).size).toBe(2);
-      expect(queueFor(round, 0, 2)).toEqual(queue);
+      const queue = queueFor(GAPS, round, 0);
+      expect(queueFor(GAPS, round, 0)).toEqual(queue);
+      const there = [0, 1].map((lane) => queue.filter((c) => c.lane === lane));
+      for (const some of there) expect(some.length > 2 || some.some((c) => RAIDERS[c.kind].boss)).toBe(true);
+      const pace = there.map((some) => some.reduce((sum, c) => sum + RAIDERS[c.kind].speed, 0) / some.length);
+      if (Math.abs(pace[0] - pace[1]) > 12) parted++;
     }
+    expect(parted).toBeGreaterThan(20);
   });
 
   it("does not let a boss who comes alone take the same path every time", () => {
     const alone = new Set<number>();
     for (let round = 1; round <= ROUNDS; round++)
       for (const boss of ["reynard", "bruin"]) {
-        const these = queueFor(round, 0, 2).filter((c) => c.kind === boss);
+        const these = queueFor(GAPS, round, 0).filter((c) => c.kind === boss);
         if (these.length === 1) alone.add(these[0].lane);
       }
     expect([...alone].sort()).toEqual([0, 1]);

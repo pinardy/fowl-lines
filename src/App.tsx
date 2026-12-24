@@ -5,7 +5,7 @@ import { setMusicOn, startMusic } from "./audio/music";
 import { play, setMuted, unlockAudio } from "./audio/sounds";
 import { GameScreen } from "./ui/GameScreen";
 import { Stage } from "./ui/stage";
-import { copyGame, writeStore, type Change, type Store } from "./ui/store";
+import { copyGame, freshSeed, writeStore, type Change, type Store } from "./ui/store";
 import { Title } from "./ui/Title";
 
 export function App({ first }: { first: Store }) {
@@ -42,7 +42,7 @@ export function App({ first }: { first: Store }) {
       ) : (
         <Title
           store={store}
-          onPlay={(map) => start(newGame(map, store.rules))}
+          onPlay={(map) => start(newGame(map, store.rules, freshSeed()))}
           onCarryOn={() => store.game && start(copyGame(store.game))}
           onRules={(rules) => change(() => ({ rules }))}
           onMute={() => {

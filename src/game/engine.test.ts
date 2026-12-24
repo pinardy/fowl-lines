@@ -56,8 +56,8 @@ describe("rounds", () => {
   it("brings in every kind of raider, the bear last", () => {
     for (const kind of RAIDER_ORDER) expect(firstRound(kind)).toBeGreaterThan(0);
     expect(firstRound("bruin")).toBe(ROUNDS);
-    expect(queueFor(1, 0)).toHaveLength(8);
-    expect(kindsIn(ROUNDS + 5)).toContain("bruin");
+    expect(queueFor(0, 1, 0)).toHaveLength(8);
+    expect(kindsIn(0, ROUNDS + 5)).toContain("bruin");
   });
 
   it("is lost when nobody is there to stop them", () => {

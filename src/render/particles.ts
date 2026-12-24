@@ -1,4 +1,5 @@
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { drawHeart } from "./friends";
 import { text } from "./text";
 
 // Sparks, feathers, smoke, clods and splats. The engine only says that
@@ -6,7 +7,7 @@ import { text } from "./text";
 // the yard, so it is free to use Math.random.
 
 type Ctx = CanvasRenderingContext2D;
-type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash";
+type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash" | "heart";
 
 interface Particle {
   kind: Kind;
@@ -117,6 +118,10 @@ function drawParticle(ctx: Ctx, p: Particle, words: number) {
         ctx.closePath();
         ctx.fill();
       }
+      break;
+    case "heart":
+      ctx.globalAlpha = Math.min(1, (p.life - p.t) / 16);
+      drawHeart(ctx, 0, 0, p.size * Math.min(1, 0.4 + p.t / 10));
       break;
     case "drop":
       ctx.globalAlpha = Math.min(1, (p.life - p.t) / 8);
@@ -236,6 +241,12 @@ export class Particles {
         vr: spread(0.3),
       });
     }
+  }
+
+  /** Hearts, going up. */
+  hearts(x: number, y: number, count: number, size: number) {
+    for (let i = 0; i < count; i++)
+      this.add("heart", x + (i - (count - 1) / 2) * size * 2, y - (i % 2) * size, { vx: spread(0.3), vy: -0.5 - rnd() * 0.4, life: 46 + rnd() * 20, size: size * (0.8 + rnd() * 0.4) });
   }
 
   dust(x: number, y: number, color: string, count: number) {

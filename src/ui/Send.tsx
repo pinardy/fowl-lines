@@ -1,10 +1,12 @@
 import { memo } from "react";
 import type { Phase } from "../game/types";
 import { kindsIn } from "../game/rounds";
+import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { Corn, Icon } from "./Icons";
 import { RaiderPicture } from "./Pictures";
 
 interface Props {
+  map: number;
   /** Rounds held, and the last one sent. */
   round: number;
   last: number;
@@ -27,16 +29,18 @@ interface Props {
 }
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
-export const Send = memo(function Send({ round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
+export const Send = memo(function Send({ map, round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
   const busy = phase === "wave";
   // While the player makes up their mind about the next round, that is the one to show.
   const ahead = !busy || armed;
-  const kinds = ahead ? kindsIn(last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(last - i)).flat();
+  const kinds = ahead ? kindsIn(map, last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(map, last - i)).flat();
+  const piece = ahead ? setPieceOf(map, last + 1) : null;
   return (
     <div className="send">
-      <div className="next">
+      <div className={`next${piece ? " odd" : ""}`}>
         <span>{ahead ? "Next" : "Now"}</span>
-        {[...new Set(kinds)].slice(0, 5).map((kind) => (
+        {piece && <em className={`piece ${piece}`}>{SET_PIECES[piece].name}</em>}
+        {[...new Set(kinds)].slice(0, piece ? 3 : 5).map((kind) => (
           <RaiderPicture key={kind} kind={kind} w={34} h={30} />
         ))}
       </div>

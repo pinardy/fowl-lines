@@ -1,8 +1,12 @@
 import type { Daylight, Path, Pond } from "../game/types";
+import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { paintBale, paintMud } from "./ground";
+import { paintFord, paintRiver } from "./river";
 import { oval } from "./things";
+import { paintTrees } from "./trees";
+import { paintWinterHedge, paintWinterYard } from "./winter";
 
 // The yard itself, painted once for each size of screen: sky, hills and a fence behind; the henhouse
 // on the left; the grass, the ponds and the path in the middle; and the hedge the raiders come through on the
@@ -11,9 +15,9 @@ import { oval } from "./things";
 type Ctx = CanvasRenderingContext2D;
 
 /** Where the ground starts, the henhouse wall ends, and the hedge begins. */
-const HORIZON = 46;
-const WALL = 62;
-const HEDGE = 962;
+export const HORIZON = 46;
+export const WALL = 62;
+export const HEDGE = 962;
 
 interface Sky {
   stops: [number, string][];
@@ -71,8 +75,21 @@ const SKIES: Record<Daylight, Sky> = {
   },
 };
 
+/** Any yard under a full moon: as blue as the night, but light enough to see right across. */
+export const MOONLIT: Sky = {
+  ...SKIES.night,
+  stops: [
+    [0, "#1a2350"],
+    [1, "#5a72a8"],
+  ],
+  far: "#3a4a78",
+  near: "#2f4f62",
+  wash: "#a3b6ee",
+  cloud: "#5f70a4",
+};
+
 /** Cheap repeatable noise so scattered details stay put between repaints. */
-function scatter(seed: number) {
+export function scatter(seed: number) {
   let s = seed;
   return () => {
     s = (s * 16807) % 2147483647;
@@ -80,12 +97,12 @@ function scatter(seed: number) {
   };
 }
 
-function rect(ctx: Ctx, x: number, y: number, w: number, h: number, fill: string | CanvasGradient) {
+export function rect(ctx: Ctx, x: number, y: number, w: number, h: number, fill: string | CanvasGradient) {
   ctx.fillStyle = fill;
   ctx.fillRect(x, y, w, h);
 }
 
-function hills(ctx: Ctx, w: number, y: number, floor: number, amp: number, period: number, phase: number, fill: string) {
+export function hills(ctx: Ctx, w: number, y: number, floor: number, amp: number, period: number, phase: number, fill: string) {
   ctx.fillStyle = fill;
   ctx.beginPath();
   ctx.moveTo(0, floor);
@@ -95,13 +112,13 @@ function hills(ctx: Ctx, w: number, y: number, floor: number, amp: number, perio
   ctx.fill();
 }
 
-function cloud(ctx: Ctx, x: number, y: number, s: number, fill: string) {
+export function cloud(ctx: Ctx, x: number, y: number, s: number, fill: string) {
   oval(ctx, x, y, 26 * s, 10 * s, fill);
   oval(ctx, x - 14 * s, y - 6 * s, 14 * s, 9 * s, fill);
   oval(ctx, x + 8 * s, y - 9 * s, 16 * s, 11 * s, fill);
 }
 
-function fence(ctx: Ctx, x0: number, x1: number, y: number, post: string, rail: string) {
+export function fence(ctx: Ctx, x0: number, x1: number, y: number, post: string, rail: string) {
   rect(ctx, x0, y + 7, x1 - x0, 4.5, rail);
   rect(ctx, x0, y + 18, x1 - x0, 4.5, rail);
   for (let x = x0 + 6; x < x1; x += 30) {
@@ -117,7 +134,7 @@ function fence(ctx: Ctx, x0: number, x1: number, y: number, post: string, rail: 
   }
 }
 
-function pine(ctx: Ctx, x: number, y: number, s: number, fill: string, cap: string) {
+export function pine(ctx: Ctx, x: number, y: number, s: number, fill: string, cap: string) {
   rect(ctx, x - 1.5 * s, y - 6 * s, 3 * s, 6 * s, "#5a3421");
   for (let i = 0; i < 3; i++) {
     const top = y - (30 - i * 8) * s;
@@ -140,7 +157,7 @@ function pine(ctx: Ctx, x: number, y: number, s: number, fill: string, cap: stri
 }
 
 /** A barn on the skyline: red boards, a darker roof, a hayloft door. */
-function barn(ctx: Ctx, x: number, y: number, s: number) {
+export function barn(ctx: Ctx, x: number, y: number, s: number) {
   rect(ctx, x - 30 * s, y - 34 * s, 60 * s, 34 * s, BARN);
   ctx.fillStyle = BARN_DEEP;
   ctx.beginPath();
@@ -189,7 +206,7 @@ function nest(ctx: Ctx, x: number, y: number, s: number) {
 }
 
 /** The henhouse wall down the left of the yard, with the way in where the path meets it. */
-function henhouse(ctx: Ctx, doorY: number) {
+export function henhouse(ctx: Ctx, doorY: number) {
   const top = HORIZON - 6;
   rect(ctx, 0, top, WALL, HEIGHT - top, BARN);
   ctx.fillStyle = BARN_DEEP;
@@ -259,7 +276,7 @@ function pond(ctx: Ctx, p: Pond, n: number) {
 }
 
 /** Every path in one go, so that where two of them meet there is no seam. */
-function tracePaths(ctx: Ctx, map: number) {
+export function tracePaths(ctx: Ctx, map: number) {
   ctx.beginPath();
   for (const path of pathsOf(map)) {
     ctx.moveTo(path.xs[0], path.ys[0]);
@@ -268,25 +285,47 @@ function tracePaths(ctx: Ctx, map: number) {
   }
 }
 
-/** Paints a whole yard, all but the hedge. */
-export function paintYard(ctx: Ctx, map: number) {
+/** The moon at its fullest, in the bit of sky the buttons do not cover. */
+export function fullMoon(ctx: Ctx) {
+  const x = WIDTH * 0.755;
+  oval(ctx, x, 23, 34, 34, "rgba(246,239,212,0.16)");
+  oval(ctx, x, 23, 26, 26, "rgba(246,239,212,0.25)");
+  oval(ctx, x, 23, 19, 19, "#fbf5dc");
+  for (const [dx, dy, r] of [
+    [-6, -4, 4],
+    [5, 3, 5],
+    [-4, 8, 2.6],
+    [7, -8, 2.4],
+  ])
+    oval(ctx, x + dx, 23 + dy, r, r * 0.9, "#e6dcb8");
+}
+
+/** Paints a whole yard, all but the hedge, as it always is or with a full moon up. */
+export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
-  const sky = SKIES[yard.time];
+  if (yard.frost) return paintWinterYard(ctx, map, moon);
+  const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
   const light = ctx.createLinearGradient(0, 0, 0, HORIZON);
   for (const [stop, color] of sky.stops) light.addColorStop(stop, color);
   rect(ctx, 0, 0, w, HORIZON + 12, light);
-  if (yard.time === "night") {
+  if (moon || yard.time === "night") {
+    // Stars that are only out for the moon have a scatter of their own, so that nothing on the ground moves under it.
+    const star = yard.time === "night" ? rnd : scatter(19 + map);
     ctx.fillStyle = CREAM;
     for (let i = 0; i < 46; i++) {
-      const size = 0.7 + rnd() * 1.3;
-      ctx.globalAlpha = 0.4 + rnd() * 0.6;
-      ctx.fillRect(rnd() * w, rnd() * HORIZON * 0.8, size, size);
+      const size = 0.7 + star() * 1.3;
+      ctx.globalAlpha = 0.4 + star() * 0.6;
+      ctx.fillRect(star() * w, star() * HORIZON * 0.8, size, size);
     }
     ctx.globalAlpha = 1;
-    oval(ctx, w * 0.8, 22, 13, 13, "#f6efd4");
-    oval(ctx, w * 0.8 + 6, 19, 11, 11, sky.stops[0][1]);
+    if (!moon) {
+      oval(ctx, w * 0.8, 22, 13, 13, "#f6efd4");
+      oval(ctx, w * 0.8 + 6, 19, 11, 11, sky.stops[0][1]);
+    } else {
+      fullMoon(ctx);
+    }
   } else {
     const day = yard.time === "day";
     const sunX = w * (day ? 0.82 : 0.7);
@@ -313,6 +352,7 @@ export function paintYard(ctx: Ctx, map: number) {
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
   for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
+  paintRiver(ctx, map, scatter(311 + map));
   // The paths: their edges, then the trodden middle.
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
@@ -342,6 +382,7 @@ export function paintYard(ctx: Ctx, map: number) {
     }
   const loose = scatter(501 + map * 31);
   for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
+  paintFord(ctx, map, scatter(733 + map));
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {
     const x = WALL + 34 + rnd() * (w - WALL - 34);
@@ -350,7 +391,7 @@ export function paintYard(ctx: Ctx, map: number) {
     for (const p of yard.ponds) {
       if (((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1) wet = true;
     }
-    if (wet || paths.some((path) => onPath(path, x, y))) continue;
+    if (wet || inRiver(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
     if (rnd() < 0.22 && x < HEDGE) {
       oval(ctx, x, y, 2.6, 2.6, CREAM);
       oval(ctx, x, y, 1.1, 1.1, STRAW);
@@ -368,6 +409,7 @@ export function paintYard(ctx: Ctx, map: number) {
     ctx.stroke();
   }
   for (const bale of yard.bales) paintBale(ctx, bale, loose);
+  paintTrees(ctx, map);
   // The fence, the henhouse, and the evening over all of it. The paths all end at the one door.
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
@@ -379,7 +421,7 @@ export function paintYard(ctx: Ctx, map: number) {
   }
 }
 
-function onPath(path: Path, x: number, y: number): boolean {
+export function onPath(path: Path, x: number, y: number): boolean {
   const reach = (PATH_HALF + 8) ** 2;
   for (let i = 0; i < path.n; i += 3) {
     if ((path.xs[i] - x) ** 2 + (path.ys[i] - y) ** 2 < reach) return true;
@@ -388,9 +430,10 @@ function onPath(path: Path, x: number, y: number): boolean {
 }
 
 /** The hedge on the right, which the raiders come out from behind. */
-function paintHedge(ctx: Ctx, map: number) {
+function paintHedge(ctx: Ctx, map: number, moon: boolean) {
+  if (YARDS[map].frost) return paintWinterHedge(ctx, moon);
   const rnd = scatter(1234);
-  const [dark, light, tip] = SKIES[YARDS[map].time].hedge;
+  const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);
   for (let y = HORIZON - 20; y < HEIGHT + 30; y += 30) oval(ctx, HEDGE + 30 + rnd() * 10, y, 34 + rnd() * 8, 27 + rnd() * 6, dark);
   for (let y = HORIZON - 6; y < HEIGHT + 30; y += 34) {
@@ -407,14 +450,14 @@ const GLOOM = "rgba(9,12,40,0.42)";
 /** How much of a lantern's reach is properly lit, before it starts to fail. */
 const LIT_TO = 0.92;
 
-/** Lays the dark over a night yard, with a hole in it for each lantern. */
-export function paintGloom(ctx: Ctx, k: number, lamps: readonly { x: number; y: number; r: number }[]) {
+/** Lays the dark over a night yard, or something else instead, with a hole in it for each lantern. */
+export function paintGloom(ctx: Ctx, k: number, lamps: readonly { x: number; y: number; r: number }[], murk: string = GLOOM) {
   const c = document.createElement("canvas");
   c.width = Math.round(WIDTH * k);
   c.height = Math.round(HEIGHT * k);
   const dark = c.getContext("2d")!;
   dark.setTransform(k, 0, 0, k, 0, 0);
-  rect(dark, 0, HORIZON + 10, WIDTH, HEIGHT, GLOOM);
+  rect(dark, 0, HORIZON + 10, WIDTH, HEIGHT, murk);
   dark.globalCompositeOperation = "destination-out";
   for (const { x, y, r } of lamps) {
     const hole = dark.createRadialGradient(x, y, 0, x, y, r);
@@ -439,27 +482,37 @@ export interface Backdrop {
   frontX: number;
   /** The yard and scale it was painted for. */
   key: string;
+  /** How far up the river is, and when that was so: see river.ts. */
+  tide?: { level: number; tick: number };
   /** The yard again with the lanterns' light on it: see `litYard` in scene.ts. */
   lit?: { c: HTMLCanvasElement; lamps: string };
+  /** And as the braziers have left it, in winter: see `thawedYard` in winter.ts. */
+  thaw?: { c: HTMLCanvasElement; fires: string };
 }
 
+/** What a backdrop goes by, so that it is painted again when any of this changes. */
+export const backdropKey = (map: number, k: number, moon: boolean): string => `${map}:${k}${moon ? ":moon" : ""}`;
+
 /** Paints a yard at `k` pixels to the unit, to be copied to the screen every frame. */
-export function makeBackdrop(map: number, k: number): Backdrop {
+export function makeBackdrop(map: number, k: number, moon: boolean = false): Backdrop {
   const back = document.createElement("canvas");
   back.width = Math.round(WIDTH * k);
   back.height = Math.round(HEIGHT * k);
   const ctx = back.getContext("2d")!;
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  paintYard(ctx, map);
+  paintYard(ctx, map, moon);
   const frontX = HEDGE - 16;
   const front = document.createElement("canvas");
   front.width = Math.round((WIDTH - frontX) * k);
   front.height = back.height;
   const fctx = front.getContext("2d")!;
   fctx.setTransform(k, 0, 0, k, -frontX * k, 0);
-  paintHedge(fctx, map);
-  return { back, front, frontX, key: `${map}:${k}` };
+  paintHedge(fctx, map, moon);
+  return { back, front, frontX, key: backdropKey(map, k, moon) };
 }
+
+/** What is multiplied over the ground of a yard, for whatever has to match it. */
+export const washOf = (map: number, moon: boolean): string | null => (moon ? MOONLIT : SKIES[YARDS[map].time]).wash;
 
 /** How strongly a lantern shows up, which depends on how dark it is. */
 export const lampGlow = (map: number): number => (YARDS[map].time === "night" ? 0.3 : YARDS[map].time === "dusk" ? 0.2 : 0.12);

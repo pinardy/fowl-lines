@@ -1,7 +1,12 @@
 import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
-import { DARK, HAY } from "../game/ground";
+import { friendOf } from "../game/friends";
+import { isBuried } from "../game/frost";
+import { DARK } from "../game/ground";
+import { hayOf, stepCost } from "../game/market";
+import { isUp } from "../game/river";
+import { isOn } from "../game/overlap";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";
@@ -22,14 +27,18 @@ interface Props {
   onUpgrade(id: number, path: number): void;
   onAim(id: number, aim: Aim): void;
   onSell(id: number): void;
+  /** She is on the part of the river's bank that floods, and what moves her off it, if she can be moved now. */
+  bank: boolean;
+  onMove?(id: number): void;
   onTrick(id: number): void;
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
-export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
+export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
   const def = FLOCK[t.kind];
-  const price = sellPrice(t);
-  const share = Math.round(((hay ? 1 + HAY : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
+  const price = sellPrice(t, g);
+  const share = Math.round(((hay ? 1 + hayOf(g) : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
+  const friend = friendOf(g, t);
   return (
     <div className="panel">
       <div className="panel-head">
@@ -50,11 +59,34 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
       </div>
       {t.s.range > 0 && (dark || hay) && (
         <div className={`footing${dark ? " dark" : ""}`}>
-          {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
+          {dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}
           <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
         </div>
       )}
-      {def.shot && (
+      {friend && (
+        <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
+          <BirdPicture kind={friend.bird.kind} w={30} h={30} />
+          <i>♥</i>
+          {friend.says}
+        </div>
+      )}
+      {bank && (
+        <div className="bank">
+          {isUp(g) ? "Soaked: very slow" : "Floods in the rain"}
+          {onMove && (
+            <button onClick={() => onMove(t.id)} aria-label={`Move ${def.name} to a dry spot, free`}>
+              Move
+            </button>
+          )}
+        </div>
+      )}
+      {isBuried(g, t) && (
+        <div className="footing dark">
+          Under snow
+          <b>Won't go off</b>
+        </div>
+      )}
+      {(def.shot || def.goes) && (
         <div className="aims" role="group" aria-label="Aims at">
           {AIMS.map((aim) => (
             <button key={aim} className={t.aim === aim ? "on" : ""} onClick={() => onAim(t.id, aim)} aria-pressed={t.aim === aim}>
@@ -79,7 +111,9 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
           const bought = t.up[path];
           const next = def.paths![path][bought];
           const open = canUpgrade(t.up, path);
-          const poor = !!next && corn < next.cost;
+          const cost = next ? stepCost(g, t.kind, path, bought) : 0;
+          const cheap = !!next && cost < next.cost;
+          const poor = !!next && corn < cost;
           return (
             <div key={path} className={`path p${path}${open ? "" : " shut"}`}>
               <div className="pips" aria-label={`${bought} of ${STEPS} bought`}>
@@ -93,9 +127,9 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
                   <b>{next.name}</b>
                   <p>{open ? next.blurb : "The other rosette is pinned on. A bird wears only one."}</p>
                   {open && (
-                    <button className={`buy${poor ? " poor" : ""}`} onClick={() => onUpgrade(t.id, path)} disabled={poor}>
+                    <button className={`buy${poor ? " poor" : ""}${cheap ? " cheap" : ""}`} onClick={() => onUpgrade(t.id, path)} disabled={poor}>
                       <Corn size={16} />
-                      {next.cost}
+                      {cost}
                     </button>
                   )}
                 </>

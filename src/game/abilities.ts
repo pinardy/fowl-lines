@@ -1,7 +1,10 @@
 import type { Bird, FlockId, Game, Raider, Stats } from "./types";
 import { crow, hurt, isFlying, isUnder, pickTarget, restat, stick, stun, throwAt } from "./engine";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
+import { LONG_REST, has, honeyFlies } from "./market";
 import { HZ } from "./rounds";
+import { canSee } from "./trees";
+import { feetOf, nightFlight } from "./sorties";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -34,6 +37,8 @@ const PUFFED = 3;
 const BIG_BOOT = { splash: 2.2, dmg: 6, stun: 2 };
 const RECORD = { skips: 30, dmg: 2, bucket: 1000 };
 const PIN = 5;
+/** Seconds between doing a trick and doing it once more, for those who can. */
+const ENCORE = 1;
 
 export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   henrietta: {
@@ -56,7 +61,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 35,
     lasts: 5,
     reach: (b) => b.s.range * 1.5,
-    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => !isUnder(g, r)),
+    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r))),
     during(s) {
       s.rate *= 2.5;
       s.range *= 1.5;
@@ -76,7 +81,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 45,
     reach: (b) => b.s.range * 1.25,
     use(g, b) {
-      const hits = inReach(g, b, b.s.range * 1.25).filter((r) => onFoot(g, r));
+      const hits = inReach(g, b, b.s.range * 1.25).filter((r) => onFoot(g, r) || (honeyFlies(g) && isFlying(g, r)));
       for (const r of hits) {
         stick(g, r, { ...b.s, slow: Math.max(0.75, b.s.slow), slowFor: 8 });
         g.events.push({ t: "hit", kind: "honey", x: r.x, y: r.y });
@@ -111,7 +116,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     use(g, b) {
       let best: Raider | null = null;
       // One that is pinned already can wait.
-      for (const r of g.raiders) if (r.hp > 0 && !isUnder(g, r) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
+      for (const r of g.raiders) if (r.hp > 0 && !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r)) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
       if (!best) return false;
       best.stunUntil = g.tick + PIN * HZ;
       best.shownUntil = Math.max(best.shownUntil, best.stunUntil);
@@ -148,6 +153,26 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: () => 70,
     use: () => true,
   },
+  goose: {
+    name: "Sees red",
+    blurb: "Pecks 3 times as fast for 8 seconds, and stops even a boss.",
+    rest: 45,
+    lasts: 8,
+    reach: (b) => b.s.range,
+    use: (g, b) => inReach(g, b, b.s.range).some((r) => onFoot(g, r)),
+    during(s) {
+      s.rate *= 3;
+      s.speed *= 1.5;
+      s.grip = 1;
+    },
+  },
+  owl: {
+    name: "Night flight",
+    blurb: "Flies the whole path, and hits everybody on it once.",
+    rest: 60,
+    reach: () => ALL_OVER,
+    use: nightFlight,
+  },
 };
 
 /** Why a bird cannot do her trick now, or null if she can. */
@@ -165,12 +190,15 @@ export function useAbility(g: Game, id: number): boolean {
   if (!b || !trick || heldBack(g, b)) return false;
   const r = Math.min(trick.reach(b), 400);
   if (!trick.use(g, b)) return false;
-  b.rest = trick.rest * HZ;
   b.power = (trick.lasts ?? 0) * HZ;
+  // The second time follows on from the first, once that is over.
+  const twice = has(g, "encore");
+  b.encore = twice && !b.encore ? 1 : 0;
+  b.rest = b.encore ? b.power + ENCORE * HZ : Math.round(trick.rest * HZ * (twice ? LONG_REST : 1));
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
-  g.events.push({ t: "trick", x: b.x, y: b.y, r, kind: b.kind });
+  g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind });
   return true;
 }
 
@@ -201,7 +229,7 @@ export function tickAbilities(g: Game) {
 /** The tricks of one kind of bird, for the button that does them. */
 export interface TrickState {
   kind: FlockId;
-  /** How many could do it now, and whether one is at it. */
+  /** How many times it could be done now, and whether one is at it. */
   ready: number;
   on: boolean;
   /** Seconds until the next is ready, and what share of her rest that is. Both 0 if one is. */
@@ -216,7 +244,8 @@ export function tricksIn(g: Game): TrickState[] {
     const trick = ABILITIES[kind];
     const birds = trick ? g.towers.filter((b) => b.kind === kind && isPinned(b.up)) : [];
     if (!trick || !birds.length) continue;
-    const ready = birds.filter((b) => b.rest <= 0 && b.stunUntil <= g.tick).length;
+    const turns = has(g, "encore") ? 2 : 1;
+    const ready = birds.reduce((n, b) => n + (b.rest <= 0 && b.stunUntil <= g.tick ? turns - b.encore : 0), 0);
     const wait = ready ? 0 : Math.ceil(Math.min(...birds.map((b) => restLeft(g, b))) / HZ);
     all.push({ kind, ready, on: birds.some((b) => b.power > 0), wait, share: Math.min(1, wait / trick.rest) });
   }

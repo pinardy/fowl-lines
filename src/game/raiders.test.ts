@@ -259,23 +259,23 @@ describe("the sow", () => {
 
 describe("the rounds they come in", () => {
   it("brings them in one new kind at a time, and never a piglet by itself", () => {
-    expect([firstRound("stoat"), firstRound("skunk"), firstRound("sow")]).toEqual([7, 12, 16]);
-    expect(firstRound("piglet")).toBe(firstRound("sow"));
-    const fresh = RAIDER_ORDER.filter((kind) => kind !== "piglet").map((kind) => firstRound(kind)!);
+    expect([firstRound("stoat", 0), firstRound("skunk", 0), firstRound("sow", 0)]).toEqual([7, 12, 16]);
+    expect(firstRound("piglet", 0)).toBe(firstRound("sow", 0));
+    const fresh = RAIDER_ORDER.filter((kind) => kind !== "piglet").map((kind) => firstRound(kind, 0)!);
     expect(new Set(fresh).size).toBe(fresh.length);
     expect(fresh).toEqual([...fresh].sort((a, b) => a - b));
     for (let round = 1; round <= ROUNDS + 40; round++) {
-      expect(kindsIn(round)).not.toContain("piglet");
-      expect(queueFor(round, 0).some((r) => r.kind === "piglet")).toBe(false);
+      expect(kindsIn(0, round)).not.toContain("piglet");
+      expect(queueFor(0, round, 0).some((r) => r.kind === "piglet")).toBe(false);
     }
-    for (const kind of ["stoat", "skunk", "sow"] as const) expect([1, 2, 3].some((past) => kindsIn(ROUNDS + past).includes(kind))).toBe(true);
+    for (const kind of ["stoat", "skunk", "sow"] as const) expect([1, 2, 3].some((past) => kindsIn(0, ROUNDS + past).includes(kind))).toBe(true);
     expect([...RAIDER_ORDER].sort()).toEqual(Object.keys(RAIDERS).sort());
   });
 
   it("is warned of by the scout", () => {
     for (const kind of ["stoat", "skunk", "sow"] as const) {
       const g = newGame(0);
-      g.round = firstRound(kind)! - 1;
+      g.round = firstRound(kind, 0)! - 1;
       expect(warnings(g, [], new Set()).find((w) => w.kind === kind)).toMatchObject({ next: true, wait: false });
       expect(warnings(g, [], new Set()).find((w) => w.kind === "piglet")).toBeUndefined();
     }

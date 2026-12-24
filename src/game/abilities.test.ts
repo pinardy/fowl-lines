@@ -240,7 +240,7 @@ describe("tricks", () => {
     bring(g, "bruin", NEAR);
     useKind(g, "pip");
     expect(g.towers[0].s.rate).toBeCloseTo(slow * 2.5);
-    put(g, "henrietta", [1, 0], [880, 300]);
+    put(g, "henrietta", [1, 0], [880, 420]);
     expect(g.towers[0].s.rate).toBeCloseTo(slow * 2.5);
     run(g, 100);
     g = revive(JSON.parse(JSON.stringify(g)));
@@ -313,7 +313,7 @@ describe("tricks", () => {
     const g = round();
     const far = put(g, "henrietta", [2, 0], [300, 300]);
     const near = put(g, "henrietta", [2, 0]);
-    put(g, "henrietta", [1, 0], [880, 300]);
+    put(g, "henrietta", [1, 0], [880, 420]);
     expect(tricksIn(g)).toMatchObject([{ kind: "henrietta", ready: 2, wait: 0 }]);
     bring(g, "fox", NEAR);
     expect(useKind(g, "henrietta")).toBe(true);

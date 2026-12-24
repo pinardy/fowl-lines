@@ -78,6 +78,9 @@ export function record(s: Store, g: Game): Pick<Store, "best" | "won" | "medals"
   };
 }
 
+/** For a new game: what its market days hang on. Any number but the last one will do. */
+export const freshSeed = (): number => 1 + Math.floor(Math.random() * 0x7ffffffe);
+
 /** The game on the screen, for the page's host to ask after when it reloads the page. */
 export const live: { game: (() => Game | null) | null } = { game: null };
 

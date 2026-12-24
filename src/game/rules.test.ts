@@ -35,7 +35,7 @@ describe("sending a round early", () => {
   it("puts it on top of the one before, each raider keeping its own round", () => {
     const g = out(1);
     expect(g).toMatchObject({ phase: "wave", round: 0, sent: 2 });
-    expect(g.queue).toHaveLength(queueFor(1, 0).length + queueFor(2, 0).length);
+    expect(g.queue).toHaveLength(queueFor(0, 1, 0).length + queueFor(0, 2, 0).length);
     expect(g.queue.map((c) => c.at)).toEqual(g.queue.map((c) => c.at).sort((a, b) => a - b));
     expect(roundsOut(g)).toEqual([1, 2]);
   });

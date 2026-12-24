@@ -8,6 +8,8 @@ import { BirdPicture, RaiderPicture } from "./Pictures";
 
 interface Props {
   warnings: Warning[];
+  /** What a bird costs now. */
+  costOf(kind: FlockId): number;
   afford: number;
   /** The rounds are sending themselves, and this one is being held back. */
   holding: boolean;
@@ -16,7 +18,7 @@ interface Props {
 }
 
 /** The warnings over the yard about what is coming. */
-export function Scout({ warnings, afford, holding, onRead, onPress }: Props) {
+export function Scout({ warnings, costOf, afford, holding, onRead, onPress }: Props) {
   return (
     <section className="scout" aria-label="What is coming">
       {warnings.map((w) => (
@@ -43,12 +45,12 @@ export function Scout({ warnings, afford, holding, onRead, onPress }: Props) {
                       key={kind}
                       className={afford & (1 << FLOCK_ORDER.indexOf(kind)) ? "" : "poor"}
                       onPointerDown={(e) => onPress(kind, e)}
-                      aria-label={`${FLOCK[kind].name}, ${FLOCK[kind].cost} corn`}
+                      aria-label={`${FLOCK[kind].name}, ${costOf(kind)} corn`}
                     >
                       <BirdPicture kind={kind} w={32} h={34} />
                       {FLOCK[kind].name}
                       <Corn size={14} />
-                      {FLOCK[kind].cost}
+                      {costOf(kind)}
                     </button>
                   ),
                 )}
