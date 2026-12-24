@@ -5,6 +5,14 @@ import { BARN, CREAM, CREAM_DEEP, INK } from "../palette";
 
 type Ctx = CanvasRenderingContext2D;
 
+/** A canvas to paint on out of sight. */
+export function blank(width: number, height: number): Ctx {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas.getContext("2d")!;
+}
+
 export function oval(ctx: Ctx, x: number, y: number, rx: number, ry: number, fill: string, rot = 0) {
   ctx.fillStyle = fill;
   ctx.beginPath();

@@ -5,9 +5,10 @@ import { BALE } from "../game/ground";
 import { isOn } from "../game/overlap";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pathsOf, pointAt } from "../game/yards";
 import { CREAM } from "../palette";
-import { HEDGE, HORIZON, MOONLIT, WALL, barn, cloud, fence, fullMoon, henhouse, hills, onPath, pine, rect, scatter, tracePaths, type Backdrop } from "./field";
+import type { Backdrop } from "./field";
 import { paintBale } from "./ground";
-import { fillRound, oval } from "./things";
+import { HEDGE, HORIZON, MOONLIT, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, tracePaths, washOver, type Earth, type Sky } from "./scenery";
+import { blank, fillRound, oval } from "./things";
 
 // The yard in winter: snow on everything, ice and drifts on the path, the braziers that melt them, and the flakes
 // coming down. The snow on the ground is a good deal bluer and darker than snow is, or half the flock would vanish into it.
@@ -23,13 +24,24 @@ const WHITE_DEEP = "#c4d5e4";
 const ICE = "#a5e2f0";
 const ICE_DEEP = "#5aa5c4";
 /** The path, frozen hard: its edges, then the trodden middle. */
-const EARTH: readonly (readonly [fill: string, wide: number])[] = [
+const EARTH: Earth = [
   [SNOW_DEEP, PATH_HALF * 2 + 12],
   ["#7f6b59", PATH_HALF * 2 + 4],
   ["#957f6a", PATH_HALF * 2 - 4],
   ["#a08a74", PATH_HALF * 0.9],
 ];
-
+const PINES = { pine: "#5a7f7c", pineCap: WHITE, puff: 0.8 };
+const SKY: Omit<Sky, "hedge" | "wash"> = {
+  ...PINES,
+  stops: [
+    [0, "#7fa6c6"],
+    [1, "#dbe7ee"],
+  ],
+  far: "#b5c8d8",
+  near: "#a9bfd2",
+  cloud: "#eef4f8",
+};
+const MOONLIT_SKY = { ...MOONLIT, ...PINES, near: "#6d82b0" };
 
 /** Runs a line down the middle of a stretch of path, for stroking. */
 function traceStretch(ctx: Ctx, map: number, m: Mud, inset: number = 0) {
@@ -249,29 +261,14 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
   const ground = HORIZON + 10;
-  const sky = ctx.createLinearGradient(0, 0, 0, HORIZON);
-  if (moon) for (const [stop, color] of MOONLIT.stops) sky.addColorStop(stop, color);
-  else {
-    sky.addColorStop(0, "#7fa6c6");
-    sky.addColorStop(1, "#dbe7ee");
-  }
-  rect(ctx, 0, 0, w, HORIZON + 12, sky);
+  const sky = moon ? MOONLIT_SKY : SKY;
+  paintSky(ctx, sky);
   if (moon) fullMoon(ctx);
   else {
     oval(ctx, w * 0.82, 22, 24, 24, "rgba(255,246,214,0.35)");
     oval(ctx, w * 0.82, 22, 13, 13, "#fff4cf");
   }
-  for (const [x, y, s] of [
-    [0.16, 24, 0.9],
-    [0.5, 16, 0.8],
-    [0.95, 28, 0.8],
-  ])
-    cloud(ctx, w * x, y, s, moon ? MOONLIT.cloud : "#eef4f8");
-  hills(ctx, w, HORIZON - 10, HEIGHT, 9, 190, 0.6, moon ? MOONLIT.far : "#b5c8d8");
-  for (let i = 0; i < 9; i++) pine(ctx, (i + 0.3 + rnd() * 0.5) * (w / 9), HORIZON - 2 - rnd() * 6, 0.5 + rnd() * 0.3, "#5a7f7c", WHITE);
-  barn(ctx, w * 0.63, HORIZON + 2, 0.66);
-  lying(ctx, w * 0.63 - 14, w * 0.63 + 14, HORIZON - 31, 4, rnd);
-  hills(ctx, w, HORIZON + 4, HEIGHT, 4, 260, 2.2, moon ? "#6d82b0" : "#a9bfd2");
+  paintSkyline(ctx, sky, rnd, () => lying(ctx, w * 0.63 - 14, w * 0.63 + 14, HORIZON - 31, 4, rnd));
   // The ground: snow, blown about, and trodden to mud by the henhouse.
   rect(ctx, 0, ground, w, HEIGHT - ground, SNOW);
   for (let i = 0; i < 40; i++)
@@ -281,14 +278,7 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
   rect(ctx, WALL + 24, ground, 6, HEIGHT - ground, "#7f6b59");
   for (let i = 0; i < 22; i++) oval(ctx, WALL + 4 + rnd() * 24, ground + rnd() * (HEIGHT - ground), 3 + rnd() * 5, 1.6 + rnd() * 2, i % 2 ? "#7f6b59" : WHITE_DEEP);
   for (const p of yard.ponds) winterPond(ctx, p, rnd);
-  ctx.lineCap = "butt";
-  ctx.lineJoin = "round";
-  tracePaths(ctx, map);
-  for (const [fill, wide] of EARTH) {
-    ctx.strokeStyle = fill;
-    ctx.lineWidth = wide;
-    ctx.stroke();
-  }
+  layPaths(ctx, map, EARTH);
   // Frozen ruts and a little snow caught in them.
   const paths = pathsOf(map);
   paths.forEach((path, lane) => {
@@ -367,15 +357,7 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
     ctx.lineTo(x, HORIZON - 2 + long);
     ctx.fill();
   }
-  if (moon) moonWash(ctx, 0, ground);
-}
-
-/** The blue that a full moon turns everything, over whatever has been painted already. */
-function moonWash(ctx: Ctx, x: number, y: number) {
-  const how = ctx.globalCompositeOperation;
-  ctx.globalCompositeOperation = "multiply";
-  rect(ctx, x, y, WIDTH - x, HEIGHT - y, MOONLIT.wash!);
-  ctx.globalCompositeOperation = how;
+  if (moon) washOver(ctx, MOONLIT.wash!, 0, ground);
 }
 
 /** The hedge with snow on it: `paintHedge` hands over to this. */
@@ -403,13 +385,7 @@ export const firesKey = (g: Game): string => g.braziers.map((z) => `${z.x},${z.y
 export function thawedYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   const key = firesKey(g);
   if (!key) return backdrop.back;
-  if (!backdrop.thaw) {
-    const c = document.createElement("canvas");
-    c.width = backdrop.back.width;
-    c.height = backdrop.back.height;
-    backdrop.thaw = { c, fires: "" };
-  }
-  const { thaw } = backdrop;
+  const thaw = (backdrop.thaw ??= { c: blank(backdrop.back.width, backdrop.back.height).canvas, fires: "" });
   const { c } = thaw;
   if (thaw.fires === key) return c;
   thaw.fires = key;
@@ -417,10 +393,7 @@ export function thawedYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasEl
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(backdrop.back, 0, 0);
   // Grass first, on a sheet of its own, so that the path can be cut out of it.
-  const grass = document.createElement("canvas");
-  grass.width = c.width;
-  grass.height = c.height;
-  const green = grass.getContext("2d")!;
+  const green = blank(c.width, c.height);
   green.setTransform(k, 0, 0, k, 0, 0);
   for (const z of g.braziers) {
     const rnd = scatter(300 + Math.round(z.x * 7 + z.y));
@@ -444,13 +417,13 @@ export function thawedYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasEl
   for (const p of YARDS[g.map].ponds) oval(green, p.x, p.y, p.rx + 5, p.ry + 5, "#000");
   green.globalCompositeOperation = "source-over";
   for (const z of g.braziers) for (const m of meltedFrom(g.map, z)) paintSlush(green, g, m, scatter(400 + Math.round(m.from)));
-  ctx.drawImage(grass, 0, 0);
+  ctx.drawImage(green.canvas, 0, 0);
   if (isOn(g, "moon")) {
     // As blue as the rest of the yard, but only where something has been painted over it.
     green.globalCompositeOperation = "source-in";
     rect(green, 0, 0, WIDTH, HEIGHT, MOONLIT.wash!);
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(grass, 0, 0);
+    ctx.drawImage(green.canvas, 0, 0);
     ctx.globalCompositeOperation = "source-over";
   }
   ctx.setTransform(k, 0, 0, k, 0, 0);

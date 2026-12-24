@@ -5,7 +5,7 @@ import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { drawRaiderPicture, raiderRoom } from "./pose";
-import { drawBar, fillRound, oval } from "./things";
+import { blank, drawBar, fillRound, oval } from "./things";
 
 // What the set pieces look like: mist, a cart of corn, and, in a yard with two gaps, who is waiting behind each.
 
@@ -19,10 +19,8 @@ const MIST = { w: 330, h: 190, wide: 1320 };
 let mist: HTMLCanvasElement | null = null;
 function mistPicture(): HTMLCanvasElement {
   if (mist) return mist;
-  mist = document.createElement("canvas");
-  mist.width = MIST.w;
-  mist.height = MIST.h;
-  const ctx = mist.getContext("2d")!;
+  const ctx = blank(MIST.w, MIST.h);
+  mist = ctx.canvas;
   for (let i = 0; i < 22; i++) {
     const x = (i * 137.5) % MIST.w;
     const y = 24 + ((i * 61.8) % (MIST.h - 48));
@@ -40,7 +38,7 @@ function mistPicture(): HTMLCanvasElement {
       ctx.restore();
     }
   }
-  return mist;
+  return ctx.canvas;
 }
 
 /** Two sheets of mist drifting over everybody, one behind the other. */

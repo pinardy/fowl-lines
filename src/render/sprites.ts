@@ -1,3 +1,5 @@
+import { blank } from "./things";
+
 // Pictures kept between frames. Drawing a bird takes a few dozen strokes, and a late round has hundreds of things
 // on the go, so each pose is drawn once on a small canvas of its own and copied from there afterwards.
 //
@@ -76,15 +78,12 @@ export function findSprite(key: number): Sprite | undefined {
 export function makeSprite(key: number, box: Box, draw: (ctx: Ctx) => void, shift: number = 0): Sprite {
   const ox = Math.ceil(box.left * scale) + 1;
   const oy = Math.ceil(box.up * scale) + 1;
-  const canvas = document.createElement("canvas");
-  canvas.width = ox + Math.ceil(box.right * scale) + 2;
-  canvas.height = oy + Math.ceil(box.down * scale) + 1;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = blank(ox + Math.ceil(box.right * scale) + 2, oy + Math.ceil(box.down * scale) + 1);
   ctx.setTransform(scale, 0, 0, scale, ox + shift, oy);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   draw(ctx);
-  const sprite = { c: canvas, ox, oy };
+  const sprite = { c: ctx.canvas, ox, oy };
   store(key, sprite);
   return sprite;
 }

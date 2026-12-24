@@ -3,7 +3,7 @@ import { outlook } from "../game/trees";
 import { YARDS } from "../game/yards";
 import { CREAM } from "../palette";
 import { blit, findSprite, makeSprite } from "./sprites";
-import { oval } from "./things";
+import { blank, oval } from "./things";
 
 // Apple trees, and the shade they throw across a bird's ring. A tree is painted into the backdrop, and copied over the
 // top of whoever is behind it. Where they are planted (yards.ts) keeps their crowns off the path.
@@ -101,10 +101,8 @@ const TREE = 25 << 20;
 /** Puts a picture in the same light as the backdrop, which has had `wash` multiplied over it, and `murk` laid on top in fog. */
 function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
   const { canvas } = ctx;
-  const plain = document.createElement("canvas");
-  plain.width = canvas.width;
-  plain.height = canvas.height;
-  plain.getContext("2d")!.drawImage(canvas, 0, 0);
+  const plain = blank(canvas.width, canvas.height);
+  plain.drawImage(canvas, 0, 0);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = "multiply";
   ctx.fillStyle = wash ?? "#fff";
@@ -116,7 +114,7 @@ function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
   }
   // Only as much of that as is tree.
   ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(plain, 0, 0);
+  ctx.drawImage(plain.canvas, 0, 0);
 }
 
 /** A tree over the top of whoever is behind it, `k` pixels to the unit, in the light the yard is in. */
