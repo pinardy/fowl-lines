@@ -123,6 +123,8 @@ export interface Stats {
   calls: number;
   /** A raider Olive leaves with less than this share of its health gives up. */
   daunt: number;
+  /** The stars that are counted in (see hands.ts). */
+  stars: number;
 }
 
 export interface Upgrade {
@@ -310,6 +312,8 @@ export interface Bird extends Point {
   s: Stats;
   /** Raiders seen off. */
   tally: number;
+  /** Rounds still to be held before the egg under her hatches, or 0 without one (see hatch.ts). */
+  sits: number;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -453,6 +457,11 @@ export type GameEvent =
   | { t: "friends" | "fed"; x: number; y: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
+  /** An egg has been put under a bird, and somebody has come out of it. */
+  | { t: "sat"; x: number; y: number }
+  | { t: "hatched"; x: number; y: number; kind: FlockId }
+  /** A bird has earned another star, which makes this many. */
+  | { t: "star"; x: number; y: number; n: number }
   | { t: "dash" | "won" | "lost" };
 
 /** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
@@ -522,6 +531,9 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** Eggs that have ever been put under a hen, and who has hatched and is waiting to be put down for nothing. */
+  sat: number;
+  gift: FlockId | null;
   events: GameEvent[];
 }
 

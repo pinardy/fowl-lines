@@ -1,5 +1,6 @@
-import type { FlockId, Game } from "../game/types";
+import type { Bird, FlockId, Game } from "../game/types";
 import { FLOCK, himOrHer } from "../game/flock";
+import { SIT_FOR, canSit } from "../game/hatch";
 import { eggsOut } from "../game/mischief";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
@@ -26,6 +27,8 @@ interface Hands {
   auto: boolean;
   /** The kinds of raider met before. */
   met: readonly string[];
+  /** The bird whose panel is open. */
+  picked?: Bird;
 }
 
 /** What to say about sending the next round on top of this one. */
@@ -36,7 +39,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? " It will rain, and the bank will flood." : ""}`;
 }
 
-export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }: Hands): string {
+export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, picked }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
   const kind = placing ?? hovered;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
@@ -51,5 +54,9 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }:
   if (lastEgg) return "A stoat has your last egg! If it gets back to the hedge, that is the end.";
   if (stolen) return "A stoat has an egg. See it off before it gets back to the hedge.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
-  return busy && kingAbout(g) ? "The rat king gets raiders up again. See him off first." : "";
+  if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
+  if (picked?.sits) return "She throws at half speed until the egg hatches.";
+  // Only until it has been done once.
+  if (picked && !g.sat && canSit(g, picked)) return `Give her an egg to sit on, and in ${SIT_FOR} rounds a free bird hatches.`;
+  return "";
 }

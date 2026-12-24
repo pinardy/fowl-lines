@@ -8,6 +8,7 @@ import { stepCost } from "../game/market";
 import { isOn } from "../game/overlap";
 import { hayOf } from "../game/perks";
 import { isUp } from "../game/river";
+import { EggCorner, Stars } from "./Clutch";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";
@@ -35,10 +36,12 @@ interface Props {
   bank: boolean;
   onMove?(id: number): void;
   onTrick(id: number): void;
+  /** Puts an egg under her. */
+  onSit(id: number): void;
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
-export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onTry, onAim, onSell, onTrick }: Props) {
+export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onTry, onAim, onSell, onTrick, onSit }: Props) {
   const thinkOf = useTry(g, t, onTry);
   const def = FLOCK[t.kind];
   const price = sellPrice(t, g);
@@ -55,6 +58,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
             <span>
               {t.tally}
               {" seen off"}
+              <Stars n={t.s.stars} />
             </span>
           )}
         </div>
@@ -150,14 +154,17 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
-      {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
-      {!def.once && !keeps && (
-        <button className="sell" onClick={() => onSell(t.id)}>
-          {"Sell for "}
-          <Corn size={16} />
-          {price}
-        </button>
-      )}
+      <div className="parting">
+        <EggCorner g={g} t={t} onSit={onSit} />
+        {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
+        {!def.once && !keeps && (
+          <button className="sell" onClick={() => onSell(t.id)}>
+            {"Sell for "}
+            <Corn size={16} />
+            {price}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

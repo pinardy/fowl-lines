@@ -45,12 +45,12 @@ export function Scout({ warnings, costOf, afford, holding, onRead, onPress }: Pr
                       key={kind}
                       className={afford & (1 << FLOCK_ORDER.indexOf(kind)) ? "" : "poor"}
                       onPointerDown={(e) => onPress(kind, e)}
-                      aria-label={`${FLOCK[kind].name}, ${costOf(kind)} corn`}
+                      aria-label={`${FLOCK[kind].name}, ${costOf(kind) ? `${costOf(kind)} corn` : "free"}`}
                     >
                       <BirdPicture kind={kind} w={32} h={34} />
                       {FLOCK[kind].name}
-                      <Corn size={14} />
-                      {costOf(kind)}
+                      {costOf(kind) > 0 && <Corn size={14} />}
+                      {costOf(kind) || "Free"}
                     </button>
                   ),
                 )}

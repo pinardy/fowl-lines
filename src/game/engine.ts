@@ -1,6 +1,8 @@
 import type { Game } from "./types";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
+import { isPromoted } from "./hands";
+import { warmEggs } from "./hatch";
 import { halved, medalsFor } from "./honours";
 import { isMarketRound, openMarket } from "./market";
 import { moveRaiders } from "./march";
@@ -122,6 +124,7 @@ export function step(g: Game) {
   runBirds(g);
   moveShots(g);
   clearAway(g);
+  if (isPromoted(g.towers)) restat(g);
   // The last egg is not lost while the thief who has it can still be caught.
   if (g.eggs <= 0 && !eggsOut(g)) {
     g.phase = "lost";
@@ -148,6 +151,7 @@ function settle(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     perkPay(g);
+    warmEggs(g);
     if (isMarketRound(g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
   }

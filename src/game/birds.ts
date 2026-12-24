@@ -4,6 +4,7 @@ import { NEW_BIRD } from "./fresh";
 import { reunite } from "./friends";
 import { warmNear } from "./frost";
 import { baleNear } from "./ground";
+import { isHatching } from "./hatch";
 import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
 import { restat } from "./restat";
@@ -90,6 +91,7 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   };
   if (kind === "goldie" && g.phase === "wave") startLate(bird);
   g.corn -= cost;
+  if (g.gift === kind) g.gift = null;
   if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
   g.peak = Math.max(g.peak, everyBird(g).length);
@@ -129,13 +131,14 @@ export function letGo(g: Game, id: number): Sold | null {
 
 export const sell = (g: Game, id: number): boolean => letGo(g, id) !== null;
 
-/** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps. */
+/** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps, and no other egg on the go if she has one. */
 export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
   from === g &&
   (g.phase === "build" || g.phase === "wave") &&
   g.corn >= paid &&
   !birdOf(g, bird.id) &&
   !isFull(g, bird.kind) &&
+  !(bird.sits > 0 && isHatching(g)) &&
   !inTheWay(g, bird.kind, bird.x, bird.y);
 
 /**

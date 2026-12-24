@@ -3,6 +3,7 @@ import { ABILITIES } from "./abilities";
 import { FLOCK, canUpgrade, statsOf } from "./flock";
 import { friendStats, makeFriends } from "./friends";
 import { DARK, hayShare, inDark } from "./ground";
+import { handStats } from "./hands";
 import { hayOf, perkStats } from "./perks";
 
 /**
@@ -18,6 +19,7 @@ export function restat(g: Game) {
     b.s.range *= hayShare(g.map, b, hayOf(g));
     friendStats(g, b);
     perkStats(g, b);
+    handStats(b);
     const { range } = b.s;
     if (b.power > 0) ABILITIES[b.kind]?.during?.(b.s);
     return range;

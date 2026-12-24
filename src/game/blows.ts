@@ -1,5 +1,6 @@
 import type { Bird, Game, Raider, Stats } from "./types";
 import { closest } from "./aim";
+import { STARS, starsOf } from "./hands";
 import { halved } from "./honours";
 import { recover } from "./mischief";
 import { doorShare, litShare, overHoney } from "./perks";
@@ -49,7 +50,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     if (!r.risen) g.seenOff++;
     // She gets it even from under a raccoon's arm.
     const by = how.from ? everyBird(g).find((b) => b.id === how.from) : undefined;
-    if (by) by.tally++;
+    if (by && ++by.tally && STARS.includes(by.tally)) g.events.push({ t: "star", x: by.x, y: by.y, n: starsOf(by) });
     recover(g, r);
     sitDown(g, r);
     g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });

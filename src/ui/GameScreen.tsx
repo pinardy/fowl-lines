@@ -6,6 +6,7 @@ import { canLight } from "../game/braziers";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newGame } from "../game/fresh";
 import { inDark, onBale } from "../game/ground";
+import { sit } from "../game/hatch";
 import { halved } from "../game/honours";
 import { birdCost, canBuy, pricesIn, takePerk } from "../game/market";
 import { toGo } from "../game/mischief";
@@ -24,6 +25,7 @@ import { Particles } from "../render/particles";
 import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
+import { Hatched, type Newcomer } from "./Clutch";
 import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
@@ -98,6 +100,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [hovered, setHovered] = useState<FlockId | null>(null);
   const [trying, setTrying] = useState<number | null>(null);
   const [banner, setBanner] = useState<Calling | null>(null);
+  const [born, setBorn] = useState<Newcomer | null>(null);
   const [armed, setArmed] = useState(false);
   const armedAt = useRef(0);
   const sentAt = useRef(0);
@@ -174,6 +177,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         hold(null);
         setSheet("market");
         break;
+      case "hatched":
+        setBorn(e);
+        break;
       case "won":
         setFresh(g.medals.filter((id) => !had.current.includes(id)));
         keep();
@@ -189,6 +195,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   useEffect(() => {
     if (selected && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
+  const greeted = useCallback(() => setBorn(null), []);
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
   useAfter(armed, ARMED, useCallback(() => setArmed(false), []));
 
@@ -280,6 +287,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     had.current = store.medals[g.map];
     before.current = store.best[g.map];
     setFresh([]);
+    setBorn(null);
     setArmed(false);
     hold(null);
     setSelected(0);
@@ -336,9 +344,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const keeps = g.rules.includes("keeps");
   const full = crowded(g);
   const afford = affordable(g) & ~full;
-  const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
+  const coming = !sheet && !placing && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
-  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, hovered, armed, auto, met: store.met });
+  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, hovered, armed, auto, met: store.met, picked: chosen });
   return (
     <div className="game">
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
@@ -356,6 +364,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           onPress={pressCard}
         />
       )}
+      {born && !sheet && <Hatched who={born} onDone={greeted} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
@@ -383,6 +392,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             onSell={sellBird}
             onMove={canMove(g, chosen) ? pickUp : undefined}
             onTrick={(id) => trickDone(useAbility(g, id), birdOf(g, id))}
+            onSit={(id) => sit(g, id) && redraw()}
           />
         ) : fire ? (
           <BrazierPanel keeps={keeps} onClose={() => setSelected(0)} onTake={() => sellBird(fire.id)} />

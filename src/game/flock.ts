@@ -604,6 +604,7 @@ export const PLAIN: Stats = {
   brood: 0,
   calls: 0,
   daunt: 0,
+  stars: 0,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */
