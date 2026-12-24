@@ -4,6 +4,7 @@ import { RAIDERS } from "../game/raiders";
 import { HEIGHT, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import type { Particles } from "./particles";
+import { showTrick } from "./tricks";
 
 // What each thing that happens looks like.
 
@@ -59,6 +60,13 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "gone":
         p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 16, 3);
         p.dust(e.x, e.y, "#e9d9b8", 8);
+        break;
+      case "trick":
+        showTrick(p, e);
+        break;
+      case "saved":
+        p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
+        p.shards(e.x, e.y - 10, [CREAM, CREAM_DEEP], 5, 2.5);
         break;
       case "swat":
         p.ring(e.x, e.y, e.r, BARN, 0, 20);

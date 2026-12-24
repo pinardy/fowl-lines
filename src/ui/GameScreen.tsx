@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { Aim, FlockId, Game } from "../game/types";
+import type { Aim, Bird, FlockId, Game } from "../game/types";
 import { place, playOn, sell, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
+import { ABILITIES, heldBack, restLeft, tricksIn, useAbility, useKind } from "../game/abilities";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
-import { kindsIn } from "../game/rounds";
+import { HZ, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
 import { play, setMuted, unlockAudio, type SfxName } from "../audio/sounds";
+import { CREAM } from "../palette";
 import { showEvents } from "../render/effects";
 import { makeBackdrop, type Backdrop } from "../render/field";
 import { Particles } from "../render/particles";
@@ -22,6 +24,7 @@ import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable } from "./Shop";
 import { isSmall, toStage, useFit } from "./stage";
 import { copyGame, live, type Change, type Store } from "./store";
+import { TRICK_KEYS, Tricks } from "./Tricks";
 
 /** Milliseconds to a tick. */
 const TICK = 1000 / 60;
@@ -34,6 +37,9 @@ const SHEET_FRAME = 60;
 const WON_FRAME = 30;
 /** How far above a finger a bird is held, so that she can be seen. */
 const LIFT = 46;
+
+/** What each trick sounds like, if not like a throw. */
+const TRICK_SOUNDS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop" };
 
 const lastPlayed: Partial<Record<SfxName, number>> = {};
 /** Plays a sound, but not again within `gap` milliseconds. */
@@ -148,6 +154,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             case "gone":
               sound("down");
               break;
+            case "trick":
+              sound(TRICK_SOUNDS[e.kind] ?? "throw");
+              break;
+            case "saved":
+              sound("splat");
+              break;
             case "swat":
               sound("wallop");
               break;
@@ -243,9 +255,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         }
       }
       const chosen = g.towers.find((b) => b.id === now.current.selected);
+      const tricks = g.phase === "wave" ? tricksIn(g) : [];
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
-      const state = `${g.eggs}|${g.round}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}` : now.current.selected ? "gone" : ""}`;
-      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
+      const state = `${g.eggs}|${g.round}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
+      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}|${Math.ceil(restLeft(g, chosen) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
         shownCounts = counts;
@@ -410,6 +423,19 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     if (!upgrade(game.current, id, path)) sound("tick");
     redraw();
   }, []);
+  // Whether it was done or not, there is something to say: if she was ready, that there was nobody in reach.
+  const trickDone = useCallback((done: boolean, bird: Bird | undefined) => {
+    if (!done) {
+      sound("tick");
+      if (bird && !heldBack(game.current, bird)) particles.current.word(bird.x, bird.y - 62, "Nobody in reach", CREAM, 17);
+    }
+    redraw();
+  }, []);
+  const doTrick = useCallback((id: number) => trickDone(useAbility(game.current, id), game.current.towers.find((b) => b.id === id)), [trickDone]);
+  const doKind = useCallback(
+    (kind: FlockId) => trickDone(useKind(game.current, kind), game.current.towers.find((b) => b.kind === kind && !heldBack(game.current, b))),
+    [trickDone],
+  );
   const changeAim = useCallback((id: number, aim: Aim) => {
     sound("tick");
     setAim(game.current, id, aim);
@@ -450,7 +476,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           else setSheet("pause");
         } else if (e.key === "f" || e.key === "F") faster();
         else if ((e.key === "Delete" || e.key === "Backspace") && s.selected) sellBird(s.selected);
-        else {
+        else if (TRICK_KEYS.includes(e.key.toLowerCase())) {
+          const kind = FLOCK_ORDER[TRICK_KEYS.indexOf(e.key.toLowerCase())];
+          if (ABILITIES[kind] && game.current.phase === "wave") doKind(kind);
+        } else {
           const i = "1234567890-=".indexOf(e.key);
           if (i >= 0 && i < FLOCK_ORDER.length) {
             const kind = FLOCK_ORDER[i];
@@ -461,12 +490,13 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hold, faster, sellBird, send]);
+  }, [hold, faster, sellBird, send, doKind]);
   const yard = YARDS[g.map];
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
   const round = g.phase === "wave" ? g.round + 1 : g.round;
   const told = placing ?? hovered;
   const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
+  const tricks = busy && !placing ? tricksIn(g) : [];
   let hint = "";
   if (told) {
     const def = FLOCK[told];
@@ -540,10 +570,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           onPress={pressCard}
         />
       )}
-      {hint && !sheet && <div className="hint">{hint}</div>}
+      {hint && !sheet && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
+      {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       <aside className={`side${chosen ? " picked" : ""}`}>
         {chosen ? (
-          <BirdPanel t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
+          <BirdPanel g={g} t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} onTrick={doTrick} />
         ) : (
           <Shop afford={affordable(g.corn)} placing={placing} onPress={pressCard} onHover={setHovered} />
         )}

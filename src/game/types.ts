@@ -42,8 +42,8 @@ export type Ground = "grass" | "path" | "water";
 export type Aim = "first" | "last" | "strong" | "close";
 /** How many steps of the red and of the blue rosette have been bought. */
 export type Up = [red: number, blue: number];
-/** 0 for none, 1 for a finished red rosette, 2 for a finished blue one. */
-export type Rank = 0 | 1 | 2;
+/** 0 for none, 1 for a red rosette and 2 for a blue one, and 3 and 4 for the same with the last step bought as well. */
+export type Rank = 0 | 1 | 2 | 3 | 4;
 
 /** What a bird can do, once her upgrades and her neighbours are counted in. Times are in seconds. */
 export interface Stats {
@@ -69,7 +69,7 @@ export interface Stats {
   flyer: number;
   bucket: number;
   stun: number;
-  /** Rusty: how far a crow pushes raiders back, and how often he crows. */
+  /** How far a crow, a stone or a bitten Tom pushes raiders back, and how often Rusty crows. */
   knock: number;
   every: number;
   /** Goldie: corn a scratch, corn at the start of a round, and eggs at the end of one. */
@@ -85,6 +85,30 @@ export interface Stats {
   beacon: number;
   /** How long a flying raider is grounded, or a mole kept in view. */
   ground: number;
+  // From here on, what only the last step of a rosette gives.
+  /** Each shot of a throw picks a raider of its own. 0 or 1, as are `swarm` and `high`. */
+  apart: number;
+  /** The most extra damage she works up to by throwing at the same raider over and over. */
+  focus: number;
+  /** Extra damage a stone gains with each skip. */
+  gather: number;
+  /** Damage is multiplied by this against a raider nobody has hurt yet. */
+  fresh: number;
+  /** Seconds that raiders are left spooked, and easier to hurt, by a crow. */
+  spook: number;
+  /** A raider seen off passes its bees on. */
+  swarm: number;
+  /** Boots reach what is flying. */
+  high: number;
+  /** Eggs of her own that Goldie gives up each round before any are taken from the henhouse. */
+  guard: number;
+  /** How many times a round Tom gets up again. */
+  lives: number;
+  /** More for the birds in her range: a share harder, and a share sooner for their tricks. */
+  feed: number;
+  brisk: number;
+  /** The best `brisk` she stands in herself. */
+  haste: number;
 }
 
 export interface Upgrade {
@@ -107,7 +131,7 @@ export interface FlockDef extends ChickenDef {
   tip: string;
   blurb: string;
   base: Partial<Stats>;
-  /** The red rosette and the blue one, two steps each. */
+  /** The red rosette and the blue one, three steps each. */
   paths: [Upgrade[], Upgrade[]] | null;
 }
 
@@ -189,6 +213,14 @@ export interface Bird extends Point {
   stunUntil: number;
   /** Goldie: scratches left this round. */
   left: number;
+  /** Ticks of a round until her trick is ready again, and left of it if it is one that lasts. */
+  rest: number;
+  power: number;
+  /** The raider she threw at last, and how many times running. */
+  mark: number;
+  streak: number;
+  /** Eggs Goldie has given up this round, or times Tom has got up. */
+  used: number;
   s: Stats;
   /** Raiders seen off. */
   tally: number;
@@ -213,6 +245,10 @@ export interface Raider extends Point {
   stunUntil: number;
   /** A mole in view, or a flyer on the ground, until this tick. */
   shownUntil: number;
+  /** Easier to hurt until this tick, after a fright. */
+  spookUntil: number;
+  /** 1 if the bees on it will go on to somebody else. */
+  swarm: number;
   /** In a lantern's light this tick. */
   lit: boolean;
   flash: number;
@@ -265,6 +301,8 @@ export type GameEvent =
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
+  | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
+  | { t: "saved"; x: number; y: number; n: number }
   | { t: "round"; n: number; boss: boolean }
   | { t: "held"; n: number; bonus: number }
   | { t: "dash" | "won" | "lost" };

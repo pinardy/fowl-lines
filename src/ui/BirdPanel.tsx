@@ -1,23 +1,26 @@
-import type { Aim, Bird } from "../game/types";
+import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
-import { FLOCK, canUpgrade } from "../game/flock";
+import { FLOCK, STEPS, canUpgrade } from "../game/flock";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
+import { TrickCard } from "./Tricks";
 
 const AIMS: readonly Aim[] = ["first", "last", "strong", "close"];
 const AIM_NAMES: Record<Aim, string> = { first: "First", last: "Last", strong: "Strong", close: "Close" };
 
 interface Props {
+  g: Game;
   t: Bird;
   corn: number;
   onClose(): void;
   onUpgrade(id: number, path: number): void;
   onAim(id: number, aim: Aim): void;
   onSell(id: number): void;
+  onTrick(id: number): void;
 }
 
-/** What takes the shop's place while a bird is picked: who she aims at, her two rosettes, and selling her. */
-export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props) {
+/** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
+export function BirdPanel({ g, t, corn, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
   const def = FLOCK[t.kind];
   const price = sellPrice(t);
   return (
@@ -57,6 +60,7 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           </span>
         </div>
       )}
+      <TrickCard g={g} t={t} onUse={onTrick} />
       {def.paths ? (
         [0, 1].map((path) => {
           const bought = t.up[path];
@@ -65,9 +69,10 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           const poor = !!next && corn < next.cost;
           return (
             <div key={path} className={`path p${path}${open ? "" : " shut"}`}>
-              <div className="pips" aria-label={`${bought} of 2 bought`}>
-                <i className={bought > 0 ? "on" : ""} />
-                <i className={bought > 1 ? "on" : ""} />
+              <div className="pips" aria-label={`${bought} of ${STEPS} bought`}>
+                {Array.from({ length: STEPS }, (_, i) => (
+                  <i key={i} className={bought > i ? "on" : ""} />
+                ))}
                 <em>{path === 0 ? "Red rosette" : "Blue rosette"}</em>
               </div>
               {next ? (
@@ -83,8 +88,8 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
                 </>
               ) : (
                 <>
-                  <b>{def.paths![path][1].name}</b>
-                  <p>Both steps bought.</p>
+                  <b>{def.paths![path][STEPS - 1].name}</b>
+                  <p>{def.paths![path][STEPS - 1].blurb}</p>
                 </>
               )}
             </div>

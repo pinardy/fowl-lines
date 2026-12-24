@@ -12,6 +12,7 @@ import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
+import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
 import { drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
 
 // Draws the yard as it stands. Most of what moves is copied from pictures drawn once (see sprites.ts); the
@@ -107,7 +108,7 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
   const breaths = frame ? THROW_BREATHS : Math.max(8, Math.min(20, Math.round(view.k * 8)));
   const breath = Math.round(((breathOf(view.tick, b.id) + 1) / 2) * breaths);
   const rank = rankOf(b);
-  const key = BIRD + (((BIRD_IDS.indexOf(kind) * 4 + rank) * 16 + frame) * 32 + breath);
+  const key = BIRD + (((BIRD_IDS.indexOf(kind) * 5 + rank) * 16 + frame) * 32 + breath);
   const had = findSprite(key);
   if (had) return had;
   const def = FLOCK[kind];
@@ -128,6 +129,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
   const def = FLOCK[b.kind];
   const wet = def.ground === "water";
   const y = wet ? b.y + 4 : b.y;
+  drawPower(ctx, b, view.tick);
   if (wet) drawPad(ctx, b.x, y + 2);
   const sprite = birdSprite(g, b, view);
   if (sprite) stamp(ctx, sprite, b.x, y, view.k, b.face < 0);
@@ -292,6 +294,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
       k,
     );
   }
+  if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
 }
 
 /** How fast each kind of shot spins. The ones that are not here point the way they are going. */
@@ -357,6 +360,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(litYard(g, view.backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const chosen = g.towers.find((b) => b.id === view.selected);
@@ -401,7 +405,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     oval(ctx, shot.lob.sx + (shot.lob.tx - shot.lob.sx) * t, shot.lob.sy + 30 + (shot.lob.ty - shot.lob.sy - 30) * t, 7, 3, "rgba(20,8,2,0.25)");
     ctx.save();
     ctx.translate(shot.x, shot.y);
-    drawShot(ctx, "boot", 5.2, shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
+    drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
   view.particles.draw(ctx, view.words);
