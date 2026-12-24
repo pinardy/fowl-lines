@@ -10,6 +10,8 @@ const AIM_NAMES: Record<Aim, string> = { first: "First", last: "Last", strong: "
 interface Props {
   t: Bird;
   corn: number;
+  /** Nobody is to be sold: one of the handicaps. */
+  keeps: boolean;
   onClose(): void;
   onUpgrade(id: number, path: number): void;
   onAim(id: number, aim: Aim): void;
@@ -17,7 +19,7 @@ interface Props {
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her two rosettes, and selling her. */
-export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props) {
+export function BirdPanel({ t, corn, keeps, onClose, onUpgrade, onAim, onSell }: Props) {
   const def = FLOCK[t.kind];
   const price = sellPrice(t);
   return (
@@ -93,7 +95,8 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
-      {!def.once && (
+      {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
+      {!def.once && !keeps && (
         <button className="sell" onClick={() => onSell(t.id)}>
           {"Sell for "}
           <Corn size={16} />

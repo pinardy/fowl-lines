@@ -1,8 +1,10 @@
 import { useState } from "react";
+import type { RuleId } from "../game/types";
 import { ROUNDS, YARDS } from "../game/yards";
 import { HowTo } from "./HowTo";
 import { Icon } from "./Icons";
 import { useInstallPrompt } from "./install";
+import { Handicaps, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
 import type { Store } from "./store";
 
@@ -10,12 +12,14 @@ interface Props {
   store: Store;
   onPlay(map: number): void;
   onCarryOn(): void;
+  onRules(rules: RuleId[]): void;
   onMute(): void;
   onMusic(): void;
 }
 
-export function Title({ store, onPlay, onCarryOn, onMute, onMusic }: Props) {
+export function Title({ store, onPlay, onCarryOn, onRules, onMute, onMusic }: Props) {
   const [how, setHow] = useState(false);
+  const [picking, setPicking] = useState(false);
   const install = useInstallPrompt();
   const game = store.game;
   return (
@@ -45,6 +49,7 @@ export function Title({ store, onPlay, onCarryOn, onMute, onMusic }: Props) {
         {YARDS.map((yard, i) => (
           <button key={yard.name} className="map" onClick={() => onPlay(i)}>
             <YardPicture map={i} w={352} />
+            <Pinned medals={store.medals[i]} ruled={store.ruled[i]} />
             <span className="map-name">
               <b>{yard.name}</b>
               <em className={`grade ${yard.grade.toLowerCase()}`}>{yard.grade}</em>
@@ -69,12 +74,16 @@ export function Title({ store, onPlay, onCarryOn, onMute, onMusic }: Props) {
         <button className="big plain" onClick={() => setHow(true)}>
           How to play
         </button>
+        <button className={`big plain${store.rules.length ? " lit" : ""}`} onClick={() => setPicking(true)}>
+          {store.rules.length ? `Handicaps: ${store.rules.length} on` : "Handicaps"}
+        </button>
         {install && (
           <button className="big plain" onClick={install}>
             Install
           </button>
         )}
       </footer>
+      {picking && <Handicaps rules={store.rules} onRules={onRules} onClose={() => setPicking(false)} />}
       {how && <HowTo onClose={() => setHow(false)} />}
     </div>
   );

@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS, RAIDER_ORDER } from "../game/raiders";
+import { MEDALS, RULES } from "../game/honours";
 import { firstRound } from "../game/scout";
 import { Corn, Egg, Icon } from "./Icons";
+import { Medal, Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
 /** The rules, and a page each on the birds and the raiders. */
 export function HowTo({ onClose }: { onClose(): void }) {
-  const [tab, setTab] = useState<"play" | "flock" | "raiders">("play");
+  const [tab, setTab] = useState<"play" | "flock" | "raiders" | "medals">("play");
   return (
     <div className="sheet-back">
       <div className="sheet how" role="dialog" aria-label="How to play">
         <div className="tabs">
-          {(["play", "flock", "raiders"] as const).map((id) => (
+          {(["play", "flock", "raiders", "medals"] as const).map((id) => (
             <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-              {id === "play" ? "How to play" : id === "flock" ? "The flock" : "The raiders"}
+              {id === "play" ? "How to play" : id === "flock" ? "The flock" : id === "raiders" ? "The raiders" : "Medals"}
             </button>
           ))}
           <button className="round-btn small" onClick={onClose} aria-label="Close">
@@ -70,11 +72,44 @@ export function HowTo({ onClose }: { onClose(): void }) {
                 <p>
                   <b>Send them</b>
                   {
-                    " starts the round when you are ready, and the button beside it runs the game at up to four times the speed. Keys: Space sends or pauses, F changes speed, 1 to 0 pick a card, Delete sells, Esc lets go."
+                    " starts the round when you are ready, and the button beside it runs the game at up to four times the speed. Keys: Space sends or pauses, N sends early, F changes speed, 1 to 0 pick a card, Delete sells, Esc lets go."
+                  }
+                </p>
+              </div>
+              <div>
+                <RaiderPicture kind="weasel" w={40} h={34} />
+                <p>
+                  <b>Send the next round early for extra corn.</b>
+                  {
+                    " While raiders are about, the same button sends the next lot on top of them: tap it twice. It pays more, the more of them are left. There can be three rounds out at once, and Tom's second wind has to wait for the yard to clear."
                   }
                 </p>
               </div>
             </div>
+          )}
+          {tab === "medals" && (
+            <ul className="almanac">
+              {MEDALS.map((m) => (
+                <li key={m.id}>
+                  <Medal id={m.id} size={44} />
+                  <div>
+                    <b>{m.name}</b>
+                    <p>{m.text}</p>
+                  </div>
+                </li>
+              ))}
+              {RULES.map((r) => (
+                <li key={r.id}>
+                  <Plate id={r.id} size={44} />
+                  <div>
+                    <b>
+                      {r.name} <em>Handicap</em>
+                    </b>
+                    <p>{r.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
           {tab === "flock" && (
             <ul className="almanac">

@@ -42,8 +42,9 @@ export function App({ first }: { first: Store }) {
       ) : (
         <Title
           store={store}
-          onPlay={(map) => start(newGame(map))}
+          onPlay={(map) => start(newGame(map, store.rules))}
           onCarryOn={() => store.game && start(copyGame(store.game))}
+          onRules={(rules) => change(() => ({ rules }))}
           onMute={() => {
             unlockAudio();
             change((s) => ({ muted: !s.muted }));

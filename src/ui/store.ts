@@ -1,6 +1,7 @@
-import type { Game } from "../game/types";
+import type { Game, MedalId, RuleId } from "../game/types";
 import { revive } from "../game/engine";
-import { YARDS } from "../game/yards";
+import { isMedal, isRule } from "../game/honours";
+import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
 
@@ -8,6 +9,11 @@ export interface Store {
   /** For each yard, the furthest round held, and whether it has been won. */
   best: number[];
   won: boolean[];
+  /** For each yard, the medals won there, and the handicaps it has been won under. */
+  medals: MedalId[][];
+  ruled: RuleId[][];
+  /** The handicaps picked for the next yard to be started. */
+  rules: RuleId[];
   /** The kinds of raider that have turned up before. */
   met: string[];
   muted: boolean;
@@ -23,7 +29,10 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), met: [], muted: false, music: true, shown: false, game: null });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null });
+
+/** The things out of `from` that are really one of `is`, once each. */
+const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
 
 /** Reads what is kept, or anything that ought to look like it, and drops whatever does not make sense. */
 export function readStore(from?: unknown): Store {
@@ -33,6 +42,11 @@ export function readStore(from?: unknown): Store {
     if (!raw || typeof raw != "object") return out;
     if (Array.isArray(raw.best)) raw.best.forEach((v, i) => i < out.best.length && (out.best[i] = Number(v) || 0));
     if (Array.isArray(raw.won)) raw.won.forEach((v, i) => i < out.won.length && (out.won[i] = !!v));
+    if (Array.isArray(raw.medals)) raw.medals.forEach((v, i) => i < out.medals.length && (out.medals[i] = only(v, isMedal)));
+    if (Array.isArray(raw.ruled)) raw.ruled.forEach((v, i) => i < out.ruled.length && (out.ruled[i] = only(v, isRule)));
+    // A yard won before there were medals has earned the first of them.
+    out.won.forEach((won, i) => won && !out.medals[i].includes("held") && out.medals[i].unshift("held"));
+    out.rules = only(raw.rules, isRule);
     if (Array.isArray(raw.met)) out.met = raw.met.filter((k) => typeof k == "string");
     out.muted = !!raw.muted;
     out.music = raw.music !== false;
@@ -51,6 +65,17 @@ export function writeStore(store: Store) {
   } catch {
     /* full, or not allowed */
   }
+}
+
+/** What a game adds to what is kept about its yard. It can be asked any number of times. */
+export function record(s: Store, g: Game): Pick<Store, "best" | "won" | "medals" | "ruled"> {
+  const here = <T,>(all: T[], make: (old: T) => T): T[] => all.map((old, map) => (map === g.map ? make(old) : old));
+  return {
+    best: here(s.best, (n) => Math.max(n, g.round)),
+    won: here(s.won, (won) => won || g.round >= ROUNDS),
+    medals: here(s.medals, (had) => [...new Set([...had, ...g.medals])]),
+    ruled: here(s.ruled, (had) => (g.medals.length ? [...new Set([...had, ...g.rules])] : had)),
+  };
 }
 
 /** The game on the screen, for the page's host to ask after when it reloads the page. */

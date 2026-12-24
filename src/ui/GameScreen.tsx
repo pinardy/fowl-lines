@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import type { Aim, FlockId, Game } from "../game/types";
-import { place, playOn, sell, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
+import type { Aim, FlockId, Game, MedalId } from "../game/types";
+import { place, playOn, sell, sendEarly, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { halved, isFull } from "../game/honours";
+import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
-import { kindsIn } from "../game/rounds";
+import { kindsIn, roundPay } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
@@ -18,10 +20,10 @@ import { HowTo } from "./HowTo";
 import { Corn, Egg, Icon } from "./Icons";
 import { Scout } from "./Scout";
 import { Send } from "./Send";
-import { EndSheet, PauseSheet } from "./Sheets";
-import { Shop, affordable } from "./Shop";
+import { EndSheet, PauseSheet, roundName } from "./Sheets";
+import { Shop, affordable, crowded } from "./Shop";
 import { isSmall, toStage, useFit } from "./stage";
-import { copyGame, live, type Change, type Store } from "./store";
+import { copyGame, live, record, type Change, type Store } from "./store";
 
 /** Milliseconds to a tick. */
 const TICK = 1000 / 60;
@@ -34,6 +36,11 @@ const SHEET_FRAME = 60;
 const WON_FRAME = 30;
 /** How far above a finger a bird is held, so that she can be seen. */
 const LIFT = 46;
+/** Sending a round early takes two taps: how long the first one lasts, how soon is too soon for the second, and the
+    wait after a round before the N key will send another, all in milliseconds. */
+const ARMED = 3000;
+const TOO_SOON = 300;
+const KEY_WAIT = 600;
 
 const lastPlayed: Partial<Record<SfxName, number>> = {};
 /** Plays a sound, but not again within `gap` milliseconds. */
@@ -76,7 +83,13 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [sheet, setSheet] = useState<Sheet>(first.phase === "wave" ? "pause" : first.phase === "won" ? "won" : store.shown ? null : "how");
   const [read, setRead] = useState<ReadonlySet<string>>(new Set<string>());
   const [hovered, setHovered] = useState<FlockId | null>(null);
-  const [banner, setBanner] = useState<{ n: number; boss: boolean } | null>(null);
+  const [banner, setBanner] = useState<{ n: number; boss: boolean; early?: number } | null>(null);
+  const [armed, setArmed] = useState(false);
+  const armedAt = useRef(0);
+  const sentAt = useRef(0);
+  // The medals this yard had when the game began, and the ones it has won since.
+  const had = useRef(store.medals[first.map]);
+  const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   // What the loop and the listeners below need to know, without being set up again every time it changes.
   const now = useRef({ placing, selected, speed, auto, sheet, store, onStore, read });
   now.current = { placing, selected, speed, auto, sheet, store, onStore, read };
@@ -91,8 +104,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const g = game.current;
     now.current.onStore((s) => ({
       game: g.phase === "lost" ? null : copyGame(g),
-      best: s.best.map((n, map) => (map === g.map ? Math.max(n, g.round) : n)),
-      won: s.won.map((won, map) => won || (map === g.map && g.round >= ROUNDS)),
+      ...record(s, g),
     }));
   }, []);
   useEffect(() => {
@@ -159,7 +171,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               break;
             case "round": {
               sound(e.boss ? "yip" : "round");
-              setBanner({ n: e.n, boss: e.boss });
+              if (e.early !== undefined) sound("crate");
+              setBanner({ n: e.n, boss: e.boss, early: e.early });
+              setArmed(false);
+              sentAt.current = performance.now();
               const met = now.current.store.met;
               const fresh = kindsIn(e.n).filter((kind) => !met.includes(kind));
               if (fresh.length) now.current.onStore((s) => ({ met: [...new Set([...s.met, ...fresh])] }));
@@ -184,6 +199,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               break;
             case "won":
               sound("win");
+              setFresh(g.medals.filter((id) => !had.current.includes(id)));
               keep();
               setSheet("won");
               break;
@@ -244,8 +260,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       }
       const chosen = g.towers.find((b) => b.id === now.current.selected);
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
-      const state = `${g.eggs}|${g.round}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}` : now.current.selected ? "gone" : ""}`;
-      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
+      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}` : now.current.selected ? "gone" : ""}`;
+      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${g.towers.length}|${earlyCorn(g)}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
         shownCounts = counts;
@@ -276,8 +292,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const timer = window.setTimeout(() => setBanner(null), 2200);
     return () => window.clearTimeout(timer);
   }, [banner]);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = window.setTimeout(() => setArmed(false), ARMED);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
   const busy = g.phase === "wave";
-  const boss = busy && kindsIn(g.round + 1).some((kind) => RAIDERS[kind].boss);
+  const last = latestRound(g);
+  const boss = busy && Array.from({ length: last - g.round }, (_, i) => kindsIn(last - i)).some((kinds) => kinds.some((kind) => RAIDERS[kind].boss));
   const time = YARDS[g.map].time;
   // The bosses have a tune of their own.
   useEffect(() => startMusic(boss ? "boss" : time), [boss, time]);
@@ -303,7 +325,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     }
     sound(def.ground === "water" ? "splat" : "pick");
     particles.current.dust(bird.x, bird.y, def.ground === "water" ? "#cfe8f2" : "#e9d9b8", 7);
-    if (!(def.once && g.corn >= def.cost)) hold(null);
+    if (!(def.once && g.corn >= def.cost && !isFull(g, kind))) hold(null);
     redraw();
   }, [hold]);
   const aimAt = (x: number, y: number, lift: boolean) => {
@@ -316,7 +338,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const pressCard = useCallback(
     (kind: FlockId, e: ReactPointerEvent) => {
       unlockAudio();
-      if (game.current.corn < FLOCK[kind].cost) {
+      if (game.current.corn < FLOCK[kind].cost || isFull(game.current, kind)) {
         sound("tick");
         return;
       }
@@ -394,6 +416,23 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     unlockAudio();
     if (sendRound(game.current)) redraw();
   }, []);
+  const early = useCallback(() => {
+    setArmed(false);
+    if (sendEarly(game.current)) redraw();
+    else sound("tick");
+  }, []);
+  // The first tap asks, and the second one sends. Two in a twitch only count as one.
+  const tapEarly = useCallback(() => {
+    unlockAudio();
+    const time = performance.now();
+    if (armed) {
+      if (time - armedAt.current >= TOO_SOON) early();
+      return;
+    }
+    sound("tick");
+    armedAt.current = time;
+    setArmed(true);
+  }, [armed, early]);
   const faster = useCallback(() => {
     sound("tick");
     setSpeed((s) => (s >= TOP_SPEED ? 1 : s + 1));
@@ -416,7 +455,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     redraw();
   }, []);
   const restart = () => {
-    game.current = newGame(g.map);
+    game.current = newGame(g.map, g.rules);
+    had.current = now.current.store.medals[g.map];
+    setFresh([]);
+    setArmed(false);
     particles.current = new Particles();
     hold(null);
     setSelected(0);
@@ -448,23 +490,27 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           e.preventDefault();
           if (game.current.phase === "build") send();
           else setSheet("pause");
+        } else if (e.key === "n" || e.key === "N") {
+          if (game.current.phase === "build") send();
+          else if (performance.now() - sentAt.current >= KEY_WAIT) early();
         } else if (e.key === "f" || e.key === "F") faster();
         else if ((e.key === "Delete" || e.key === "Backspace") && s.selected) sellBird(s.selected);
         else {
           const i = "1234567890-=".indexOf(e.key);
           if (i >= 0 && i < FLOCK_ORDER.length) {
             const kind = FLOCK_ORDER[i];
-            if (game.current.corn >= FLOCK[kind].cost) hold(s.placing === kind ? null : kind);
+            if (game.current.corn >= FLOCK[kind].cost && !isFull(game.current, kind)) hold(s.placing === kind ? null : kind);
           }
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hold, faster, sellBird, send]);
+  }, [hold, faster, sellBird, send, early]);
   const yard = YARDS[g.map];
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
-  const round = g.phase === "wave" ? g.round + 1 : g.round;
+  const full = crowded(g);
+  const afford = affordable(g.corn) & ~full;
   const told = placing ?? hovered;
   const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   let hint = "";
@@ -472,6 +518,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const def = FLOCK[told];
     const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the pond" : "on the grass";
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
+  } else if (armed && busy) {
+    const trouble = warnings(g, store.met, new Set()).find((w) => w.wait);
+    const them = trouble && RAIDERS[trouble.kind];
+    hint = `Round ${last + 1} on top of what is here, for ${earlyCorn(g)} corn.${
+      them ? ` Look out for ${them.boss ? `${them.name}: you have nobody for him` : `${them.name.toLowerCase()}s: you have nobody for them`}.` : ""
+    }`;
   } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = "Pick a chicken on the right, then put her down beside the path.";
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
   return (
@@ -498,7 +550,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         </div>
         <div className="chip round" title={yard.name}>
           {"Round "}
-          <b>{Math.max(1, round)}</b>
+          <b>{roundName(g)}</b>
           {g.onward ? (
             ""
           ) : (
@@ -528,13 +580,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <div key={banner.n} className={`banner${banner.boss ? " boss" : ""}`}>
           {"Round "}
           {banner.n}
+          {banner.early !== undefined && <small className="early">{`Sent early: +${banner.early} corn`}</small>}
           {banner.boss && <small>Something big is coming</small>}
         </div>
       )}
       {coming.length > 0 && (
         <Scout
           warnings={coming}
-          afford={affordable(g.corn)}
+          afford={afford}
           holding={auto && !busy && coming.some((w) => w.wait)}
           onRead={(w) => setRead((old) => new Set(old).add(warningKey(w)))}
           onPress={pressCard}
@@ -543,17 +596,23 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {hint && !sheet && <div className="hint">{hint}</div>}
       <aside className={`side${chosen ? " picked" : ""}`}>
         {chosen ? (
-          <BirdPanel t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
+          <BirdPanel t={chosen} corn={g.corn} keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
         ) : (
-          <Shop afford={affordable(g.corn)} placing={placing} onPress={pressCard} onHover={setHovered} />
+          <Shop afford={afford} full={full} placing={placing} onPress={pressCard} onHover={setHovered} />
         )}
         <Send
           round={g.round}
+          last={last}
           phase={g.phase}
           left={g.queue.length + g.raiders.length}
+          pay={halved(g, roundPay(last + 1))}
+          early={busy ? earlyCorn(g) : 0}
+          whyNot={whyNotEarly(g)}
+          armed={armed && busy}
           speed={speed}
           auto={auto}
           onSend={send}
+          onEarly={tapEarly}
           onSpeed={faster}
           onAuto={toggleAuto}
         />
@@ -571,6 +630,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <EndSheet
           g={g}
           won={sheet === "won"}
+          medals={store.medals[g.map]}
+          fresh={fresh}
           onAgain={restart}
           onQuit={leave}
           onOnward={() => {

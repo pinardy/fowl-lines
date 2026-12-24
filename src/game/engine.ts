@@ -1,5 +1,7 @@
-import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Raider, Shot, Spot, Stats } from "./types";
+import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Raider, RuleId, Shot, Spot, Stats } from "./types";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
+import { SWIFT, halved, isFull, isRule, medalsFor } from "./honours";
+import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
 import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane, pathOf, pointAt } from "./yards";
@@ -28,7 +30,7 @@ const LOB_TIME = Math.round(0.6 * HZ);
 /** Filled in by `pointAt`, and read straight away. */
 const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
-export function newGame(map: number): Game {
+export function newGame(map: number, rules: readonly RuleId[] = []): Game {
   const yard = YARDS[map];
   return {
     map,
@@ -45,6 +47,14 @@ export function newGame(map: number): Game {
     nextId: 1,
     seed: 1,
     seenOff: 0,
+    sent: 0,
+    rules: [...rules],
+    eggsLost: 0,
+    goldie: false,
+    peak: 0,
+    hurried: 0,
+    watched: true,
+    medals: [],
     events: [],
   };
 }
@@ -54,6 +64,9 @@ const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
 /** A game that was written down, perhaps by an older version, with whatever has been added to games since filled in. */
 export function revive(kept: Game): Game {
   const g: Game = { ...newGame(kept.map), ...kept, events: [] };
+  // Nobody was keeping count for the medals in an old game, so it cannot say it never lost an egg.
+  g.watched = kept.watched === true;
+  g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
   g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0 }, r));
@@ -70,6 +83,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   const near = nearestLane(g.map, x, y);
   const path = pathOf(g.map, near.lane);
   const spot = { ok: false, x, y, lane: near.lane, d: 0, why: "" };
+  if (isFull(g, kind)) return { ...spot, why: `Two of ${def.name} is the most` };
   const onPond = (edge: number) => yard.ponds.some((pond) => ((x - pond.x) / (pond.rx + edge)) ** 2 + ((y - pond.y) / (pond.ry + edge * 0.8)) ** 2 <= 1);
   if (def.ground === "path") {
     if (near.gap > PATH_HALF + 26) return { ...spot, why: `${def.name} goes on the path` };
@@ -151,6 +165,8 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   }
   g.corn -= def.cost;
   g.towers.push(bird);
+  g.peak = Math.max(g.peak, g.towers.length);
+  if (kind === "goldie") g.goldie = true;
   restat(g);
   return bird;
 }
@@ -164,7 +180,7 @@ export function sellPrice(b: Bird): number {
 
 export function sell(g: Game, id: number): boolean {
   const b = g.towers.find((t) => t.id === id);
-  if (!b || FLOCK[b.kind].once) return false;
+  if (!b || FLOCK[b.kind].once || g.rules.includes("keeps")) return false;
   g.corn += sellPrice(b);
   g.towers = g.towers.filter((t) => t !== b);
   restat(g);
@@ -194,25 +210,52 @@ export function setAim(g: Game, id: number, aim: Aim) {
   if (b) b.aim = aim;
 }
 
-/** Starts the next round. */
+/** Starts the next round, when the last one is over. */
 export function sendRound(g: Game): boolean {
   if (g.phase !== "build") return false;
+  callRound(g, g.round + 1);
+  return true;
+}
+
+/** Sends the next round on top of the ones still out, for extra corn. */
+export function sendEarly(g: Game): boolean {
+  if (whyNotEarly(g)) return false;
+  const last = latestRound(g);
+  const bonus = earlyCorn(g);
+  if (shareLeft(g, last) >= BRAVE) g.hurried++;
+  g.corn += bonus;
+  callRound(g, last + 1, bonus);
+  return true;
+}
+
+function callRound(g: Game, round: number, early?: number) {
+  const quiet = g.phase === "build";
   g.phase = "wave";
-  const round = g.round + 1;
-  g.queue = queueFor(round, g.tick, YARDS[g.map].lanes.length);
+  g.sent = round;
+  const fresh = queueFor(round, g.tick, YARDS[g.map].lanes.length);
+  g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   for (const b of g.towers) {
     if (b.kind === "goldie") {
-      b.left = SCRATCHES;
-      b.cd = 2 * HZ;
+      // Four scratches for each round, however close together they come: what she has not got to yet is not lost.
+      if (quiet || b.left <= 0) b.cd = 2 * HZ;
+      b.left = (quiet ? 0 : b.left) + SCRATCHES;
       if (b.s.early) {
         g.corn += b.s.early;
         g.events.push({ t: "corn", x: b.x, y: b.y, n: b.s.early });
       }
     }
-    if (b.s.mend) b.hp = b.s.hp;
+    // Tom only gets his breath back in the quiet, or calling a round would be a way to heal him in the thick of it.
+    if (b.s.mend && quiet) b.hp = b.s.hp;
   }
-  g.events.push({ t: "round", n: round, boss: g.queue.some((r) => RAIDERS[r.kind].boss) });
-  return true;
+  g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
+}
+
+/** Eggs that are gone for good. Every egg lost has to come through here, as a medal hangs on it.
+    With `carried`, they had left the henhouse already, in the paws of somebody who has now got away with them. */
+export function loseEggs(g: Game, eggs: number, carried = false) {
+  const gone = carried ? eggs : Math.min(g.eggs, eggs);
+  if (!carried) g.eggs -= gone;
+  g.eggsLost += gone;
 }
 
 /** Carries on past the last round. */
@@ -291,11 +334,12 @@ function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   r.flash = 5;
   if (r.hp <= 0) {
     const def = RAIDERS[r.kind];
-    g.corn += def.corn;
+    const corn = halved(g, def.corn);
+    g.corn += corn;
     g.seenOff++;
     const by = how.from ? g.towers.find((b) => b.id === how.from) : undefined;
     if (by) by.tally++;
-    g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn: def.corn });
+    g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });
   }
 }
 
@@ -325,6 +369,7 @@ function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: 
 
 function moveRaiders(g: Game) {
   const toms = g.towers.filter((b) => b.kind === "tom");
+  const pace = g.rules.includes("swift") ? SWIFT : 1;
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
     const def = RAIDERS[r.kind];
@@ -363,7 +408,7 @@ function moveRaiders(g: Game) {
       }
     }
     // How far it gets this tick.
-    let v = def.speed / HZ;
+    let v = (def.speed / HZ) * pace;
     if (r.dash > 0) v *= 4;
     else if (r.slowUntil > g.tick) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
@@ -397,7 +442,7 @@ function moveRaiders(g: Game) {
     if (Math.abs(at.dx) > 0.35) r.face = at.dx > 0 ? 1 : -1;
     if (r.d >= path.length) {
       r.hp = 0;
-      g.eggs = Math.max(0, g.eggs - def.eggs);
+      loseEggs(g, def.eggs);
       g.events.push({ t: "in", kind: r.kind, eggs: def.eggs });
     }
   }
@@ -663,10 +708,18 @@ export function step(g: Game) {
     g.events.push({ t: "lost" });
     return;
   }
-  if (g.phase === "wave" && !g.queue.length && !g.raiders.length) {
+  if (g.phase === "wave") settle(g);
+}
+
+/** Counts the rounds that are over. One is held once none of its raiders are left, nor any from the rounds before it, so
+    a round that is cleared ahead of an older one waits its turn, and each is paid for once. */
+function settle(g: Game) {
+  const last = latestRound(g);
+  const clear = !g.queue.length && !g.raiders.length;
+  // Anybody at all holds up the last round out, whichever they came with.
+  while (g.round < last && (clear || (g.round + 1 < last && !isAbout(g, g.round + 1)))) {
     g.round++;
-    g.shots.length = 0;
-    const bonus = roundPay(g.round);
+    const bonus = halved(g, roundPay(g.round));
     g.corn += bonus;
     for (const b of g.towers) {
       if (!b.s.lay || g.eggs >= MAX_EGGS) continue;
@@ -674,9 +727,12 @@ export function step(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     g.events.push({ t: "held", n: g.round, bonus });
-    if (g.round === ROUNDS && !g.onward) {
-      g.phase = "won";
-      g.events.push({ t: "won" });
-    } else g.phase = "build";
   }
+  if (!clear) return;
+  g.shots.length = 0;
+  if (g.round === ROUNDS && !g.onward) {
+    g.phase = "won";
+    g.medals = medalsFor(g);
+    g.events.push({ t: "won" });
+  } else g.phase = "build";
 }
