@@ -1,6 +1,7 @@
 import type { Brazier, Game, Mud, PathPoint, Point, Pond } from "../game/types";
 import { BRAZIER, brazierSpot, isWinter, meltedFrom, underfoot } from "../game/frost";
 import { BALE } from "../game/ground";
+import { isOn } from "../game/overlap";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pathsOf, pointAt } from "../game/yards";
 import { CREAM } from "../palette";
 import { HEDGE, HORIZON, MOONLIT, WALL, barn, cloud, fence, fullMoon, henhouse, hills, onPath, pine, rect, scatter, tracePaths, type Backdrop } from "./field";
@@ -441,10 +442,18 @@ export function thawedYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasEl
   tracePaths(green, g.map);
   green.stroke();
   for (const p of YARDS[g.map].ponds) oval(green, p.x, p.y, p.rx + 5, p.ry + 5, "#000");
+  green.globalCompositeOperation = "source-over";
+  for (const z of g.braziers) for (const m of meltedFrom(g.map, z)) paintSlush(green, g, m, scatter(400 + Math.round(m.from)));
   ctx.drawImage(grass, 0, 0);
+  if (isOn(g, "moon")) {
+    // As blue as the rest of the yard, but only where something has been painted over it.
+    green.globalCompositeOperation = "source-in";
+    rect(green, 0, 0, WIDTH, HEIGHT, MOONLIT.wash!);
+    ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(grass, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+  }
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.lineJoin = "round";
-  for (const z of g.braziers) for (const m of meltedFrom(g.map, z)) paintSlush(ctx, g, m, scatter(400 + Math.round(m.from)));
   for (const z of g.braziers) {
     const light = ctx.createRadialGradient(z.x, z.y, 6, z.x, z.y, BRAZIER.reach);
     light.addColorStop(0, "rgba(255,176,84,0.5)");
