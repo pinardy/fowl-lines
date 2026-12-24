@@ -5,6 +5,7 @@ import { Corn, Icon } from "./Icons";
 import { RaiderPicture } from "./Pictures";
 
 interface Props {
+  map: number;
   /** Rounds held, and the last one sent. */
   round: number;
   last: number;
@@ -27,11 +28,11 @@ interface Props {
 }
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
-export const Send = memo(function Send({ round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
+export const Send = memo(function Send({ map, round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
   const busy = phase === "wave";
   // While the player makes up their mind about the next round, that is the one to show.
   const ahead = !busy || armed;
-  const kinds = ahead ? kindsIn(last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(last - i)).flat();
+  const kinds = ahead ? kindsIn(map, last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(map, last - i)).flat();
   return (
     <div className="send">
       <div className="next">

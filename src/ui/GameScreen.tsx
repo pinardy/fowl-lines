@@ -202,7 +202,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               setArmed(false);
               sentAt.current = performance.now();
               const met = now.current.store.met;
-              const fresh = kindsIn(e.n).filter((kind) => !met.includes(kind));
+              const fresh = kindsIn(g.map, e.n).filter((kind) => !met.includes(kind));
               if (fresh.length) now.current.onStore((s) => ({ met: [...new Set([...s.met, ...fresh])] }));
               break;
             }
@@ -326,7 +326,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, [armed]);
   const busy = g.phase === "wave";
   const last = latestRound(g);
-  const boss = busy && Array.from({ length: last - g.round }, (_, i) => kindsIn(last - i)).some((kinds) => kinds.some((kind) => RAIDERS[kind].boss));
+  const boss = busy && Array.from({ length: last - g.round }, (_, i) => kindsIn(g.map, last - i)).some((kinds) => kinds.some((kind) => RAIDERS[kind].boss));
   const time = YARDS[g.map].time;
   // The bosses have a tune of their own.
   useEffect(() => startMusic(boss ? "boss" : time), [boss, time]);
@@ -650,6 +650,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           <Shop afford={afford} full={full} placing={placing} onPress={pressCard} onHover={setHovered} />
         )}
         <Send
+          map={g.map}
           round={g.round}
           last={last}
           phase={g.phase}

@@ -1,5 +1,5 @@
 import type { Coming, RaiderId } from "./types";
-import { ROUNDS } from "./yards";
+import { ROUNDS, YARDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
 
@@ -173,6 +173,9 @@ function beyond(round: number): Group[] {
   return groups;
 }
 
+/** What comes in a round of a yard. */
+const groupsIn = (_map: number, round: number): readonly Group[] => (round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+
 /** Raiders' health is multiplied by this. */
 export function toughness(round: number): number {
   return round <= 10 ? 1 : round <= ROUNDS ? 1 + (round - 10) * 0.075 : 2.5 * 1.12 ** (round - ROUNDS);
@@ -181,21 +184,21 @@ export function toughness(round: number): number {
 /** Corn for holding a round. */
 export const roundPay = (round: number): number => 40 + round * 4;
 
-/** The kinds of raider in a round, in the order they turn up. */
-export function kindsIn(round: number): RaiderId[] {
-  return [...(round <= ROUNDS ? SCRIPT[round - 1] : beyond(round))]
+/** The kinds of raider in a round of a yard, in the order they turn up. */
+export function kindsIn(map: number, round: number): RaiderId[] {
+  return [...groupsIn(map, round)]
     .sort((a, b) => (a[3] ?? 0) - (b[3] ?? 0))
     .map((group) => group[0])
     .filter((kind, i, all) => all.indexOf(kind) === i);
 }
 
 /**
- * Every raider in a round, with the tick each one comes out of the hedge. They take the yard's paths in turn. Which path
+ * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn. Which path
  * is first changes every two rounds, or a boss who comes alone (rounds 20 and 30) would always come the same way.
  */
-export function queueFor(round: number, tick: number, lanes: number = 1): Coming[] {
-  const groups = round <= ROUNDS ? SCRIPT[round - 1] : beyond(round);
+export function queueFor(map: number, round: number, tick: number): Coming[] {
+  const lanes = YARDS[map].lanes.length;
   const queue: Coming[] = [];
-  for (const [kind, count, gap, after = 0] of groups) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: (i + (round >> 1)) % lanes });
+  for (const [kind, count, gap, after = 0] of groupsIn(map, round)) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: (i + (round >> 1)) % lanes });
   return queue.sort((a, b) => a.at - b.at);
 }

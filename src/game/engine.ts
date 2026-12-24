@@ -269,7 +269,7 @@ function callRound(g: Game, round: number, early?: number) {
   const quiet = g.phase === "build";
   g.phase = "wave";
   g.sent = round;
-  const fresh = queueFor(round, g.tick, YARDS[g.map].lanes.length);
+  const fresh = queueFor(g.map, round, g.tick);
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   for (const b of g.towers) {
     // Nor does he get another life.

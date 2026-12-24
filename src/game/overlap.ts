@@ -27,11 +27,13 @@ export function roundsOut(g: Game): [first: number, last: number] {
 export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) => r.round <= round) || g.queue.some((c) => c.round <= round);
 
 const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? Math.max(0, r.hp / r.max) : 1), 0);
-const whole = new Map<number, number>();
+/** What each round of each yard is worth, once it has been asked. */
+const whole = new Map<string, number>();
 /** How much of a round is still about, from 0 to 1, going by what its raiders are worth and how hurt they are. */
 export function shareLeft(g: Game, round: number): number {
-  let all = whole.get(round);
-  if (all === undefined) whole.set(round, (all = worth(queueFor(round, 0))));
+  const key = `${g.map}:${round}`;
+  let all = whole.get(key);
+  if (all === undefined) whole.set(key, (all = worth(queueFor(g.map, round, 0))));
   const mine = (r: Coming | Raider) => r.round === round;
   return all > 0 ? Math.min(1, (worth(g.raiders.filter(mine)) + worth(g.queue.filter(mine))) / all) : 0;
 }

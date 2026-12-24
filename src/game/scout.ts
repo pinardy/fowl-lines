@@ -3,7 +3,7 @@ import { FLOCK } from "./flock";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
-import { ROUNDS } from "./yards";
+import { ROUNDS, YARDS } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -67,18 +67,27 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   },
 };
 
-const firsts = new Map<RaiderId, number>();
-/** The round a kind of raider is first seen in. */
-export function firstRound(kind: RaiderId): number | undefined {
-  if (!firsts.size)
-    for (let round = ROUNDS; round >= 1; round--)
-      for (const k of kindsIn(round)) {
-        firsts.set(k, round);
-        // Piglets are not down to come at all. They are first seen when their mother is.
-        const { litter } = RAIDERS[k];
-        if (litter) firsts.set(litter.kind, round);
-      }
-  return firsts.get(kind);
+const firsts = new Map<number, Map<RaiderId, number>>();
+/** The round each kind of raider is first seen in, in one yard. */
+function firstsIn(map: number): Map<RaiderId, number> {
+  let all = firsts.get(map);
+  if (all) return all;
+  firsts.set(map, (all = new Map()));
+  for (let round = ROUNDS; round >= 1; round--)
+    for (const k of kindsIn(map, round)) {
+      all.set(k, round);
+      // Piglets are not down to come at all. They are first seen when their mother is.
+      const { litter } = RAIDERS[k];
+      if (litter) all.set(litter.kind, round);
+    }
+  return all;
+}
+
+/** The round a kind of raider is first seen in, in one yard or, with none given, in whichever has it soonest. */
+export function firstRound(kind: RaiderId, map?: number): number | undefined {
+  if (map !== undefined) return firstsIn(map).get(kind);
+  const all = YARDS.map((_, i) => firstsIn(i).get(kind)).filter((round) => round !== undefined);
+  return all.length ? Math.min(...all) : undefined;
 }
 
 export interface Warning {
@@ -105,11 +114,11 @@ export function warnings(g: Game, met: readonly string[], read: ReadonlySet<stri
     const advice = ADVICE[kind];
     if (!advice) continue;
     let round = soonest;
-    while (round <= soonest + advice.ahead && !kindsIn(round).includes(kind)) round++;
+    while (round <= soonest + advice.ahead && !kindsIn(g.map, round).includes(kind)) round++;
     if (round > soonest + advice.ahead || read.has(warningKey({ kind, round }))) continue;
     const bring = advice.bring.map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
     const ready = !bring.length || bring.some((b) => b.have) || (kind === "bucket" && g.towers.some((b) => b.s.bucket > 1));
-    if (round === firstRound(kind) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
+    if (round === firstRound(kind, g.map) ? !advice.bring.length && met.includes(kind) : !(advice.grave && !ready && !RAIDERS[kind].boss && round === soonest))
       continue;
     out.push({ kind, round, next: round === soonest, text: advice.text, bring, ready, wait: !!advice.grave && !ready && round === soonest });
   }

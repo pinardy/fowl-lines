@@ -1,6 +1,6 @@
 import type { Path, PathPoint, Yard } from "./types";
 
-// The four yards, and the paths through each of them.
+// The yards, and the paths through each of them.
 
 /** The size of a yard, in units. */
 export const WIDTH = 1040;
@@ -137,6 +137,69 @@ export const YARDS: readonly Yard[] = [
       { lane: 0, from: 1000, to: 1130 },
       { lane: 1, from: 640, to: 790 },
     ],
+  },
+  {
+    name: "Old Orchard",
+    grade: "Medium",
+    time: "day",
+    corn: 400,
+    eggs: 20,
+    blurb: "Trees in the way. Pick your spot.",
+    lanes: [
+      [
+        [1070, 250],
+        [700, 250],
+        [700, 560],
+        [380, 560],
+        [380, 250],
+        [40, 250],
+      ],
+    ],
+    ponds: [],
+    bales: [{ x: 540, y: 400 }],
+    mud: [],
+  },
+  {
+    name: "The Ford",
+    grade: "Medium",
+    time: "dusk",
+    corn: 400,
+    eggs: 20,
+    blurb: "The river comes up when it rains.",
+    lanes: [
+      [
+        [1070, 560],
+        [760, 560],
+        [760, 200],
+        [300, 200],
+        [300, 500],
+        [40, 500],
+      ],
+    ],
+    ponds: [],
+    bales: [{ x: 530, y: 330 }],
+    mud: [],
+  },
+  {
+    name: "Winter Yard",
+    grade: "Hard",
+    time: "day",
+    corn: 400,
+    eggs: 20,
+    blurb: "Ice on the path, and snow on everything.",
+    lanes: [
+      [
+        [1070, 180],
+        [560, 180],
+        [560, 600],
+        [200, 600],
+        [200, 360],
+        [40, 360],
+      ],
+    ],
+    ponds: [],
+    bales: [{ x: 380, y: 420 }],
+    mud: [],
   },
 ];
 
