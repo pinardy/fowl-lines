@@ -43,10 +43,10 @@
   box-shadow: 0 3px 0 #1f6650;
 }
 
-/* What it means, hung under the button that undoes it, where the warnings do not reach. */
+/* What it means, hung under the menu, where neither the warnings nor the tricks on the hedge reach. */
 .paused {
   position: absolute;
-  right: 0;
+  right: 66px;
   top: 54px;
   padding: 3px 13px;
   border-radius: 15px;
@@ -79,6 +79,7 @@
 }
 
 .phone .paused {
+  right: 84px;
   top: 68px;
   padding: 3px 14px;
   border-radius: 18px;

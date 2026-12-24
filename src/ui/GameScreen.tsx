@@ -21,6 +21,7 @@ import { holdMusic, setEnergy, startMusic } from "../audio/music";
 import { setMuted, unlockAudio } from "../audio/sounds";
 import { CREAM } from "../palette";
 import { Particles } from "../render/particles";
+import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
 import { hintFor } from "./hints";
@@ -143,9 +144,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       if (sendRound(g)) redraw();
     }, BREATHER);
 
+  const [alarm, raise] = useAlarm();
   const onEvent = (e: GameEvent) => {
     const g = game.current;
     hear(e);
+    raise(e);
     switch (e.t) {
       case "round": {
         setBanner({ n: e.n, boss: e.boss, early: e.early });
@@ -320,7 +323,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     <div className="game">
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
       {frozen && <div className="frost" />}
-      <TopBar g={g} store={store} onStore={onStore} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
+      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
       {banner && <Banner key={banner.n} map={g.map} {...banner} />}
       {coming.length > 0 && (
         <Scout
@@ -333,7 +336,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           onPress={pressCard}
         />
       )}
-      {hint && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
+      {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       <aside className={`side${chosen || fire ? " picked" : ""}`}>
         {chosen ? (

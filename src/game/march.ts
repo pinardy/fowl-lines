@@ -93,8 +93,7 @@ function walk(g: Game, r: Raider, v: number) {
 function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
-    loseEggs(g, r.loot, true);
-    flee(g, r);
+    flee(g, r, loseEggs(g, r.loot, true));
   } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r)) {
     r.hp = 0;
     const eggs = loseEggs(g, RAIDERS[r.kind].eggs);

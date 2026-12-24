@@ -5,9 +5,11 @@ import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { ROUNDS, YARDS } from "../game/yards";
+import type { Alarm } from "./alarm";
 import { BrazierButton, type Held } from "./Brazier";
+import { Edges, Eggs } from "./Eggs";
 import { Rest } from "./Freeze";
-import { Corn, Egg, Icon } from "./Icons";
+import { Corn, Icon } from "./Icons";
 import { MarketCorner } from "./Market";
 import { roundName } from "./Sheets";
 import type { Change, Store } from "./store";
@@ -16,6 +18,8 @@ interface Props {
   g: Game;
   store: Store;
   onStore: Change;
+  /** An egg has just gone. */
+  alarm: Alarm | null;
   /** The brazier is in hand. */
   lit: boolean;
   onPress(kind: Held, e: PointerEvent): void;
@@ -27,15 +31,14 @@ interface Props {
 }
 
 /** Along the top of the yard: the counters, whatever is special about just now, and the buttons for the music, the sound and a rest. */
-export function TopBar({ g, store, onStore, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
+export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
   const winter = isWinter(g.map);
   const music = store.music && !store.muted;
   return (
     <>
+      <Edges alarm={alarm} />
       <div className={`hud${winter && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
-        <div className={`chip${g.eggs <= 5 ? " low" : ""}`} title="Eggs left in the henhouse">
-          <Egg /> <b>{g.eggs}</b>
-        </div>
+        <Eggs eggs={g.eggs} alarm={alarm} />
         <div className="chip" title="Corn to spend">
           <Corn /> <b>{g.corn}</b>
         </div>
