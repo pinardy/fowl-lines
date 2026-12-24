@@ -10,7 +10,7 @@ import { pathOf, pointAt } from "./yards";
 // Raiders on foot who come up with it leave off what they were doing to help themselves. Losing it costs nothing else.
 
 /** Units a second it rolls at, and what that is multiplied by with raiders hanging off it, and with nobody on foot in the yard. */
-const ROLL = 36;
+const ROLL = 32;
 const DRAG = 0.5;
 const HURRY = 4;
 /** How near a raider has to be to get at it, and how many can at once. The rest have to walk on by. */

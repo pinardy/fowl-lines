@@ -16,8 +16,8 @@ export const SET_PIECES: Record<SetPieceId, { name: string; text: string }> = {
 
 /** When they come in each yard. Never before round 6, nor with a boss, nor in the round a new raider is met. */
 const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
-  { 11: "cart", 17: "fog", 23: "moon", 27: "cart" },
-  { 11: "fog", 17: "cart", 22: "moon", 27: "fog" },
+  { 11: "fog", 17: "cart", 23: "moon", 27: "cart" },
+  { 13: "fog", 17: "cart", 22: "moon", 27: "fog" },
   // It is dark there already, so no fog.
   { 13: "cart", 17: "moon", 21: "cart", 27: "moon" },
   { 13: "cart", 18: "moon", 23: "fog", 27: "cart" },
@@ -43,6 +43,6 @@ const HOWLING = 1.15;
 export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">): number => (r.kind === "wolf" && setPieceOf(map, r.round) === "moon" ? HOWLING : 1);
 
 /** Seconds the cart has to itself before the round comes after it. */
-export const HEAD_START = 8;
+export const HEAD_START = 7;
 /** Which path the cart takes: in a yard with two, the one the quick ones have. */
 export const cartLane = (map: number, round: number): number => ((round >> 1) + 1) % YARDS[map].lanes.length;

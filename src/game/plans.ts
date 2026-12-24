@@ -50,6 +50,7 @@ const MILL_POND: Plan = {
     17: [["magpie", 32, 0.35], ["bucket", 14, 0.7, 3], ["stoat", 5, 1.8, 4]],
     19: [["hawk", 14, 0.8], ["raccoon", 2, 5, 3], ["magpie", 22, 0.35, 5]],
     23: [["bucket", 18, 0.6], ["magpie", 26, 0.35, 3], ["ratking", 1, 1, 7]],
+    25: [["reynard", 1, 1], ["hawk", 24, 0.6, 4], ["magpie", 26, 0.35, 9]],
     // The whole flock of them, and not much on foot.
     28: [["magpie", 30, 0.3], ["hawk", 22, 0.5, 4], ["wolf", 6, 1.8, 8], ["magpie", 30, 0.25, 14]],
   },

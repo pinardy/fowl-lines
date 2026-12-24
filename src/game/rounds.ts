@@ -1,6 +1,6 @@
 import type { Coming, RaiderId } from "./types";
 import { planFor, wolfPack, type Group } from "./plans";
-import { HEAD_START, setPieceOf } from "./setpieces";
+import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
@@ -185,7 +185,10 @@ function beyond(round: number): Group[] {
 /** What comes in a round of a yard. */
 function groupsIn(map: number, round: number): readonly Group[] {
   const groups = planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
-  return setPieceOf(map, round) === "moon" ? wolfPack(groups, YARDS[map].lanes.length) : groups;
+  const piece = setPieceOf(map, round);
+  if (piece === "moon") return wolfPack(groups, YARDS[map].lanes.length);
+  // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.
+  return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, cartLane(map, round)]] : groups;
 }
 
 /** Raiders' health is multiplied by this. */
