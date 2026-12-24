@@ -196,6 +196,12 @@ export interface Mud {
   to: number;
 }
 
+/** What winter leaves on a yard's paths: ice, and drifts of snow, in stretches like the mud's. */
+export interface Frost {
+  ice: Mud[];
+  snow: Mud[];
+}
+
 export type Daylight = "day" | "dusk" | "night";
 
 export interface Yard {
@@ -212,6 +218,8 @@ export interface Yard {
   /** Hay bales, by their middles. A grass bird can be put on one, and sees further from up there. */
   bales: Point[];
   mud: Mud[];
+  /** Only in a yard where it is winter. */
+  frost?: Frost;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -280,6 +288,11 @@ export interface Bird extends Point {
   s: Stats;
   /** Raiders seen off. */
   tally: number;
+}
+
+/** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
+export interface Brazier extends Point {
+  id: number;
 }
 
 export interface Raider extends Point {
@@ -439,6 +452,8 @@ export interface Game {
   watched: boolean;
   /** The medals won, settled when the last round is held. */
   medals: MedalId[];
+  /** The braziers standing, in a winter yard. */
+  braziers: Brazier[];
   events: GameEvent[];
 }
 

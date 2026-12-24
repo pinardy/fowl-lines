@@ -1,6 +1,7 @@
 import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
+import { isBuried } from "../game/frost";
 import { DARK, HAY } from "../game/ground";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
@@ -52,6 +53,12 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
         <div className={`footing${dark ? " dark" : ""}`}>
           {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
           <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
+        </div>
+      )}
+      {isBuried(g, t) && (
+        <div className="footing dark">
+          Under snow
+          <b>Won't go off</b>
         </div>
       )}
       {(def.shot || def.goes) && (

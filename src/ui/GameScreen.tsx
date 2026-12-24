@@ -3,6 +3,7 @@ import type { Aim, Bird, FlockId, Game, MedalId } from "../game/types";
 import { place, playOn, sell, sendEarly, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
 import { ABILITIES, heldBack, restLeft, tricksIn, useAbility, useKind } from "../game/abilities";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { BRAZIER, isWinter, putBrazier, takeUp } from "../game/frost";
 import { inDark, liftOf, onBale } from "../game/ground";
 import { halved, isFull } from "../game/honours";
 import { eggsOut, toGo } from "../game/mischief";
@@ -21,7 +22,9 @@ import { makeBackdrop, type Backdrop } from "../render/field";
 import { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { clearSprites } from "../render/sprites";
+import { brazierAt, fireGhost } from "../render/winter";
 import { BirdPanel } from "./BirdPanel";
+import { BrazierButton, BrazierPanel, FIRE, type Held } from "./Brazier";
 import { HowTo } from "./HowTo";
 import { Corn, Egg, Icon } from "./Icons";
 import { Scout } from "./Scout";
@@ -86,7 +89,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const fit = useFit();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [, redraw] = useReducer((n) => n + 1, 0);
-  const [placing, setPlacing] = useState<FlockId | null>(null);
+  const [placing, setPlacing] = useState<Held | null>(null);
   const [selected, setSelected] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [auto, setAuto] = useState(false);
@@ -307,7 +310,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             backdrop: backdrop.current,
             k,
             words: isSmall(fit.current) ? 1.4 : 1,
-            ghost: placing ? { kind: placing, spot: spotFor(g, placing, at.x, at.y), show: at.show } : null,
+            fire: placing === FIRE ? fireGhost(g, at.x, at.y, at.show) : null,
+            ghost: placing && placing !== FIRE ? { kind: placing, spot: spotFor(g, placing, at.x, at.y), show: at.show } : null,
           });
         }
       }
@@ -339,7 +343,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, [fit, keep]);
   const g = game.current;
   useEffect(() => {
-    if (selected && !g.towers.some((b) => b.id === selected)) setSelected(0);
+    if (selected && ![...g.towers, ...g.braziers].some((b) => b.id === selected)) setSelected(0);
   });
   useEffect(() => {
     if (!banner) return;
@@ -362,7 +366,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     holdMusic(sheet !== null && sheet !== "how");
     return () => holdMusic(false);
   }, [sheet]);
-  const hold = useCallback((kind: FlockId | null) => {
+  const hold = useCallback((kind: Held | null) => {
     setPlacing(kind);
     pointer.current.show = false;
     if (kind) setSelected(0);
@@ -371,6 +375,16 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const kind = now.current.placing;
     const g = game.current;
     if (!kind) return;
+    if (kind === FIRE) {
+      const { x, y } = pointer.current;
+      if (putBrazier(g, x, y)) {
+        sound("thump");
+        particles.current.dust(x, y, "#dfeaf2", 9);
+        hold(null);
+        redraw();
+      } else sound("tick");
+      return;
+    }
     const def = FLOCK[kind];
     const bird = g.corn >= def.cost ? place(g, kind, pointer.current.x, pointer.current.y) : null;
     if (!bird) {
@@ -390,9 +404,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   };
   // A card can be tapped, to carry the bird to a second tap, or dragged straight out.
   const pressCard = useCallback(
-    (kind: FlockId, e: ReactPointerEvent) => {
+    (kind: Held, e: ReactPointerEvent) => {
       unlockAudio();
-      if (game.current.corn < FLOCK[kind].cost || isFull(game.current, kind)) {
+      const g = game.current;
+      if (kind === FIRE ? g.corn < BRAZIER.cost || g.braziers.length >= BRAZIER.most : g.corn < FLOCK[kind].cost || isFull(g, kind)) {
         sound("tick");
         return;
       }
@@ -454,6 +469,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         }
       }
     }
+    found ||= brazierAt(game.current, at.x, at.y)?.id ?? 0;
     if (found && found !== selected) sound("tap");
     setSelected(found);
   };
@@ -498,7 +514,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, []);
   const toggleAuto = useCallback(() => setAuto((a) => !a), []);
   const sellBird = useCallback((id: number) => {
-    if (sell(game.current, id)) {
+    if (sell(game.current, id) || takeUp(game.current, id)) {
       sound("crate");
       setSelected(0);
       redraw();
@@ -567,7 +583,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           else if (performance.now() - sentAt.current >= KEY_WAIT) early();
         } else if (e.key === "f" || e.key === "F") faster();
         else if ((e.key === "Delete" || e.key === "Backspace") && s.selected) sellBird(s.selected);
-        else if (TRICK_KEYS.includes(e.key.toLowerCase())) {
+        else if (e.key === "b" || e.key === "B") {
+          const g = game.current;
+          if (isWinter(g.map) && g.corn >= BRAZIER.cost && g.braziers.length < BRAZIER.most) hold(s.placing === FIRE ? null : FIRE);
+        } else if (TRICK_KEYS.includes(e.key.toLowerCase())) {
           const kind = FLOCK_ORDER[TRICK_KEYS.indexOf(e.key.toLowerCase())];
           if (ABILITIES[kind] && game.current.phase === "wave") doKind(kind);
         } else {
@@ -586,7 +605,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
   const full = crowded(g);
   const afford = affordable(g.corn) & ~full;
-  const told = placing ?? hovered;
+  const fire = g.braziers.find((z) => z.id === selected);
+  const told = placing === FIRE ? null : (placing ?? hovered);
   const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
   let hint = "";
@@ -594,7 +614,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const def = FLOCK[told];
     const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the pond" : "on the grass";
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
-  } else if (armed && busy) {
+  } else if (placing === FIRE) hint = "Put it on the grass, near the ice.";
+  else if (armed && busy) {
     const trouble = warnings(g, store.met, new Set()).find((w) => w.wait);
     const them = trouble && RAIDERS[trouble.kind];
     hint = `Round ${last + 1} on top of what is here, for ${earlyCorn(g)} corn.${
@@ -640,6 +661,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             </span>
           )}
         </div>
+        {isWinter(g.map) && <BrazierButton corn={g.corn} out={g.braziers.length} held={placing === FIRE} onPress={pressCard} />}
       </div>
       <div className="hud right">
         <button
@@ -675,11 +697,13 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {hint && !sheet && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
-      <aside className={`side${chosen ? " picked" : ""}`}>
+      <aside className={`side${chosen || fire ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel g={g} t={chosen} dark={inDark(g, chosen)} hay={onBale(g.map, chosen)} corn={g.corn} keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} onTrick={doTrick} />
+        ) : fire ? (
+          <BrazierPanel keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onTake={() => sellBird(fire.id)} />
         ) : (
-          <Shop afford={afford} full={full} placing={placing} onPress={pressCard} onHover={setHovered} />
+          <Shop afford={afford} full={full} placing={placing === FIRE ? null : placing} onPress={pressCard} onHover={setHovered} />
         )}
         <Send
           map={g.map}
