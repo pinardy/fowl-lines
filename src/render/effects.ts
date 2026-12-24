@@ -106,7 +106,7 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 12, 34, CREAM);
         break;
       case "fled":
-        p.word(WIDTH - 90, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
       case "leaves":
         p.shards(e.x, e.y, ["#439350", "#79c06c"], 4, 2.6);

@@ -4,6 +4,7 @@ import { ABILITIES, heldBack, restLeft, trickName, type TrickState } from "../ga
 import { FLOCK_ORDER, himOrHer } from "../game/flock";
 import { HZ } from "../game/rounds";
 import { BirdPicture } from "./Pictures";
+import { seatOf } from "./seats";
 
 /** The key for each card, and the one below it for that kind's trick. Two of them have none, so their two keys do nothing. */
 export const CARD_KEYS = "1234567890-=as";
@@ -12,7 +13,7 @@ const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.
 
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;
 
-/** The buttons along the bottom of the yard during a round: one for each kind of bird with a trick to do. */
+/** The buttons beside the yard during a round: one for each kind of bird with a trick to do, always in the same place. */
 export function Tricks({ tricks, onUse }: { tricks: TrickState[]; onUse(kind: FlockId): void }) {
   return (
     <div className="tricks" role="group" aria-label="Tricks">
@@ -20,7 +21,7 @@ export function Tricks({ tricks, onUse }: { tricks: TrickState[]; onUse(kind: Fl
         <button
           key={kind}
           className={`${ready ? "ready" : ""}${on ? " on" : ""}`}
-          style={sweep(share)}
+          style={{ ...seatOf(kind), ...sweep(share) }}
           onClick={() => onUse(kind)}
           aria-disabled={!ready}
           aria-label={`${trickName(kind)}. ${ready ? (ready > 1 ? `${ready} ready` : "Ready") : `Ready in ${wait} seconds`}`}
