@@ -1,9 +1,9 @@
 import type { Game, MedalId } from "../game/types";
 import { latestRound, roundsOut } from "../game/overlap";
-import { ROUNDS, YARDS } from "../game/yards";
+import { YARDS } from "../game/yards";
 import { PerkList } from "./Market";
 import { MedalRow, ruleNames } from "./Medals";
-import { BirdPicture, RaiderPicture } from "./Pictures";
+import { Score } from "./Score";
 
 /** The round being played, or the first and last of them if some were sent early. */
 export function roundName(g: Game, between: string = "–"): string {
@@ -44,9 +44,12 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
 }
 
 /** How it ended, one way or the other. */
-export function EndSheet({ g, won, medals, fresh, onAgain, onQuit, onOnward }: {
+export function EndSheet({ g, won, best, record, medals, fresh, onAgain, onQuit, onOnward }: {
   g: Game;
   won: boolean;
+  /** The furthest this yard has ever been held, this game and all, and whether this is the game that did it. */
+  best: number;
+  record: boolean;
   /** The medals this yard has ever been won with, and those that are new. */
   medals: readonly MedalId[];
   fresh: readonly MedalId[];
@@ -56,27 +59,23 @@ export function EndSheet({ g, won, medals, fresh, onAgain, onQuit, onOnward }: {
 }) {
   return (
     <div className="sheet-back">
-      <div className="sheet" role="dialog" aria-label={won ? "You held the yard" : "The henhouse is empty"}>
-        <div className="end-bird">{won ? <BirdPicture kind="rusty" w={90} h={90} /> : <RaiderPicture kind="fox" w={130} h={90} />}</div>
+      <div className="sheet end" role="dialog" aria-label={won ? "You held the yard" : "The henhouse is empty"}>
         <h2>{won ? "The yard is held" : "The henhouse is empty"}</h2>
-        <p>
-          {won
-            ? `All ${ROUNDS} rounds of ${YARDS[g.map].name}, with ${g.eggs} ${g.eggs === 1 ? "egg" : "eggs"} to spare and ${g.seenOff} raiders seen off.`
-            : `${YARDS[g.map].name} fell in round ${g.round + 1}. ${g.seenOff} raiders were seen off first.`}
-          {won && g.rules.length > 0 && ` Won with ${ruleNames(g.rules)}.`}
-        </p>
+        <Score g={g} best={best} record={record} />
         {won && <MedalRow medals={medals} fresh={fresh} />}
-        {won && (
-          <button className="big" onClick={onOnward}>
-            Keep going
+        <div className="end-row">
+          {won && (
+            <button className="big" onClick={onOnward}>
+              Keep going
+            </button>
+          )}
+          <button className={`big${won ? " plain" : ""}`} onClick={onAgain}>
+            {won ? "Play it again" : "Try again"}
           </button>
-        )}
-        <button className={`big${won ? " plain" : ""}`} onClick={onAgain}>
-          {won ? "Play it again" : "Try again"}
-        </button>
-        <button className="big plain" onClick={onQuit}>
-          Back to the yards
-        </button>
+          <button className="big plain" onClick={onQuit}>
+            Back to the yards
+          </button>
+        </div>
       </div>
     </div>
   );

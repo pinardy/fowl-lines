@@ -1,5 +1,6 @@
 import type { Coming, RaiderId } from "./types";
 import { planFor, wolfPack, type Group } from "./plans";
+import { RAIDERS } from "./raiders";
 import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS } from "./yards";
 
@@ -205,6 +206,18 @@ export function kindsIn(map: number, round: number): RaiderId[] {
     .sort((a, b) => (a[3] ?? 0) - (b[3] ?? 0))
     .map((group) => group[0])
     .filter((kind, i, all) => all.indexOf(kind) === i);
+}
+
+/** A kind of raider, and how many of it. */
+export type Heads = readonly [kind: RaiderId, count: number];
+
+/** The bosses to the front, and everybody else as they were. */
+export const bossesFirst = (heads: readonly Heads[]): Heads[] => [...heads].sort(([a], [b]) => Number(!!RAIDERS[b].boss) - Number(!!RAIDERS[a].boss));
+
+/** Who comes in a round of a yard and how many of each: any boss, and then the others in the order they turn up. A sow is one, and says nothing of her piglets. */
+export function headsIn(map: number, round: number): Heads[] {
+  const groups = groupsIn(map, round);
+  return bossesFirst(kindsIn(map, round).map((kind) => [kind, groups.reduce((n, group) => n + (group[0] === kind ? group[1] : 0), 0)]));
 }
 
 /**

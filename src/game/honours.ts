@@ -1,4 +1,4 @@
-import type { FlockId, Game, MedalId, RuleId } from "./types";
+import type { Bird, FlockId, Game, MedalId, RuleId } from "./types";
 import { everyBird } from "./state";
 import { ROUNDS } from "./yards";
 
@@ -27,6 +27,9 @@ export const MEDALS: readonly Medal[] = [
 
 /** The medals a game has earned, asked once, as the last round is held. One that was begun before anybody was counting only gets the first. */
 export const medalsFor = (g: Game): MedalId[] => MEDALS.filter((m) => m.id === "held" || (g.watched && m.won(g))).map((m) => m.id);
+
+/** The bird who has seen off the most of those with a place in the yard, or nobody if none of them has. Of two as good as each other, it is whoever was there first. */
+export const bestBird = (g: Game): Bird | undefined => everyBird(g).reduce<Bird | undefined>((best, b) => (b.tally > (best?.tally ?? 0) || (b.tally > 0 && b.tally === best?.tally && b.id < best.id) ? b : best), undefined);
 
 interface Rule {
   id: RuleId;

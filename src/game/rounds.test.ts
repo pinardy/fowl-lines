@@ -6,16 +6,16 @@ import { sendEarly, sendRound, step } from "./engine";
 import { statsOf } from "./flock";
 import { newGame } from "./fresh";
 import { DARK, inDark } from "./ground";
-import { earlyCorn, isOn, shareLeft } from "./overlap";
+import { earlyCorn, headsLeft, isOn, shareLeft } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { statsAt } from "./restat";
 import { revive } from "./revive";
-import { HZ, kindsIn, queueFor, roundPay } from "./rounds";
+import { HZ, headsIn, kindsIn, queueFor, roundPay } from "./rounds";
 import { firstRound, warnings } from "./scout";
 import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
 import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
-import { saved } from "./testing";
+import { bring, run, saved } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
@@ -406,5 +406,50 @@ describe("the corn cart", () => {
         expect({ ...other, events: [] }).toEqual({ ...g, events: [] });
       }
     expect([...lanes].sort()).toEqual([0, 1]);
+  });
+});
+
+describe("how many are coming", () => {
+  const total = (heads: ReturnType<typeof headsIn>) => heads.reduce((n, [, count]) => n + count, 0);
+
+  it("is what comes out of the hedge, with each kind once", () => {
+    for (const map of MAPS)
+      for (const round of upTo(ROUNDS + 30)) {
+        const heads = headsIn(map, round);
+        const queue = queueFor(map, round, 0);
+        expect(heads.map(([kind]) => kind).sort()).toEqual([...kindsIn(map, round)].sort());
+        for (const [kind, count] of heads) expect(count).toBe(queue.filter((c) => c.kind === kind).length);
+      }
+  });
+
+  it("puts the bosses first, and leaves the rest in the order they turn up", () => {
+    expect(headsIn(0, 30).map(([kind]) => kind)).toEqual(["bruin", "reynard", "wolf", "hawk", "badger"]);
+    expect(headsIn(0, 3)).toEqual([["fox", 10], ["weasel", 4]]);
+  });
+
+  it("starts as the whole round, and goes down as they are seen off", () => {
+    const g = before(0, 4);
+    sendRound(g);
+    expect(headsLeft(g)).toEqual(headsIn(0, 4));
+    run(g, 60);
+    expect(g.raiders.length).toBeGreaterThan(0);
+    expect(headsLeft(g)).toEqual(headsIn(0, 4));
+    g.raiders = [];
+    expect(total(headsLeft(g))).toBe(g.queue.length);
+    clear(g, 4);
+    expect(headsLeft(g)).toEqual([]);
+  });
+
+  it("counts every round that is out, and piglets once they are", () => {
+    const g = before(0, 3);
+    sendRound(g);
+    expect(sendEarly(g)).toBe(true);
+    expect(headsLeft(g)).toEqual([["fox", 20], ["weasel", 14]]);
+    clear(g, 3);
+    clear(g, 4);
+    bring(g, "sow", 300, { hp: 1 }).hp = 0;
+    expect(headsLeft(g).some(([kind]) => kind === "piglet")).toBe(false);
+    step(g);
+    expect(headsLeft(g)).toEqual([["piglet", RAIDERS.sow.litter!.count]]);
   });
 });
