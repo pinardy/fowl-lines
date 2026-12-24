@@ -450,6 +450,31 @@
   display: none;
 }
 
+/* Where she stands and who she is friends with. In a narrow panel there is room for one line of that: what it comes to, and a heart. */
+.terms {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.phone:not(.roomy) .terms.both {
+  flex-direction: row;
+}
+
+.phone:not(.roomy) .terms.both .footing {
+  flex: 1;
+  align-items: center;
+}
+
+.phone:not(.roomy) .terms.both span {
+  display: none;
+}
+
+.phone:not(.roomy) .terms.both .friend i {
+  display: inline;
+}
+
 /* Her rosettes. */
 .path {
   position: relative;
@@ -1002,4 +1027,20 @@
 
 .phone.roomy .next.many > span {
   display: inline;
+}
+
+/* A long name goes round the price and not under it. */
+.phone:not(.roomy) .path:has(.buy) > b {
+  margin-right: 74px;
+}
+
+/* What she could learn one day can wait, if there is something to say about today. The rosettes need the room. */
+.phone .bank ~ .trick-to-come,
+.phone:not(.roomy) .terms ~ .trick-to-come {
+  display: none;
+}
+
+/* Nor is there room for a friend beside the river, where the thing to know is that it floods. */
+.phone:not(.roomy) .terms:not(.both):has(+ .bank) > .friend {
+  display: none;
 }

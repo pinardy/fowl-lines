@@ -47,6 +47,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
   const price = sellPrice(t, g);
   const share = Math.round(((hay ? 1 + hayOf(g) : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
   const friend = friendOf(g, t);
+  const footed = t.s.range > 0 && (dark || hay);
   return (
     <div className="panel">
       <div className="panel-head">
@@ -66,17 +67,21 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
           <Icon name="close" size={18} />
         </button>
       </div>
-      {t.s.range > 0 && (dark || hay) && (
-        <div className={`footing${dark ? " dark" : ""}`}>
-          {dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}
-          <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
-        </div>
-      )}
-      {friend && (
-        <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
-          <BirdPicture kind={friend.bird.kind} w={30} h={30} />
-          <i>♥</i>
-          {friend.says}
+      {(footed || friend) && (
+        <div className={`terms${footed && friend ? " both" : ""}`}>
+          {footed && (
+            <div className={`footing${dark ? " dark" : ""}`}>
+              <span>{dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}</span>
+              <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
+            </div>
+          )}
+          {friend && (
+            <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
+              <BirdPicture kind={friend.bird.kind} w={30} h={30} />
+              <i>♥</i>
+              <span>{friend.says}</span>
+            </div>
+          )}
         </div>
       )}
       {bank && (
@@ -134,7 +139,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
               {next ? (
                 <>
                   <b>{next.name}</b>
-                  <p>{open ? next.blurb : "The other rosette is pinned on. A bird wears only one."}</p>
+                  <p>{open ? next.blurb : "One rosette to a bird."}</p>
                   {open && (
                     <button className={`buy${poor ? " poor" : ""}${cheap ? " cheap" : ""}`} onClick={() => onUpgrade(t.id, path)} aria-disabled={poor}>
                       <Corn size={16} />
