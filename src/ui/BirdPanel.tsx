@@ -1,25 +1,35 @@
-import type { Aim, Bird } from "../game/types";
+import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
-import { FLOCK, canUpgrade } from "../game/flock";
+import { FLOCK, STEPS, canUpgrade } from "../game/flock";
+import { DARK, HAY } from "../game/ground";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
+import { TrickCard } from "./Tricks";
 
 const AIMS: readonly Aim[] = ["first", "last", "strong", "close"];
 const AIM_NAMES: Record<Aim, string> = { first: "First", last: "Last", strong: "Strong", close: "Close" };
 
 interface Props {
+  g: Game;
   t: Bird;
+  /** Out of the light in a night yard, and up on a bale. */
+  dark: boolean;
+  hay: boolean;
   corn: number;
+  /** Nobody is to be sold: one of the handicaps. */
+  keeps: boolean;
   onClose(): void;
   onUpgrade(id: number, path: number): void;
   onAim(id: number, aim: Aim): void;
   onSell(id: number): void;
+  onTrick(id: number): void;
 }
 
-/** What takes the shop's place while a bird is picked: who she aims at, her two rosettes, and selling her. */
-export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props) {
+/** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
+export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
   const def = FLOCK[t.kind];
   const price = sellPrice(t);
+  const share = Math.round(((hay ? 1 + HAY : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
   return (
     <div className="panel">
       <div className="panel-head">
@@ -38,6 +48,12 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           <Icon name="close" size={18} />
         </button>
       </div>
+      {t.s.range > 0 && (dark || hay) && (
+        <div className={`footing${dark ? " dark" : ""}`}>
+          {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
+          <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
+        </div>
+      )}
       {def.shot && (
         <div className="aims" role="group" aria-label="Aims at">
           {AIMS.map((aim) => (
@@ -57,6 +73,7 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           </span>
         </div>
       )}
+      <TrickCard g={g} t={t} onUse={onTrick} />
       {def.paths ? (
         [0, 1].map((path) => {
           const bought = t.up[path];
@@ -65,9 +82,10 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           const poor = !!next && corn < next.cost;
           return (
             <div key={path} className={`path p${path}${open ? "" : " shut"}`}>
-              <div className="pips" aria-label={`${bought} of 2 bought`}>
-                <i className={bought > 0 ? "on" : ""} />
-                <i className={bought > 1 ? "on" : ""} />
+              <div className="pips" aria-label={`${bought} of ${STEPS} bought`}>
+                {Array.from({ length: STEPS }, (_, i) => (
+                  <i key={i} className={bought > i ? "on" : ""} />
+                ))}
                 <em>{path === 0 ? "Red rosette" : "Blue rosette"}</em>
               </div>
               {next ? (
@@ -83,8 +101,8 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
                 </>
               ) : (
                 <>
-                  <b>{def.paths![path][1].name}</b>
-                  <p>Both steps bought.</p>
+                  <b>{def.paths![path][STEPS - 1].name}</b>
+                  <p>{def.paths![path][STEPS - 1].blurb}</p>
                 </>
               )}
             </div>
@@ -93,7 +111,8 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
-      {!def.once && (
+      {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}
+      {!def.once && !keeps && (
         <button className="sell" onClick={() => onSell(t.id)}>
           {"Sell for "}
           <Corn size={16} />

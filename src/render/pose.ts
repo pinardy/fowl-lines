@@ -1,6 +1,6 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
 import { isFlying, isUnder } from "../game/engine";
-import { FLOCK, PEPPER_FUSE, SHELLY_DIG } from "../game/flock";
+import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
@@ -138,8 +138,8 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
   }
 }
 
-/** Which rosette a bird wears, if she has finished a path. */
-export const rankOf = (b: Bird): Rank => (b.up[0] >= 2 ? 1 : b.up[1] >= 2 ? 2 : 0);
+/** Which rosette a bird wears, if she has earned one, and whether it is the best of its colour. */
+export const rankOf = (b: Bird): Rank => (b.up[0] >= STEPS ? 3 : b.up[1] >= STEPS ? 4 : b.up[0] >= PINNED ? 1 : b.up[1] >= PINNED ? 2 : 0);
 
 export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
   const long = r.kind === "reynard" ? 54 : 72;
@@ -152,6 +152,7 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     bucket: r.bucketMax ? r.bucket / r.bucketMax : 0,
     tick: tick + r.id * 7,
     under: isUnder(g, r),
+    loot: r.loot > 0,
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
     dash: r.dash > 0,

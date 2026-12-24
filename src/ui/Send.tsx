@@ -1,49 +1,90 @@
 import { memo } from "react";
 import type { Phase } from "../game/types";
-import { kindsIn, roundPay } from "../game/rounds";
+import { kindsIn } from "../game/rounds";
 import { Corn, Icon } from "./Icons";
 import { RaiderPicture } from "./Pictures";
 
 interface Props {
+  /** Rounds held, and the last one sent. */
   round: number;
+  last: number;
   phase: Phase;
   /** Raiders still to be seen off. */
   left: number;
+  /** Corn for holding the next round. */
+  pay: number;
+  /** Corn for sending the next round while there are raiders about, and why that cannot be done, if it cannot. */
+  early: number;
+  whyNot: string;
+  /** The early button has been tapped once, and wants a second. */
+  armed: boolean;
   speed: number;
   auto: boolean;
   onSend(): void;
+  onEarly(): void;
   onSpeed(): void;
   onAuto(): void;
 }
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
-export const Send = memo(function Send({ round, phase, left, speed, auto, onSend, onSpeed, onAuto }: Props) {
+export const Send = memo(function Send({ round, last, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
   const busy = phase === "wave";
-  const kinds = kindsIn(round + 1);
+  // While the player makes up their mind about the next round, that is the one to show.
+  const ahead = !busy || armed;
+  const kinds = ahead ? kindsIn(last + 1) : Array.from({ length: last - round }, (_, i) => kindsIn(last - i)).flat();
   return (
     <div className="send">
       <div className="next">
-        <span>{busy ? "Now" : "Next"}</span>
-        {kinds.slice(0, 5).map((kind) => (
+        <span>{ahead ? "Next" : "Now"}</span>
+        {[...new Set(kinds)].slice(0, 5).map((kind) => (
           <RaiderPicture key={kind} kind={kind} w={34} h={30} />
         ))}
       </div>
       <div className="send-row">
-        <button className="go" onClick={onSend} disabled={phase !== "build"}>
-          {busy ? (
-            <>
-              <b>{left}</b>
-              {" to go"}
-            </>
-          ) : (
-            <>
-              <b>Send them</b>
-              <small>
-                <Corn size={14} />+{roundPay(round + 1)}
-              </small>
-            </>
-          )}
-        </button>
+        {busy ? (
+          <button
+            className={`go early${armed ? " armed" : ""}`}
+            onClick={onEarly}
+            disabled={!!whyNot}
+            title={whyNot || `Send round ${last + 1} now, on top of this one, for ${early} corn (N)`}
+          >
+            {whyNot ? (
+              <>
+                <b>
+                  {left}
+                  {" left"}
+                </b>
+                <small>{whyNot}</small>
+              </>
+            ) : armed ? (
+              <>
+                <b>Tap again</b>
+                <small>
+                  {`Round ${last + 1}`}
+                  <Corn size={14} />+{early}
+                </small>
+              </>
+            ) : (
+              <>
+                <b>{`Round ${last + 1} now`}</b>
+                <small>
+                  <Corn size={14} />+{early}
+                  <i>
+                    {left}
+                    {" left"}
+                  </i>
+                </small>
+              </>
+            )}
+          </button>
+        ) : (
+          <button className="go" onClick={onSend} disabled={phase !== "build"}>
+            <b>Send them</b>
+            <small>
+              <Corn size={14} />+{pay}
+            </small>
+          </button>
+        )}
         <button className="speed" onClick={onSpeed} aria-label={`Speed ${speed} times`}>
           <Icon name={speed > 1 ? "fast" : "play"} size={20} />
           <b>{speed}×</b>

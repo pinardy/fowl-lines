@@ -34,7 +34,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
 export type Ground = "grass" | "path" | "water";
@@ -42,8 +42,8 @@ export type Ground = "grass" | "path" | "water";
 export type Aim = "first" | "last" | "strong" | "close";
 /** How many steps of the red and of the blue rosette have been bought. */
 export type Up = [red: number, blue: number];
-/** 0 for none, 1 for a finished red rosette, 2 for a finished blue one. */
-export type Rank = 0 | 1 | 2;
+/** 0 for none, 1 for a red rosette and 2 for a blue one, and 3 and 4 for the same with the last step bought as well. */
+export type Rank = 0 | 1 | 2 | 3 | 4;
 
 /** What a bird can do, once her upgrades and her neighbours are counted in. Times are in seconds. */
 export interface Stats {
@@ -69,7 +69,7 @@ export interface Stats {
   flyer: number;
   bucket: number;
   stun: number;
-  /** Rusty: how far a crow pushes raiders back, and how often he crows. */
+  /** How far a crow, a stone or a bitten Tom pushes raiders back, and how often Rusty crows. */
   knock: number;
   every: number;
   /** Goldie: corn a scratch, corn at the start of a round, and eggs at the end of one. */
@@ -85,6 +85,30 @@ export interface Stats {
   beacon: number;
   /** How long a flying raider is grounded, or a mole kept in view. */
   ground: number;
+  // From here on, what only the last step of a rosette gives.
+  /** Each shot of a throw picks a raider of its own. 0 or 1, as are `swarm` and `high`. */
+  apart: number;
+  /** The most extra damage she works up to by throwing at the same raider over and over. */
+  focus: number;
+  /** Extra damage a stone gains with each skip. */
+  gather: number;
+  /** Damage is multiplied by this against a raider nobody has hurt yet. */
+  fresh: number;
+  /** Seconds that raiders are left spooked, and easier to hurt, by a crow. */
+  spook: number;
+  /** A raider seen off passes its bees on. */
+  swarm: number;
+  /** Boots reach what is flying. */
+  high: number;
+  /** Eggs of her own that Goldie gives up each round before any are taken from the henhouse. */
+  guard: number;
+  /** How many times a round Tom gets up again. */
+  lives: number;
+  /** More for the birds in her range: a share harder, and a share sooner for their tricks. */
+  feed: number;
+  brisk: number;
+  /** The best `brisk` she stands in herself. */
+  haste: number;
 }
 
 export interface Upgrade {
@@ -107,7 +131,7 @@ export interface FlockDef extends ChickenDef {
   tip: string;
   blurb: string;
   base: Partial<Stats>;
-  /** The red rosette and the blue one, two steps each. */
+  /** The red rosette and the blue one, three steps each. */
   paths: [Upgrade[], Upgrade[]] | null;
 }
 
@@ -126,6 +150,12 @@ export interface RaiderDef {
   flies?: boolean;
   digs?: boolean;
   boss?: boolean;
+  /** Runs off with what it takes, back the way it came. */
+  thief?: boolean;
+  /** Birds this near it throw slower, by this share. */
+  reek?: { reach: number; slower: number };
+  /** What bursts out when it is seen off. That kind never comes any other way. */
+  litter?: { kind: RaiderId; count: number };
   girth: number;
   blurb: string;
 }
@@ -146,6 +176,13 @@ export interface Pond extends Point {
   ry: number;
 }
 
+/** A stretch of a path that is all mud, from one place along it to another. */
+export interface Mud {
+  lane: number;
+  from: number;
+  to: number;
+}
+
 export type Daylight = "day" | "dusk" | "night";
 
 export interface Yard {
@@ -156,9 +193,14 @@ export interface Yard {
   corn: number;
   eggs: number;
   blurb: string;
-  /** The path, from beyond the hedge to the henhouse. */
-  corners: [x: number, y: number][];
+  /** The ways in, each from beyond the hedge to the henhouse. Most yards have one. */
+  lanes: [x: number, y: number][][];
   ponds: Pond[];
+  /** Hay bales, by their middles. A grass bird can be put on one, and sees further from up there. */
+  bales: Point[];
+  mud: Mud[];
+  /** What is different about this yard, for the first hint. */
+  tip?: string;
 }
 
 /** A path worked out as points an even step apart. */
@@ -173,7 +215,8 @@ export interface Path {
 export interface Bird extends Point {
   id: number;
   kind: FlockId;
-  /** How far along the path she stands, for the birds that go on it. */
+  /** Which path she stands on and how far along it, for the birds that go on one. */
+  lane: number;
   d: number;
   up: Up;
   aim: Aim;
@@ -188,6 +231,14 @@ export interface Bird extends Point {
   stunUntil: number;
   /** Goldie: scratches left this round. */
   left: number;
+  /** Ticks of a round until her trick is ready again, and left of it if it is one that lasts. */
+  rest: number;
+  power: number;
+  /** The raider she threw at last, and how many times running. */
+  mark: number;
+  streak: number;
+  /** Eggs Goldie has given up this round, or times Tom has got up. */
+  used: number;
   s: Stats;
   /** Raiders seen off. */
   tally: number;
@@ -196,7 +247,10 @@ export interface Bird extends Point {
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
-  /** How far along the path it has come. */
+  /** The round it came with, which is not always the latest. */
+  round: number;
+  /** Which path it is on, and how far along it has come. */
+  lane: number;
   d: number;
   face: 1 | -1;
   hp: number;
@@ -209,6 +263,10 @@ export interface Raider extends Point {
   stunUntil: number;
   /** A mole in view, or a flyer on the ground, until this tick. */
   shownUntil: number;
+  /** Easier to hurt until this tick, after a fright. */
+  spookUntil: number;
+  /** 1 if the bees on it will go on to somebody else. */
+  swarm: number;
   /** In a lantern's light this tick. */
   lit: boolean;
   flash: number;
@@ -219,8 +277,10 @@ export interface Raider extends Point {
   windup: number;
   dash: number;
   stride: number;
-  /** How far it moved this tick. */
+  /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
+  /** Eggs it has taken from the henhouse and is running for the hedge with. */
+  loot: number;
 }
 
 /** A shot thrown high, from one place to another. */
@@ -257,13 +317,30 @@ export type GameEvent =
   | { t: "clang" | "up" | "lay" | "bite"; x: number; y: number }
   | { t: "off"; x: number; y: number; kind: RaiderId; corn: number }
   | { t: "in"; kind: RaiderId; eggs: number }
+  | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
+  | { t: "burst"; x: number; y: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
-  | { t: "round"; n: number; boss: boolean }
+  | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
+  | { t: "spared"; x: number; y: number; n: number }
+  /** `early` is the corn for sending it on top of another, if it was. */
+  | { t: "round"; n: number; boss: boolean; early?: number }
   | { t: "held"; n: number; bonus: number }
   | { t: "dash" | "won" | "lost" };
+
+/** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
+export interface Coming {
+  kind: RaiderId;
+  at: number;
+  round: number;
+  lane: number;
+}
+
+/** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
+export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
+export type RuleId = "lean" | "swift" | "keeps" | "pairs";
 
 export type Phase = "build" | "wave" | "won" | "lost";
 
@@ -281,17 +358,32 @@ export interface Game {
   towers: Bird[];
   raiders: Raider[];
   shots: Shot[];
-  /** Raiders still to come this round, and when. */
-  queue: { kind: RaiderId; at: number }[];
+  /** Raiders still to come, and when, from every round that has been sent. */
+  queue: Coming[];
   nextId: number;
   seed: number;
   seenOff: number;
+  /** The last round to have been sent. It is ahead of `round` while there are raiders about, and further ahead if some were sent early. */
+  sent: number;
+  /** The handicaps, chosen before it began. */
+  rules: RuleId[];
+  /** What the medals go by, none of which can be taken back: eggs gone for good, whether Goldie was ever put down,
+      the most birds there have been at once, and the rounds sent bravely early. */
+  eggsLost: number;
+  goldie: boolean;
+  peak: number;
+  hurried: number;
+  /** Those have been counted since the very beginning. Not so in a game from before there were medals. */
+  watched: boolean;
+  /** The medals won, settled when the last round is held. */
+  medals: MedalId[];
   events: GameEvent[];
 }
 
 /** Where a bird would go if she were put down here, and why not if she cannot. */
 export interface Spot extends Point {
   ok: boolean;
+  lane: number;
   d: number;
   why: string;
 }

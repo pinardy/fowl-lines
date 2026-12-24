@@ -1,0 +1,54 @@
+import type { Coming, Game, Raider } from "./types";
+import { RAIDERS } from "./raiders";
+import { queueFor, roundPay } from "./rounds";
+import { ROUNDS } from "./yards";
+import { halved } from "./honours";
+
+// Sending the next round before the last one is finished: which rounds are out, whether another can join them, and
+// what it pays. `g.round` stays what it always was, the rounds held so far, and `g.sent` is the last one called.
+
+/** The most rounds that can be out at once. */
+export const MOST_OUT = 3;
+/** A round sent early pays this share of its usual corn, for each round it lands on top of that is all still there. */
+export const EARLY_SHARE = 0.6;
+/** A round sent early counts towards the medal if at least this much of the one before it was still about. */
+export const BRAVE = 0.5;
+
+/** The last round to have been sent. Between rounds, that is the last one held. */
+export const latestRound = (g: Game): number => (g.phase === "wave" ? Math.max(g.sent, g.round + 1) : g.round);
+
+/** The first and last of the rounds being played. Between rounds both are the last one held, or 1 to begin with. */
+export function roundsOut(g: Game): [first: number, last: number] {
+  const last = Math.max(1, latestRound(g));
+  return [g.phase === "wave" ? g.round + 1 : last, last];
+}
+
+/** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */
+export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) => r.round <= round) || g.queue.some((c) => c.round <= round);
+
+const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? Math.max(0, r.hp / r.max) : 1), 0);
+const whole = new Map<number, number>();
+/** How much of a round is still about, from 0 to 1, going by what its raiders are worth and how hurt they are. */
+export function shareLeft(g: Game, round: number): number {
+  let all = whole.get(round);
+  if (all === undefined) whole.set(round, (all = worth(queueFor(round, 0))));
+  const mine = (r: Coming | Raider) => r.round === round;
+  return all > 0 ? Math.min(1, (worth(g.raiders.filter(mine)) + worth(g.queue.filter(mine))) / all) : 0;
+}
+
+/** Why the next round cannot be sent on top of what is out, or nothing if it can. */
+export function whyNotEarly(g: Game): string {
+  if (g.phase !== "wave") return "Nobody is about";
+  const last = latestRound(g);
+  if (last >= ROUNDS && !g.onward) return "The last round";
+  if (last - g.round >= MOST_OUT) return `${MOST_OUT} rounds out`;
+  return "";
+}
+
+/** Corn for sending the next round now, in fives: more, the more of the rounds already out is still to be dealt with. */
+export function earlyCorn(g: Game): number {
+  const last = latestRound(g);
+  let left = 0;
+  for (let round = g.round + 1; round <= last; round++) left += shareLeft(g, round);
+  return halved(g, Math.max(5, Math.round((roundPay(last + 1) * EARLY_SHARE * left) / 5) * 5));
+}

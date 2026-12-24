@@ -1,13 +1,14 @@
 import type { Daylight, Game, GameEvent } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
-import { HEIGHT, YARDS, pathOf } from "../game/yards";
+import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import type { Particles } from "./particles";
+import { showTrick } from "./tricks";
 
 // What each thing that happens looks like.
 
-/** Where the path meets the henhouse. */
+/** Where the path meets the henhouse. A yard's paths all end at the same door. */
 const doorY = (map: number): number => pathOf(map).ys[pathOf(map).n - 1];
 const SOIL: Record<Daylight, string> = { day: "#7a5233", dusk: "#7a5233", night: "#4a3d52" };
 
@@ -60,6 +61,13 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 16, 3);
         p.dust(e.x, e.y, "#e9d9b8", 8);
         break;
+      case "trick":
+        showTrick(p, e);
+        break;
+      case "spared":
+        p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
+        p.shards(e.x, e.y - 10, [CREAM, CREAM_DEEP], 5, 2.5);
+        break;
       case "swat":
         p.ring(e.x, e.y, e.r, BARN, 0, 20);
         p.thump(e.x, e.y, 40, soil);
@@ -69,7 +77,22 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 20, 34, STRAW);
         break;
       case "in":
-        p.word(100, Math.min(HEIGHT - 30, doorY(g.map) - 46), `-${e.eggs}`, "#f6a08e", 24);
+        if (e.eggs) p.word(100, Math.min(HEIGHT - 30, doorY(g.map) - 46), `-${e.eggs}`, "#f6a08e", 24);
+        break;
+      case "grab":
+        p.word(100, Math.min(HEIGHT - 30, e.y - 46), `-${e.eggs}`, "#f6a08e", 24);
+        p.dust(e.x, e.y, "#e9d9b8", 6);
+        break;
+      case "saved":
+        p.word(e.x, e.y - 50, e.eggs === 1 ? "+1 egg" : `+${e.eggs} eggs`, CREAM, 19);
+        p.ring(e.x, e.y - 12, 34, CREAM);
+        break;
+      case "fled":
+        p.word(WIDTH - 90, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        break;
+      case "burst":
+        p.dust(e.x, e.y, soil, 12);
+        p.ring(e.x, e.y - 12, 44, "#f7b7b2");
         break;
     }
 }

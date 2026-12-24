@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, playOn, sell, sellPrice, sendRound, spotFor, step, upgrade } from "./engine";
+import { newGame, place, playOn, revive, sell, sellPrice, sendRound, spotFor, step, upgrade } from "./engine";
 import { FLOCK, FLOCK_ORDER, canUpgrade, statsOf } from "./flock";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn, queueFor, roundPay } from "./rounds";
@@ -101,4 +101,17 @@ describe("the scout", () => {
 it("has a path across every yard and a card for every bird", () => {
   YARDS.forEach((_, map) => expect(pathOf(map).length).toBeGreaterThan(1000));
   expect([...FLOCK_ORDER].sort()).toEqual(Object.keys(FLOCK).sort());
+});
+
+it("carries on with a game written down before games had lanes and rounds in them", () => {
+  const g = newGame(0);
+  place(g, "henrietta", 800, 300);
+  sendRound(g);
+  for (let i = 0; i < 200; i++) step(g);
+  const old = JSON.parse(JSON.stringify(g));
+  for (const thing of [...old.towers, ...old.raiders, ...old.queue]) {
+    delete thing.lane;
+    delete thing.round;
+  }
+  expect(revive(old)).toEqual({ ...g, events: [] });
 });

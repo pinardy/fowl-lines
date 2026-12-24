@@ -1,5 +1,6 @@
 import type { FlockId, Game, RaiderId } from "./types";
 import { FLOCK } from "./flock";
+import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
 import { ROUNDS } from "./yards";
@@ -24,6 +25,11 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 1,
   },
   magpie: { text: "Flies fast. Honey and boots can't reach it, but Dot's clods do 4 times the damage.", bring: ["dot"], ahead: 1 },
+  stoat: {
+    text: "Takes an egg, then runs back up the path with it. See it off before the hedge and you get the egg back. Tom holds it up both ways.",
+    bring: ["tom", "clover", "pip"],
+    ahead: 1,
+  },
   mole: {
     text: "Tunnels underground, where your chickens can't aim at it. Dot's lantern or Rusty's crow brings it into view, if the path is in their range.",
     bring: ["dot", "rusty"],
@@ -36,7 +42,17 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 1,
   },
   badger: { text: "Slow, but has 7 times the health of a fox. Stick it in honey and hit it hard.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  skunk: {
+    text: "Chickens near it throw 40% slower. See it off from further away than the smell reaches.",
+    bring: ["ziggy", "puddles", "duke"],
+    ahead: 1,
+  },
   wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
+  sow: {
+    text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
+    bring: ["duke", "puddles", "pepper"],
+    ahead: 1,
+  },
   reynard: {
     text: "A boss, who takes 10 eggs if he gets in. He crouches, then runs at 4 times his speed. Honey won't slow the run, but Tom stops him.",
     bring: ["tom", "ziggy", "duke"],
@@ -54,7 +70,14 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
 const firsts = new Map<RaiderId, number>();
 /** The round a kind of raider is first seen in. */
 export function firstRound(kind: RaiderId): number | undefined {
-  if (!firsts.size) for (let round = ROUNDS; round >= 1; round--) for (const k of kindsIn(round)) firsts.set(k, round);
+  if (!firsts.size)
+    for (let round = ROUNDS; round >= 1; round--)
+      for (const k of kindsIn(round)) {
+        firsts.set(k, round);
+        // Piglets are not down to come at all. They are first seen when their mother is.
+        const { litter } = RAIDERS[k];
+        if (litter) firsts.set(litter.kind, round);
+      }
   return firsts.get(kind);
 }
 
@@ -76,7 +99,7 @@ export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.k
 
 /** What to warn about now, given the raiders already met and the warnings already put away. */
 export function warnings(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
-  const soonest = g.round + (g.phase === "wave" ? 2 : 1);
+  const soonest = latestRound(g) + 1;
   const out: Warning[] = [];
   for (const kind of RAIDER_ORDER) {
     const advice = ADVICE[kind];

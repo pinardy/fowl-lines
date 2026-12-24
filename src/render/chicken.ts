@@ -1,6 +1,6 @@
 import type { Breed, ChickenDef, Palette, Rank } from "../game/types";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, STRAW } from "../palette";
-import { oval } from "./things";
+import { drawStar, oval } from "./things";
 
 // The chickens are drawn the way the Exploding Chickens logo is: flat shapes, no outlines.
 // An oval body with a darker belly patch, a round head, a scalloped comb, a wedge of a beak,
@@ -270,7 +270,7 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette) {
 /**
  * Draws a chicken standing on the origin and facing right.
  * The caller positions, flips and scales it.
- * A bird who has finished one of her paths wears its rosette on her chest, red or blue.
+ * A bird who has earned a rosette wears it on her chest, red or blue, and a bigger one edged with gold once she has every step of it.
  */
 export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palette, rosette: Rank = 0) {
   const r = RIGS[def.breed];
@@ -352,7 +352,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.fill();
   ctx.restore();
 
-  if (rosette) drawRosette(ctx, r.rx * CHEST, by, ROSETTE, rosette);
+  if (rosette) drawRosette(ctx, r.rx * CHEST, by, rosette > 2 ? BEST_ROSETTE : ROSETTE, rosette);
   ctx.restore();
 }
 
@@ -375,10 +375,12 @@ function lantern(ctx: Ctx) {
 /** Where on her body the rosette is pinned, as a share of its width, and how big it is: the same on every bird, so it reads the same. */
 const CHEST = 0.56;
 const ROSETTE = 11;
+const BEST_ROSETTE = 14.5;
 
-/** A straw rosette with a ribbon behind it: red for the first path, blue for the second. */
-function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 | 2) {
-  ctx.fillStyle = rank === 2 ? "#26466e" : BARN_DEEP;
+/** A straw rosette with a ribbon behind it: red for the first path, blue for the second, and with a gold edge for the last step of either. */
+function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: Exclude<Rank, 0>) {
+  const blue = rank === 2 || rank === 4;
+  ctx.fillStyle = blue ? "#26466e" : BARN_DEEP;
   ctx.beginPath();
   for (const s of [-1, 1]) {
     ctx.moveTo(x, y + r * 0.4);
@@ -388,17 +390,22 @@ function drawRosette(ctx: Ctx, x: number, y: number, r: number, rank: 1 | 2) {
     ctx.closePath();
   }
   ctx.fill();
-  // The pleated edge: a circle of small scallops.
-  ctx.fillStyle = rank === 2 ? "#3a6ea5" : BARN;
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const px = x + Math.cos(a) * r * 0.74;
-    const py = y + Math.sin(a) * r * 0.74;
-    ctx.moveTo(px + r * 0.36, py);
-    ctx.arc(px, py, r * 0.36, 0, Math.PI * 2);
-  }
-  ctx.fill();
+  // The pleated edge: a circle of small scallops, over a circle of bigger gold ones if she has the lot.
+  const pleats = (size: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const px = x + Math.cos(a) * r * 0.74;
+      const py = y + Math.sin(a) * r * 0.74;
+      ctx.moveTo(px + r * size, py);
+      ctx.arc(px, py, r * size, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  };
+  if (rank > 2) pleats(0.54, "#ffe28c");
+  pleats(0.36, blue ? "#3a6ea5" : BARN);
   oval(ctx, x, y, r * 0.76, r * 0.76, STRAW);
-  oval(ctx, x, y, r * 0.36, r * 0.36, CREAM);
+  if (rank > 2) drawStar(ctx, x, y, r * 0.6, CREAM);
+  else oval(ctx, x, y, r * 0.36, r * 0.36, CREAM);
 }

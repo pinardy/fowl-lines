@@ -30,6 +30,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.pierce += 1;
           s.bucket = 2;
         }),
+        step("Double yolks", 1000, "Her eggs burst. Everything near a raider she hits is hit just as hard.", (s) => {
+          s.splash = 48;
+        }),
       ],
       [
         step("Quick wings", 90, "+35% throwing speed.", (s) => {
@@ -38,6 +41,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Three at once", 240, "Throws 3 eggs at a time instead of 1.", (s) => {
           s.shots = 3;
           s.spread = 0.2;
+        }),
+        step("One each", 1200, "Throws 5 eggs at a time instead of 3, each at a raider of its own.", (s) => {
+          s.shots = 5;
+          s.apart = 1;
         }),
       ],
     ],
@@ -65,6 +72,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.rate *= 1.5;
           s.dmg += 1;
         }),
+        step("Gets her eye in", 1300, "Each throw in a row at the same raider does 1 more damage, up to 8 more.", (s) => {
+          s.focus = 8;
+        }),
       ],
       [
         step("Sharp eyes", 80, "+25% range.", (s) => {
@@ -73,6 +83,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Both wings", 260, "Throws 2 eggs at a time instead of 1.", (s) => {
           s.shots = 2;
           s.spread = 0.16;
+        }),
+        step("Bouncing eggs", 1100, "Each egg bounces on to 2 more raiders.", (s) => {
+          s.skips = 2;
         }),
       ],
     ],
@@ -88,7 +101,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     shot: "clod",
     tip: "Her lantern shows up moles. Her clods bring down birds.",
     blurb:
-      "Speckled and unbothered. A mole in her lantern's light can be hit by everyone. Her clods do little harm on the ground, but four times as much to anything in the air.",
+      "Speckled and unbothered. A mole in her lantern's light can be hit by everyone, and after dark the others see as far in it as they do by day. Her clods do little harm on the ground, but four times as much to anything in the air.",
     colors: { body: "#d6d0c8", belly: "#b9b2a9", wing: "#aaa39a", comb: "#cf5d4f", beak: STRAW, leg: STRAW, tail: "#aaa39a", eye: INK },
     look: { comb: 0.8, wattle: 0.8, tail: "tuft", spots: "#8d867e", lantern: true },
     base: { range: 150, rate: 0.95, dmg: 1, pierce: 1, speed: 520, flyer: 4 },
@@ -100,6 +113,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Beacon", 280, "Chickens in her light get +20% range.", (s) => {
           s.beacon = 0.2;
         }),
+        step("Lighthouse", 1400, "Her light and her throws reach the whole yard.", (s) => {
+          s.range = 1300;
+        }),
       ],
       [
         step("Heavy clods", 100, "Damage 1 → 2, and still 4 times that to flying raiders.", (s) => {
@@ -108,6 +124,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Hawk's bane", 260, "+50% throwing speed. Flying raiders she hits are grounded for 5 seconds.", (s) => {
           s.rate *= 1.5;
           s.ground = 5;
+        }),
+        step("Mud pies", 1200, "Damage 2 → 4. Her clods burst, and ground every flying raider they catch.", (s) => {
+          s.dmg += 2;
+          s.splash = 60;
         }),
       ],
     ],
@@ -135,6 +155,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Bees", 280, "Raiders stuck in honey take 2 damage every second.", (s) => {
           s.sting = 2;
         }),
+        step("Swarm", 1500, "Bees do 6 damage every second instead of 2. When their raider is seen off, they go on to the next.", (s) => {
+          s.sting = 6;
+          s.swarm = 1;
+        }),
       ],
       [
         step("Big pot", 130, "Honey splashes on every raider near where it lands, not just one.", (s) => {
@@ -143,6 +167,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Sticky wings", 220, "+50% throwing speed. +20% range.", (s) => {
           s.rate *= 1.5;
           s.range *= 1.2;
+        }),
+        step("Set solid", 1300, "A raider with no honey on it stops dead for 1.5 seconds when hers lands.", (s) => {
+          s.stun = 1.5;
         }),
       ],
     ],
@@ -169,6 +196,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Golden cobs", 420, "24 corn per scratch instead of 14.", (s) => {
           s.corn = 24;
         }),
+        step("Corn-fed", 1800, "Shares it out. Chickens near her do 25% more damage.", (s) => {
+          s.range = 140;
+          s.feed = 0.25;
+        }),
       ],
       [
         step("Early bird", 140, "+25 corn at the start of every round.", (s) => {
@@ -176,6 +207,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         }),
         step("Broody", 380, "+1 egg for the henhouse at the end of every round, up to 30.", (s) => {
           s.lay = 1;
+        }),
+        step("Nest egg", 1600, "The first 4 eggs taken each round are her own, not the henhouse's.", (s) => {
+          s.guard = 4;
         }),
       ],
     ],
@@ -203,6 +237,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.dmg += 2;
           s.bucket = 2;
         }),
+        step("Gathers pace", 1400, "Each stone skips to 8 raiders instead of 4, and does 2 more damage with every skip.", (s) => {
+          s.skips += 4;
+          s.gather = 2;
+        }),
       ],
       [
         step("Quick flick", 110, "+40% throwing speed.", (s) => {
@@ -211,6 +249,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Long skim", 250, "+33% range. +25% throwing speed.", (s) => {
           s.range *= 1.33;
           s.rate *= 1.25;
+        }),
+        step("Bow wave", 1300, "Damage 2 → 4. Her stones push raiders back down the path.", (s) => {
+          s.dmg += 2;
+          s.knock = 10;
         }),
       ],
     ],
@@ -240,6 +282,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.dmg += 3;
           s.range *= 1.2;
         }),
+        step("First impressions", 1800, "Triple damage to a raider nobody has hurt yet.", (s) => {
+          s.fresh = 3;
+        }),
       ],
       [
         step("Quick pluck", 150, "+40% throwing speed.", (s) => {
@@ -248,6 +293,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("Fan of quills", 400, "Throws 3 quills at a time instead of 1.", (s) => {
           s.shots = 3;
           s.spread = 0.22;
+        }),
+        step("Pincushion", 2000, "Throws 11 quills at a time, in every direction.", (s) => {
+          s.shots = 11;
+          s.spread = (Math.PI * 2) / 11;
         }),
       ],
     ],
@@ -276,6 +325,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.dmg = 6;
           s.knock += 24;
         }),
+        step("Bloodcurdling", 1900, "Raiders who hear him take 50% more damage from everybody for 4 seconds.", (s) => {
+          s.spook = 4;
+        }),
       ],
       [
         step("Early riser", 160, "Crows every 3.7 seconds instead of 5.5.", (s) => {
@@ -283,6 +335,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         }),
         step("Rally", 340, "Chickens in his range throw 25% faster.", (s) => {
           s.rally = 0.25;
+        }),
+        step("Up with the lark", 1700, "Chickens in his range get their tricks back in half the time.", (s) => {
+          s.brisk = 1;
         }),
       ],
     ],
@@ -311,6 +366,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.dmg += 6;
           s.stun = 0.6;
         }),
+        step("Hobnails", 2400, "The boot bounces, and lands on two more lots of raiders.", (s) => {
+          s.skips = 2;
+        }),
       ],
       [
         step("Loose laces", 180, "+35% throwing speed.", (s) => {
@@ -319,6 +377,11 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("The pair", 420, "+50% throwing speed. +20% range.", (s) => {
           s.rate *= 1.5;
           s.range *= 1.2;
+        }),
+        step("High kick", 2200, "Damage 5 → 9. His boots hit what is flying too, and ground it for 3 seconds.", (s) => {
+          s.dmg += 4;
+          s.high = 1;
+          s.ground = 3;
         }),
       ],
     ],
@@ -347,6 +410,10 @@ export const FLOCK: Record<FlockId, FlockDef> = {
           s.thorns = 3;
           s.hp *= 1.25;
         }),
+        step("Ruffled", 900, "Raiders take 10 damage for every bite instead of 3, and are shoved back down the path.", (s) => {
+          s.thorns = 10;
+          s.knock = 45;
+        }),
       ],
       [
         step("Second wind", 100, "Back to full health at the start of every round.", (s) => {
@@ -354,6 +421,9 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         }),
         step("Immovable", 260, "4 times the health.", (s) => {
           s.hp *= 4;
+        }),
+        step("Not done yet", 1100, "Once a round, gets up again with full health when he has been eaten.", (s) => {
+          s.lives = 1;
         }),
       ],
     ],
@@ -399,7 +469,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
 export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper"];
 
 /** A bird who does nothing. Each one's own numbers go on top of this. */
-const PLAIN: Stats = {
+export const PLAIN: Stats = {
   range: 0,
   rate: 0,
   dmg: 0,
@@ -426,6 +496,18 @@ const PLAIN: Stats = {
   rally: 0,
   beacon: 0,
   ground: 0,
+  apart: 0,
+  focus: 0,
+  gather: 0,
+  fresh: 1,
+  spook: 0,
+  swarm: 0,
+  high: 0,
+  guard: 0,
+  lives: 0,
+  feed: 0,
+  brisk: 0,
+  haste: 0,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */
@@ -436,12 +518,19 @@ export function statsOf(kind: FlockId, up: Up): Stats {
   return stats;
 }
 
-/** Whether the next step on a path can be bought: she can finish one, and take only the first step of the other. */
+/** Steps to a path, and how many of them pin the rosette on. */
+export const STEPS = 3;
+export const PINNED = 2;
+
+/** Whether the next step on a path can be bought: she can wear one rosette, and take only the first step of the other. */
 export function canUpgrade(up: Up, path: number): boolean {
   const mine = up[path];
   const other = up[1 - path];
-  return mine >= 2 ? false : !(mine === 1 && other === 2);
+  return mine < STEPS && !(mine >= PINNED - 1 && other >= PINNED);
 }
+
+/** Whether she wears a rosette, of either colour. */
+export const isPinned = (up: Up): boolean => up[0] >= PINNED || up[1] >= PINNED;
 
 /** Seconds Shelly takes to dig in, and Pepper to go off. */
 export const SHELLY_DIG = 2;
