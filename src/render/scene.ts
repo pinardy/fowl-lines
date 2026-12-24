@@ -309,7 +309,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
       k,
     );
   }
-  if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.6 - (pose.flying ? 30 * z * RAIDER_SCALE : 0), 7, view.tick + r.id * 5);
+  if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.55 - (pose.flying ? 30 * z * RAIDER_SCALE : 0), 9, view.tick + r.id * 5);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
 }
 
@@ -426,7 +426,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   for (const shot of g.shots) {
     if (!shot.lob) {
-      if (shot.s.burn) drawFlame(ctx, shot.x, shot.y + 2, 5, view.tick);
+      if (shot.s.burn) drawFlame(ctx, shot.x, shot.y + 3, 6, view.tick);
       stamp(ctx, shotSprite(g, shot), shot.x, shot.y, k);
       continue;
     }

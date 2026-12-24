@@ -238,12 +238,12 @@ describe("prices", () => {
     const duke = put(g, "duke", 800, 300);
     expect(was - g.corn).toBe(170);
     expect(birdCost(g, "duke")).toBe(340);
-    expect(stepCost(g, "duke", 0, 0)).toBe(150);
+    expect(stepCost(g, "duke", 0, 0)).toBe(160);
     expect(stepCost(g, "duke", 1, 0)).toBe(180);
     upgrade(g, duke.id, 0);
     upgrade(g, duke.id, 1);
-    expect(was - g.corn).toBe(170 + 150 + 180);
-    expect(duke.spent).toBe(170 + 150 + 180);
+    expect(was - g.corn).toBe(170 + 160 + 180);
+    expect(duke.spent).toBe(170 + 160 + 180);
     // With just enough for the lower price.
     g.corn = birdCost(g, "rusty");
     expect(place(g, "rusty", 700, 320)).not.toBeNull();
@@ -293,14 +293,16 @@ describe("each perk", () => {
     expect(lean.corn - corn).toBe(22 + 20);
   });
 
-  it("nests: lays an egg a round, up to the most there can be", () => {
+  it("nests: brings back a lost egg a round, and no more than there were", () => {
     const g = rich(0, ["nests"]);
     hold(g);
-    expect(g.eggs).toBe(21);
-    g.eggs = 29;
+    expect(g.eggs).toBe(20);
+    g.eggs = 18;
+    hold(g);
+    expect(g.eggs).toBe(19);
     hold(g);
     hold(g);
-    expect(g.eggs).toBe(30);
+    expect(g.eggs).toBe(20);
     expect(g.eggsLost).toBe(0);
   });
 
@@ -330,8 +332,8 @@ describe("each perk", () => {
   it("hay: reaches further and throws faster on a bale, and nowhere else", () => {
     const g = rich(0, ["hay"]);
     const [on, off] = [put(g, "henrietta", 740, 350), put(g, "henrietta", 540, 460)];
-    expect(on.s.range).toBeCloseTo(135 * 1.6);
-    expect(on.s.rate).toBeCloseTo(1.05 * 1.2);
+    expect(on.s.range).toBeCloseTo(135 * 1.5);
+    expect(on.s.rate).toBeCloseTo(1.05 * 1.15);
     expect(off.s).toMatchObject({ range: 135, rate: 1.05 });
   });
 
@@ -349,14 +351,14 @@ describe("each perk", () => {
     const g = rich(0, ["elbow"]);
     const b = put(g, "ziggy", 800, 300);
     const rusty = put(g, "rusty", 300, 400);
-    expect(b.s.rate).toBeCloseTo(0.75 * 1.4);
-    expect(rusty.s.every).toBeCloseTo(5.5 / 1.4);
+    expect(b.s.rate).toBeCloseTo(0.75 * 1.3);
+    expect(rusty.s.every).toBeCloseTo(5.5 / 1.3);
     const other = put(g, "duke", 800 - ELBOWS + 5, 300);
     expect(b.s.rate).toBeCloseTo(0.75);
     expect(other.s.rate).toBeCloseTo(0.5);
     sell(g, other.id);
-    expect(b.s.rate).toBeCloseTo(0.75 * 1.4);
-    expect(statsAt(g, "duke", { x: 500, y: 650 }).s.rate).toBeCloseTo(0.5 * 1.4);
+    expect(b.s.rate).toBeCloseTo(0.75 * 1.3);
+    expect(statsAt(g, "duke", { x: 500, y: 650 }).s.rate).toBeCloseTo(0.5 * 1.3);
   });
 
   it("honey: sticks to what is flying", () => {
@@ -395,7 +397,7 @@ describe("each perk", () => {
     const [near, far] = [bring(g, "wolf", NEAR), bring(g, "wolf", 1200)];
     hurt(g, near, 100);
     hurt(g, far, 100);
-    expect(near.hp).toBeCloseTo(875);
+    expect(near.hp).toBeCloseTo(880);
     expect(far.hp).toBeCloseTo(900);
   });
 
@@ -426,7 +428,7 @@ describe("each perk", () => {
     }
   });
 
-  it("encore: a trick can be done twice, and then she rests as usual", () => {
+  it("encore: a trick can be done twice, and then she rests for longer", () => {
     const g = round(rich(0, ["encore"]));
     const b = put(g, "henrietta", 800, 300, [2, 0]);
     const fox = bring(g, "fox", NEAR);
@@ -439,13 +441,13 @@ describe("each perk", () => {
     expect(tricksIn(g)[0].ready).toBe(1);
     expect(useAbility(g, b.id)).toBe(true);
     run(g, HZ);
-    expect(tricksIn(g)[0]).toMatchObject({ ready: 0, wait: 39 });
-    run(g, 39 * HZ);
+    expect(tricksIn(g)[0]).toMatchObject({ ready: 0, wait: 59 });
+    run(g, 59 * HZ);
     expect(tricksIn(g)[0].ready).toBe(2);
   });
 
-  it("tom: gets up twice a round, and three times with a rosette for it", () => {
-    for (const [up, times] of [[[0, 0], 2], [[0, 3], 3]] as const) {
+  it("tom: gets up once a round, and twice with a rosette for it", () => {
+    for (const [up, times] of [[[0, 0], 1], [[0, 3], 2]] as const) {
       const g = round(rich(0, ["tom"]));
       const tom = put(g, "tom", 840, 400, [...up]);
       for (let i = 0; i < times; i++) {
@@ -467,7 +469,7 @@ describe("each perk", () => {
     g.offer = ["friends"];
     takePerk(g, "friends");
     expect(hen.friend).toBe(pip.id);
-    expect(hen.s.rate).toBeCloseTo(1.05 * 1.2 * 1.2);
+    expect(hen.s.rate).toBeCloseTo(1.05 * 1.15 * 1.15);
   });
 
   it("can be won with, handicaps and all, without upsetting the medals", () => {
@@ -507,7 +509,7 @@ describe("best friends", () => {
       expect(g.events.filter((e) => e.t === "friends")).toHaveLength(1);
       expect([a.friend, b.friend]).toEqual([b.id, a.id]);
       expect(friendOf(g, a)).toEqual({ bird: b, says: "Both throw faster" });
-      expect(a.s.rate).toBeCloseTo(statsOf(a.kind, [0, 0]).rate * 1.2);
+      expect(a.s.rate).toBeCloseTo(statsOf(a.kind, [0, 0]).rate * 1.15);
       g.events = [];
       restat(g);
       expect(again(g).events).toEqual([]);

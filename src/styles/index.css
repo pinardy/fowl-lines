@@ -2398,6 +2398,16 @@ button:focus-visible {
   height: 58px;
 }
 
+.phone .perk-list.many .perk-icon {
+  width: 46px;
+  height: 46px;
+}
+
+.phone .perks {
+  max-width: 372px;
+  overflow: hidden;
+}
+
 .phone .perk-list b {
   font-size: 25px;
 }

@@ -15,7 +15,7 @@ import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane
 // Nothing here draws or makes a sound: what happens goes in `events`, for the screen to pick up.
 
 /** The henhouse holds no more than this. */
-export const MAX_EGGS = 30;
+const MAX_EGGS = 30;
 /** Ticks between a raider's bites. */
 const BITE_EVERY = 48;
 /** Reynard: how long he crouches, how long he runs, and the wait between runs. */

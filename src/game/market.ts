@@ -1,5 +1,5 @@
 import type { Bird, FlockId, Game, PerkId, Raider } from "./types";
-import { MAX_EGGS, restat } from "./engine";
+import { restat } from "./engine";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { HAY, onBale } from "./ground";
 import { halved } from "./honours";
@@ -21,23 +21,24 @@ const ON_OFFER = 3;
 
 /** The share of the price left on for a kind of bird never had before, and for a rosette that is cheap. */
 const NEW_FACE = 0.5;
-const RIBBON = 0.75;
+const RIBBON = 0.8;
 /** On a mountain of hay: the share of her range a bird gains, and how much faster she throws. */
-const HIGH_HAY = 0.6;
-const HAY_PACE = 1.2;
+const HIGH_HAY = 0.5;
+const HAY_PACE = 1.15;
 /** How far off the next bird has to be for her to have her elbows free, and how much faster she throws then. */
 export const ELBOWS = 100;
-const ELBOW_PACE = 1.4;
+const ELBOW_PACE = 1.3;
 /** How much further apart friends can be, and how much faster they throw. */
 const FAR_FRIENDS = 2;
-const FRIEND_PACE = 1.2;
+const FRIEND_PACE = 1.15;
 /** Damage is multiplied by this to a raider in a lantern's light. */
-const LIT = 1.25;
+const LIT = 1.2;
 /** How far from the henhouse the back door reaches, along the path. */
-const BACK_DOOR = 320;
-/** Corn for each egg, and eggs laid, after a round. */
+const BACK_DOOR = 280;
+/** Corn for each egg, after a round. */
 const EGG_MONEY = 2;
-const LAID = 1;
+/** For tricks that can be done twice: how much longer she rests afterwards. */
+export const LONG_REST = 1.5;
 /** The share of its speed a raider loses in bottomless mud, and a boss. */
 const BOTTOMLESS = 0.65;
 const BOSS_BOTTOMLESS = 0.35;
@@ -66,22 +67,22 @@ export const PERKS: readonly Perk[] = [
     sort: "corn",
     use: (g) => FLOCK_ORDER.filter((kind) => canHave(g, kind) && !g.had.includes(kind)).length >= 4,
   },
-  { id: "red", name: "Red ribbons", text: "Red rosettes cost a quarter less.", sort: "corn", use: (g) => !has(g, "blue") },
-  { id: "blue", name: "Blue ribbons", text: "Blue rosettes cost a quarter less.", sort: "corn", use: (g) => !has(g, "red") },
+  { id: "red", name: "Red ribbons", text: "Red rosettes cost a fifth less.", sort: "corn", use: (g) => !has(g, "blue") },
+  { id: "blue", name: "Blue ribbons", text: "Blue rosettes cost a fifth less.", sort: "corn", use: (g) => !has(g, "red") },
   { id: "money", name: "Egg money", text: `Every egg you still have pays ${EGG_MONEY} corn after each round.`, sort: "corn" },
   { id: "door", name: "Back door", text: "Raiders seen off near the henhouse pay double.", sort: "corn" },
   { id: "hurry", name: "In good time", text: "Sending rounds early pays double.", sort: "corn", use: (g) => toCome(g) > 4 },
   { id: "hay", name: "Mountains of hay", text: "Birds on hay reach much further, and throw faster.", sort: "place", use: (g) => YARDS[g.map].bales.length > 0 },
-  { id: "mud", name: "Bottomless mud", text: "Raiders in mud hardly move.", sort: "place", use: (g) => YARDS[g.map].mud.length > 0 },
-  { id: "elbow", name: "Elbow room", text: "A bird with nobody near her throws 40% faster.", sort: "place" },
+  { id: "mud", name: "Bottomless mud", text: "Mud slows raiders twice as much.", sort: "place", use: (g) => YARDS[g.map].mud.length > 0 },
+  { id: "elbow", name: "Elbow room", text: "A bird with nobody near her throws 30% faster.", sort: "place" },
   { id: "friends", name: "Firm friends", text: "Best friends can stand twice as far apart, and throw faster.", sort: "place" },
   { id: "honey", name: "Flying honey", text: "Honey sticks to flyers too.", sort: "throw", use: (g) => flyersToCome(g) },
   { id: "bounce", name: "Rubber eggs", text: "Every egg bounces on to another raider.", sort: "throw" },
-  { id: "light", name: "Nowhere to hide", text: "Raiders in Dot's light take a quarter more damage.", sort: "throw" },
+  { id: "light", name: "Nowhere to hide", text: "Raiders in Dot's light take a fifth more damage.", sort: "throw" },
   { id: "twice", name: "Second helpings", text: "Shelly and Pepper go off twice.", sort: "help" },
-  { id: "encore", name: "Once more", text: "Every trick can be done twice before a rest.", sort: "help", use: (g) => g.towers.some((b) => isPinned(b.up)) },
-  { id: "tom", name: "Tough old bird", text: "Tom gets up again twice a round.", sort: "help" },
-  { id: "nests", name: "Full nests", text: "A new egg in the henhouse after every round.", sort: "help" },
+  { id: "encore", name: "Once more", text: "Every trick can be done twice, then takes a longer rest.", sort: "help", use: (g) => g.towers.some((b) => isPinned(b.up)) },
+  { id: "tom", name: "Tough old bird", text: "Tom gets up again once a round.", sort: "help" },
+  { id: "nests", name: "Full nests", text: "After each round, one lost egg comes back.", sort: "help" },
 ];
 
 const BY_ID = new Map(PERKS.map((p) => [p.id, p]));
@@ -195,7 +196,7 @@ export function perkStats(g: Game, b: Bird) {
   s.rate *= pace;
   s.every /= pace;
   if (has(g, "bounce") && FLOCK[b.kind].shot === "egg") s.skips++;
-  if (has(g, "tom") && b.kind === "tom") s.lives += 2;
+  if (has(g, "tom") && b.kind === "tom") s.lives++;
 }
 
 /** How much harder a blow is on this raider. */
@@ -222,9 +223,8 @@ export function perkPay(g: Game) {
     g.corn += n;
     if (n) g.events.push({ t: "corn", x, y, n });
   }
-  const eggs = has(g, "nests") ? Math.min(LAID, MAX_EGGS - g.eggs) : 0;
-  if (eggs > 0) {
-    g.eggs += eggs;
-    g.events.push({ t: "saved", x, y: y - 24, eggs });
+  if (has(g, "nests") && g.eggs < YARDS[g.map].eggs) {
+    g.eggs++;
+    g.events.push({ t: "saved", x, y: y - 24, eggs: 1 });
   }
 }

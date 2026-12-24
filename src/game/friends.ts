@@ -27,7 +27,7 @@ const honeyed = (s: Stats, clover: Stats) => {
 
 /** To add a pair, add a line. A bird can be in as many as you like. */
 export const FRIENDSHIPS: readonly Friendship[] = [
-  { pair: ["henrietta", "pip"], says: "Both throw faster", gives: (s) => (s.rate *= 1.2) },
+  { pair: ["henrietta", "pip"], says: "Both throw faster", gives: (s) => (s.rate *= 1.15) },
   { pair: ["dot", "henrietta"], says: "Eggs hit flyers harder", gives: (s, kind) => kind === "henrietta" && (s.flyer *= 2) },
   { pair: ["dot", "ziggy"], says: "Quills catch fire", gives: (s, kind) => kind === "ziggy" && (s.burn = 2) },
   { pair: ["clover", "pepper"], says: "Sticky blast", gives: (s, kind, friend) => kind === "pepper" && honeyed(s, friend) },

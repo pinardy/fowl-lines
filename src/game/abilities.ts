@@ -1,7 +1,7 @@
 import type { Bird, FlockId, Game, Raider, Stats } from "./types";
 import { crow, hurt, isFlying, isUnder, pickTarget, restat, stick, stun, throwAt } from "./engine";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
-import { has, honeyFlies } from "./market";
+import { LONG_REST, has, honeyFlies } from "./market";
 import { HZ } from "./rounds";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
@@ -170,8 +170,9 @@ export function useAbility(g: Game, id: number): boolean {
   if (!trick.use(g, b)) return false;
   b.power = (trick.lasts ?? 0) * HZ;
   // The second time follows on from the first, once that is over.
-  b.encore = has(g, "encore") && !b.encore ? 1 : 0;
-  b.rest = b.encore ? b.power + ENCORE * HZ : trick.rest * HZ;
+  const twice = has(g, "encore");
+  b.encore = twice && !b.encore ? 1 : 0;
+  b.rest = b.encore ? b.power + ENCORE * HZ : Math.round(trick.rest * HZ * (twice ? LONG_REST : 1));
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
