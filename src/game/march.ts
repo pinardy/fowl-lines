@@ -14,7 +14,7 @@ import { isUp, wadeShare } from "./river";
 import { HZ } from "./rounds";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
-import { heading, isFlying, isUnder } from "./state";
+import { heading, isFlying, isUnder, onFoot } from "./state";
 import { faceAlong, pathOf, pointAt } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
@@ -25,9 +25,6 @@ const BITE_EVERY = 48;
 const RUN = 4;
 /** The share of its speed that something shot down out of the air keeps. */
 const GROUNDED = 0.6;
-
-/** Whether what is on the path makes a difference to it: not in the air, underground, or at a run. */
-const onFoot = (g: Game, r: Raider): boolean => r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
 
 /** What bees and burning do to it, once a second. */
 function smart(g: Game, r: Raider) {

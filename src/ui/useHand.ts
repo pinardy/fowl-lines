@@ -9,6 +9,7 @@ import { birdOf } from "../game/state";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { unlockAudio } from "../audio/sounds";
 import type { Particles } from "../render/particles";
+import { isRightOn, raiderAt } from "../render/picked";
 import { brazierAt } from "../render/winter";
 import { FIRE, type Held } from "./Brazier";
 import { sound } from "./noises";
@@ -33,8 +34,14 @@ interface Press {
 /** Whether a press has turned into a drag by now. */
 const isDrag = (p: Press, e: { clientX: number; clientY: number }): boolean => (p.moved ||= Math.hypot(e.clientX - p.x, e.clientY - p.y) > DRAG);
 
-/** The nearest bird to a place on the yard, or the brazier there. Nobody is 0. */
-function whoIsAt(g: Game, at: Point): number {
+/** How many ticks behind a raider a finger is by the time it comes down, at the ordinary speed. */
+const LATE = 9;
+
+/** How far outside a bird a tap can be and still be hers, when it is only near a raider and not on it. */
+const BESIDE = 12;
+
+/** The nearest bird to a place on the yard, `spare` outside her or less. Nobody is 0. */
+function birdAt(g: Game, at: Point, spare: number = 0): number {
   let found = 0;
   let best = Infinity;
   for (const b of g.towers) {
@@ -42,7 +49,7 @@ function whoIsAt(g: Game, at: Point): number {
     const lift = liftOf(g.map, b);
     // One who is out can be tapped where she is, or where she lives.
     for (const [x, y, up] of [[b.x, b.y, lift], ...(b.out ? [[b.out.x, b.out.y, b.out.z]] : [])]) {
-      if (Math.abs(at.x - x) > 26 || at.y < y - up - 60 || at.y > y + 16) continue;
+      if (Math.abs(at.x - x) > 26 + spare || at.y < y - up - 60 - spare || at.y > y + 16 + spare) continue;
       const dist = Math.hypot(at.x - x, at.y - (y - up - 20));
       if (dist < best) {
         best = dist;
@@ -50,12 +57,23 @@ function whoIsAt(g: Game, at: Point): number {
       }
     }
   }
-  return found || (brazierAt(g, at.x, at.y)?.id ?? 0);
+  return found;
+}
+
+/** Who is at a place on the yard: a bird, or a brazier, or a raider if there is neither. Nobody is 0. */
+function whoIsAt(g: Game, at: Point, speed: number): number {
+  const here = birdAt(g, at) || brazierAt(g, at.x, at.y)?.id;
+  if (here) return here;
+  const r = raiderAt(g, at, LATE * speed);
+  if (!r) return 0;
+  return (!isRightOn(g, r, at) && birdAt(g, at, BESIDE)) || r.id;
 }
 
 interface Given {
   game: MutableRefObject<Game>;
   particles: MutableRefObject<Particles>;
+  /** How many times faster than usual it is all going. */
+  speed: number;
   /** Something has been taken in hand. */
   onHold(): void;
   /** The yard has been tapped with nothing in hand, on whoever has this number, or on nobody. */
@@ -177,7 +195,7 @@ export function useHand(given: Given) {
     onPointerDown(e: ReactPointerEvent) {
       unlockAudio();
       if (e.button === 2) return;
-      if (!placing) return given.onTap(whoIsAt(game.current, toStage(fit.current, e.clientX, e.clientY)));
+      if (!placing) return given.onTap(whoIsAt(game.current, toStage(fit.current, e.clientX, e.clientY), given.speed));
       e.currentTarget.setPointerCapture(e.pointerId);
       press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: false };
       aimAt(e.clientX, e.clientY, false);

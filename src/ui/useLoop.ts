@@ -2,13 +2,15 @@ import { useEffect, type MutableRefObject, type RefObject } from "react";
 import type { Game, GameEvent } from "../game/types";
 import { heldBack, restLeft, tricksIn } from "../game/abilities";
 import { moveSpot, spotFor } from "../game/birds";
+import { pays } from "../game/blows";
 import { step } from "../game/engine";
 import { toGo } from "../game/mischief";
 import { earlyCorn, isOn } from "../game/overlap";
+import { plightOf } from "../game/plight";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
-import { birdOf } from "../game/state";
+import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import type { Particles } from "../render/particles";
@@ -48,10 +50,11 @@ interface Given {
 /** Everything React shows of a game that has to be right straight away, and then what only has to be right soon. */
 function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const b = birdOf(g, selected);
+  const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
-    `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
 

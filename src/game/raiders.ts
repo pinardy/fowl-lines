@@ -3,8 +3,8 @@ import type { RaiderDef, RaiderId } from "./types";
 // What comes out of the hedge.
 
 export const RAIDERS: Record<RaiderId, RaiderDef> = {
-  fox: { id: "fox", name: "Fox", hp: 4, speed: 50, corn: 4, eggs: 1, bite: 4, girth: 17, blurb: "The ordinary sort. Plenty of them." },
-  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, blurb: "Twice as quick as a fox." },
+  fox: { id: "fox", name: "Fox", hp: 4, speed: 50, corn: 4, eggs: 1, bite: 4, girth: 17, blurb: "The ordinary sort. Any chicken will do." },
+  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, blurb: "Twice as quick as a fox. Honey slows it." },
   bucket: {
     id: "bucket",
     name: "Bucket fox",

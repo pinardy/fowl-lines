@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import type { Game, Raider } from "../game/types";
+import { pays } from "../game/blows";
+import { FLOCK } from "../game/flock";
+import { plightOf, type Plight } from "../game/plight";
+import { RAIDERS } from "../game/raiders";
+import { bringFor } from "../game/scout";
+import { Corn, Egg, Icon } from "./Icons";
+import { BirdPicture, RaiderPicture } from "./Pictures";
+
+/** What each plight is called, for whoever cannot see the picture of it, and the picture. */
+const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
+  under: [
+    "Underground",
+    <>
+      <path d="M2 18 Q12 1 22 18 Z" fill="#7a5233" />
+      <path d="M6 16 Q11 7 16 16 Z" fill="#96703f" />
+    </>,
+  ],
+  stunned: [
+    "Stunned",
+    <path d="M12 2.5 L14.7 9 L21.6 9.5 L16.3 14 L18 20.8 L12 17.1 L6 20.8 L7.7 14 L2.4 9.5 L9.3 9 Z" fill="#f0c24f" stroke="#c99a2a" strokeWidth="1.4" strokeLinejoin="round" />,
+  ],
+  honeyed: [
+    "Stuck in honey",
+    <>
+      <path d="M12 2 C16 8 19 11 19 15 A7 7 0 0 1 5 15 C5 11 8 8 12 2 Z" fill="#f0b840" stroke="#c98a2a" strokeWidth="1.4" />
+      <path d="M8.4 14.6 A3.6 3.6 0 0 0 11 18.4" fill="none" stroke="#fff6e3" strokeWidth="1.8" strokeLinecap="round" />
+    </>,
+  ],
+  burning: [
+    "On fire",
+    <>
+      <path d="M13 1.5 C14 7 20 9 19 15.5 A7 7 0 0 1 5 15.5 C5 11 8 11 8.4 6.5 C10.6 7.6 11 9 11 10 C12.6 8 13.4 5 13 1.5 Z" fill="#e8622c" />
+      <path d="M12.4 11 C13 14 16 14.6 15.4 18 A3.6 3.6 0 0 1 8.6 18 C8.4 15 11.6 14.4 12.4 11 Z" fill="#f7c948" />
+    </>,
+  ],
+  wading: ["Wading", <path d="M2 8 Q5.3 4 8.7 8 T15.3 8 T22 8 M2 16 Q5.3 12 8.7 16 T15.3 16 T22 16" fill="none" stroke="#3a86b5" strokeWidth="3.2" strokeLinecap="round" />],
+  sliding: ["Sliding on ice", <path d="M12 2.5 V21.5 M3.8 7.2 L20.2 16.8 M20.2 7.2 L3.8 16.8 M9 3.5 L12 6 L15 3.5 M9 20.5 L12 18 L15 20.5" fill="none" stroke="#4a9cc4" strokeWidth="2.4" strokeLinecap="round" />],
+};
+
+/** What takes the shop's place while a raider is picked: how much is left of it, what it is after and what it pays, and what to do about it. */
+export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): void }) {
+  const { name, eggs, blurb } = RAIDERS[r.kind];
+  const bring = bringFor(r.kind);
+  const left = Math.max(1, Math.ceil(r.hp));
+  const takes = r.loot || eggs;
+  const all = takes > 50;
+  // What it has already got hold of, which is lost if it gets back to the hedge.
+  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
+  return (
+    <div className="panel raider">
+      <div className="mugshot">
+        {/* With his bucket off he is a fox like any other. */}
+        <RaiderPicture kind={r.kind === "bucket" && r.bucket <= 0 ? "fox" : r.kind} w={132} h={98} />
+        <button className="round-btn" onClick={onClose} aria-label="Close">
+          <Icon name="close" size={24} />
+        </button>
+        <b>{name}</b>
+      </div>
+      {r.bucketMax > 0 && (
+        <div className="health tin" role="img" aria-label={`Bucket: ${Math.ceil(r.bucket)} left`}>
+          <i style={{ width: `${(r.bucket / r.bucketMax) * 100}%` }} />
+          <span>{Math.ceil(r.bucket)}</span>
+        </div>
+      )}
+      <div className="health" role="img" aria-label={`Health: ${left} left`}>
+        <i style={{ width: `${Math.max(0, Math.min(100, (r.hp / r.max) * 100))}%` }} />
+        <span>{left}</span>
+      </div>
+      <div className="stakes">
+        <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
+          {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} />}
+          {r.bird ? "−1" : all ? "All" : `−${takes}`}
+        </span>
+        <span role="img" aria-label={`Pays ${pays(g, r)} corn`}>
+          <Corn size={30} />
+          {`+${pays(g, r)}`}
+        </span>
+      </div>
+      <p className="blurb">{blurb}</p>
+      {bring.length > 0 && (
+        <div className="answers" role="img" aria-label={`Bring ${bring.map((kind) => FLOCK[kind].name).join(", ")}`}>
+          Bring
+          <div>
+            {bring.map((kind) => (
+              <BirdPicture key={kind} kind={kind} w={54} h={54} />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="plights">
+        {plightOf(g, r).map((what) => (
+          <svg key={what} viewBox="0 0 24 24" role="img" aria-label={PLIGHTS[what][0]}>
+            {PLIGHTS[what][1]}
+          </svg>
+        ))}
+      </div>
+    </div>
+  );
+}

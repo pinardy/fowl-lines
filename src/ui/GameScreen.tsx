@@ -14,7 +14,7 @@ import { RAIDERS } from "../game/raiders";
 import { atRisk, onBank } from "../game/river";
 import { kindsIn, roundPay } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
-import { birdOf } from "../game/state";
+import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
@@ -27,6 +27,7 @@ import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
 import { hear, sound } from "./noises";
+import { RaiderPanel } from "./RaiderPanel";
 import { Scout } from "./Scout";
 import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
@@ -105,6 +106,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const { placing, moving, pointer, hold, pickUp, pressCard, onYard } = useHand({
     game,
     particles,
+    speed,
     onHold: () => setSelected(0),
     onTap(id) {
       if (id && id !== selected) sound("tap");
@@ -175,7 +177,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   useLoop({ game, canvas, particles, pointer, sheet, speed, selected, placing, moving, onEvent, onChange: redraw });
 
   useEffect(() => {
-    if (selected && ![...g.towers, ...g.braziers].some((b) => b.id === selected)) setSelected(0);
+    if (selected && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
   useAfter(armed, ARMED, useCallback(() => setArmed(false), []));
@@ -289,6 +291,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const last = latestRound(g);
   const chosen = birdOf(g, selected);
   const fire = g.braziers.find((z) => z.id === selected);
+  const quarry = raiderOf(g, selected);
   const keeps = g.rules.includes("keeps");
   const full = crowded(g);
   const afford = affordable(g) & ~full;
@@ -313,7 +316,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {hint && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
-      <aside className={`side${chosen || fire ? " picked" : ""}`}>
+      <aside className={`side${chosen || fire || quarry ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel
             g={g}
@@ -339,6 +342,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           />
         ) : fire ? (
           <BrazierPanel keeps={keeps} onClose={() => setSelected(0)} onTake={() => sellBird(fire.id)} />
+        ) : quarry ? (
+          <RaiderPanel g={g} r={quarry} onClose={() => setSelected(0)} />
         ) : (
           <Shop prices={pricesIn(g)} afford={afford} full={full} placing={placing === FIRE ? null : placing} onPress={pressCard} onHover={setHovered} />
         )}

@@ -10,7 +10,7 @@ import { RAIDERS } from "../game/raiders";
 import { statsAt } from "../game/restat";
 import { HZ } from "../game/rounds";
 import { POST } from "../game/sorties";
-import { birdOf, isFlying, isUnder } from "../game/state";
+import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
@@ -21,6 +21,7 @@ import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./f
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
 import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
+import { drawPicked } from "./picked";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
@@ -44,7 +45,7 @@ interface View {
   /** How much bigger than usual to write, on a small screen. */
   words: number;
   tick: number;
-  /** The bird whose panel is open, or 0. */
+  /** The bird, brazier or raider whose panel is open, or 0. */
   selected: number;
   particles: Particles;
   backdrop: Backdrop;
@@ -599,6 +600,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFallen(ctx, g, tick, stampAt);
   drawNests(ctx, g, tick, stampAt);
   drawEverybody(ctx, g, view, tide);
+  const quarry = raiderOf(g, view.selected);
+  if (quarry) drawPicked(ctx, g, quarry);
   for (const b of g.towers) if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, tick + b.id * 13);
   drawShots(ctx, g, view);
   drawRain(ctx, tide, tick);
