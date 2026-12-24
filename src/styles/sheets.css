@@ -132,6 +132,7 @@
   margin: 0;
   font-size: 14px;
   text-align: center;
+  text-wrap: balance;
 }
 
 /* Everybody's picture, and all there is to know about the one that is picked. */

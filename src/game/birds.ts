@@ -1,6 +1,7 @@
 import type { Aim, Bird, FlockId, Game, Spot } from "./types";
 import { FLOCK, SCRATCH_EVERY, SELL_BACK, canUpgrade, statsOf } from "./flock";
 import { NEW_BIRD } from "./fresh";
+import { reunite } from "./friends";
 import { warmNear } from "./frost";
 import { baleNear } from "./ground";
 import { isFull } from "./honours";
@@ -13,6 +14,15 @@ import { inTree } from "./trees";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, nearestLane, pathOf, pointAt } from "./yards";
 
 // What the player does with the birds: puts them down, sells them, buys them rosettes, and moves them out of the wet.
+
+/** What is in the way of a bird just here: somebody else, a place kept for somebody, or a brazier. Nothing is "". Those on the path are only in each other's way. */
+function inTheWay(g: Game, kind: FlockId, x: number, y: number): string {
+  if (FLOCK[kind].ground === "path") return g.towers.some((b) => FLOCK[b.kind].ground === "path" && Math.hypot(b.x - x, b.y - y) < 40) ? "Somebody is there already" : "";
+  const nest = carried(g).find((b) => Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2);
+  if (nest) return `That is ${FLOCK[nest.kind].name}'s place`;
+  if (g.towers.some((b) => FLOCK[b.kind].ground !== "path" && Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2)) return "Somebody is there already";
+  return warmNear(g, x, y) ? "Too near the brazier" : "";
+}
 
 /** Whether a bird can be put down at a place, and if not, why. A bird for the path is moved to the middle of it, and one near a bale on to that. */
 export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
@@ -30,9 +40,8 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (near.d < 150 || near.d > path.length - 110) return { ...spot, why: "Too near the end of the path" };
     const mid = pointAt(path, near.d);
     Object.assign(spot, { x: mid.x, y: mid.y, d: near.d });
-    if (g.towers.some((b) => FLOCK[b.kind].ground === "path" && Math.hypot(b.x - mid.x, b.y - mid.y) < 40))
-      return { ...spot, why: "Somebody is there already" };
-    return { ...spot, ok: true };
+    const why = inTheWay(g, kind, mid.x, mid.y);
+    return { ...spot, ok: !why, why };
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
   if (def.ground === "water") {
@@ -45,12 +54,14 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
     if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
-  const nest = carried(g).find((b) => Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2);
-  if (nest) return { ...spot, why: `That is ${FLOCK[nest.kind].name}'s place` };
-  if (g.towers.some((b) => FLOCK[b.kind].ground !== "path" && Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2))
-    return { ...spot, why: "Somebody is there already" };
-  if (warmNear(g, x, y)) return { ...spot, why: "Too near the brazier" };
-  return { ...spot, ok: true };
+  const why = inTheWay(g, kind, x, y);
+  return { ...spot, ok: !why, why };
+}
+
+/** Goldie, in the middle of a round, still gets half of it. */
+function startLate(b: Bird) {
+  b.left = 2;
+  b.cd = SCRATCH_EVERY * HZ;
 }
 
 /** Puts a bird down, if she can go there and there is corn for her. */
@@ -77,11 +88,7 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     left: def.once && has(g, "twice") ? 1 : 0,
     s,
   };
-  // Put down in the middle of a round, she still gets half of it.
-  if (kind === "goldie" && g.phase === "wave") {
-    bird.left = 2;
-    bird.cd = SCRATCH_EVERY * HZ;
-  }
+  if (kind === "goldie" && g.phase === "wave") startLate(bird);
   g.corn -= cost;
   if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
@@ -98,11 +105,54 @@ export function sellPrice(b: Bird, g?: Game): number {
   return Math.floor((g ? Math.min(b.spent * SELL_BACK, costAgain(g, b)) : b.spent * SELL_BACK) * health);
 }
 
-export function sell(g: Game, id: number): boolean {
+/** A bird who has just been sold, just as she was, and what it takes to have her back. The screen holds on to it for a little while; it is never written down. */
+export interface Sold {
+  bird: Bird;
+  /** The corn that was paid for her. */
+  paid: number;
+  /** The game she was in, and the last round that had been sent in it. */
+  from: Game;
+  sent: number;
+}
+
+/** Sells a bird, and says who went and for how much, in case it is to be undone. */
+export function letGo(g: Game, id: number): Sold | null {
   const b = birdOf(g, id);
-  if (!b || FLOCK[b.kind].once || g.rules.includes("keeps")) return false;
-  g.corn += sellPrice(b, g);
+  if (!b || FLOCK[b.kind].once || g.rules.includes("keeps")) return null;
+  const paid = sellPrice(b, g);
+  g.corn += paid;
   g.towers = g.towers.filter((t) => t !== b);
+  // This does not touch her, so she still says who her friend was.
+  restat(g);
+  return { bird: b, paid, from: g, sent: g.sent };
+}
+
+export const sell = (g: Game, id: number): boolean => letGo(g, id) !== null;
+
+/** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps. */
+export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
+  from === g &&
+  (g.phase === "build" || g.phase === "wave") &&
+  g.corn >= paid &&
+  !birdOf(g, bird.id) &&
+  !isFull(g, bird.kind) &&
+  !inTheWay(g, bird.kind, bird.x, bird.y);
+
+/**
+ * Undoes a sale. She is the very same bird, health, rest and all, for the very same corn. No time has gone by for her, so
+ * being away has neither mended her nor rested her.
+ */
+export function takeBack(g: Game, sold: Sold): boolean {
+  if (!canTakeBack(g, sold)) return false;
+  const b = sold.bird;
+  g.corn -= sold.paid;
+  // In the order they were bought, as they always are.
+  g.towers = [...g.towers, b].sort((a, c) => a.id - c.id);
+  // Somebody may have been bought since, and then there is one more than there ever was.
+  g.peak = Math.max(g.peak, everyBird(g).length);
+  // A round that was sent without her would find Goldie with nothing to do.
+  if (b.kind === "goldie" && g.phase === "wave" && g.sent > sold.sent && b.left < 2) startLate(b);
+  reunite(g, b);
   restat(g);
   return true;
 }

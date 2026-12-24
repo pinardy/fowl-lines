@@ -4,6 +4,7 @@ import { ROUNDS, YARDS } from "../game/yards";
 import { PerkList } from "./Market";
 import { MedalRow, ruleNames } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
+import { useTwice } from "./useTwice";
 
 /** The round being played, or the first and last of them if some were sent early. */
 export function roundName(g: Game, between: string = "–"): string {
@@ -11,7 +12,11 @@ export function roundName(g: Game, between: string = "–"): string {
   return first === last ? `${last}` : `${first}${between}${last}`;
 }
 
+/** Whether there is nothing in a yard yet that anybody would miss. */
+const untouched = (g: Game): boolean => !g.round && !g.sent && !g.towers.length && !g.braziers.length;
+
 export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game; onResume(): void; onRestart(): void; onHow(): void; onQuit(): void }) {
+  const again = useTwice(onRestart, untouched(g));
   return (
     <div className="sheet-back">
       <div className={`sheet${g.perks.length ? " with-perks" : ""}`} role="dialog" aria-label="Paused">
@@ -32,8 +37,8 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
         <button className="big plain" onClick={onHow}>
           How to play
         </button>
-        <button className="big plain" onClick={onRestart}>
-          Start this yard again
+        <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
+          {again.armed ? "Tap again to start over" : "Start this yard again"}
         </button>
         <button className="big plain" onClick={onQuit}>
           Save and leave
