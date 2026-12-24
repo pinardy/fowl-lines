@@ -4,6 +4,7 @@ import { FLOCK } from "../game/flock";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { RIGS } from "../render/chicken";
 import { paintYard } from "../render/field";
+import { paintGate } from "../render/gate";
 import { drawBirdPicture, drawRaiderPicture, raiderRoom } from "../render/pose";
 
 // Small still pictures of birds, raiders and yards, each on a canvas of its own.
@@ -91,6 +92,7 @@ export const YardPicture = memo(function YardPicture({ map, w, first }: { map: n
       canvas.height = h * YARD_SHARP;
       ctx.scale(canvas.width / WIDTH, canvas.width / WIDTH);
       paintYard(ctx, map);
+      paintGate(ctx, map);
     };
     if (first) waiting.unshift(paint);
     else waiting.push(paint);

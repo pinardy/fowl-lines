@@ -19,6 +19,7 @@ import { drawChicken, flashPalette } from "./chicken";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
+import { drawWayOpen, gateThings } from "./gate";
 import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
@@ -488,6 +489,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   }
   if (ghost) drawWouldBe(ctx, g, ghost, tick, view.moving);
   drawBackDoor(ctx, g);
+  drawWayOpen(ctx, g, tick);
   if (ghost && FLOCK[ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
       if (!g.towers.some((b) => onBale(g.map, b) && Math.hypot(b.x - bale.x, b.y - bale.y) < 40)) drawBaleRing(ctx, bale, tick);
@@ -527,6 +529,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       if (z.id === view.selected) drawHearthRing(ctx, z);
       drawBrazier(ctx, z, tick);
     });
+  things.push(...gateThings(ctx, g, view.now));
   const { cart } = g;
   if (cart)
     add(cart.y - 1, () => {

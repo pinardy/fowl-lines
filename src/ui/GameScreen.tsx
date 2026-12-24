@@ -5,6 +5,7 @@ import { canMove, setAim, upgrade } from "../game/birds";
 import { canLight } from "../game/braziers";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newGame } from "../game/fresh";
+import { swing } from "../game/gate";
 import { inDark, onBale } from "../game/ground";
 import { halved } from "../game/honours";
 import { birdCost, canBuy, pricesIn, takePerk } from "../game/market";
@@ -24,6 +25,7 @@ import { Particles } from "../render/particles";
 import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
+import { GateButton } from "./Gate";
 import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
@@ -289,6 +291,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     keep();
     redraw();
   };
+  // While the yard is stopped the gate goes over at once, and nobody goes by it until time moves.
+  const swingGate = () => {
+    unlockAudio();
+    if (g.gate && !swing(g)) sound("tick");
+    redraw();
+  };
   const freeze = () => {
     unlockAudio();
     sound("tap");
@@ -322,6 +330,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     onSell: () => selected && sellBird(selected),
     onUndo: undoSale,
     onBrazier: () => canLight(g) && hold(placing === FIRE ? null : FIRE),
+    onGate: swingGate,
     onCard: (kind) => canBuy(g, kind) && hold(placing === kind ? null : kind),
     onTrick: (kind) => ABILITIES[kind] && busy && doKind(kind),
   });
@@ -358,6 +367,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
+      {!placing && <GateButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
       <aside className={`side${chosen || fire || quarry ? " picked" : ""}`}>
         {chosen ? (

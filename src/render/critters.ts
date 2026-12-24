@@ -1,6 +1,7 @@
 import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { mixHex } from "./chicken";
+import { billhook } from "./goat";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
 
@@ -51,6 +52,7 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   mole: { z: 2.1, nose: 20, top: 15 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
+  billhook: { z: 3.9, nose: 27, top: 50 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
@@ -726,6 +728,7 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   mole,
   reynard,
   bruin,
+  billhook,
   stoat,
   skunk,
   sow,

@@ -17,6 +17,7 @@ interface Keys {
   /** Ctrl or Cmd and Z. */
   onUndo(): void;
   onBrazier(): void;
+  onGate(): void;
   onCard(kind: FlockId): void;
   onTrick(kind: FlockId): void;
 }
@@ -40,6 +41,7 @@ export function useKeys(keys: Keys) {
       } else if (key === "n") does.onNext();
       else if (key === "f") does.onFaster();
       else if (key === "b") does.onBrazier();
+      else if (key === "g") does.onGate();
       else if (key === "delete" || key === "backspace") does.onSell();
       else {
         const trick = FLOCK_ORDER[TRICK_KEYS.indexOf(key)];

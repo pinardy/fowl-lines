@@ -1,8 +1,9 @@
 import type { Coming, RaiderId } from "./types";
+import { waysIn } from "./fork";
 import { planFor, wolfPack, type Group } from "./plans";
 import { RAIDERS } from "./raiders";
 import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
-import { ROUNDS, YARDS } from "./yards";
+import { ROUNDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
 
@@ -187,7 +188,7 @@ function beyond(round: number): Group[] {
 function groupsIn(map: number, round: number): readonly Group[] {
   const groups = planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
   const piece = setPieceOf(map, round);
-  if (piece === "moon") return wolfPack(groups, YARDS[map].lanes.length);
+  if (piece === "moon") return wolfPack(groups, waysIn(map));
   // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.
   return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, cartLane(map, round)]] : groups;
 }
@@ -226,7 +227,7 @@ export function headsIn(map: number, round: number): Heads[] {
  * would always come the same way. A corn cart is let get a little way ahead of them.
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
-  const lanes = YARDS[map].lanes.length;
+  const lanes = waysIn(map);
   const queue: Coming[] = [];
   const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
   for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))

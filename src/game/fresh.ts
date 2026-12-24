@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, toughness } from "./rounds";
 import { YARDS, pathOf, pointAt } from "./yards";
@@ -39,6 +40,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     offer: [],
     had: [],
     braziers: [],
+    gate: freshGate(map),
     events: [],
   };
 }

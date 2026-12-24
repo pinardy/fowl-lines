@@ -33,7 +33,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "billhook" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -238,6 +238,8 @@ export interface Yard {
   river?: River;
   /** Only in a yard where it is winter. */
   frost?: Frost;
+  /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
+  gate?: Point & { post: number };
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -453,7 +455,21 @@ export type GameEvent =
   | { t: "friends" | "fed"; x: number; y: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
-  | { t: "dash" | "won" | "lost" };
+  | { t: "dash" | "won" | "lost" }
+  /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
+  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number };
+
+/** The gate at a fork (see gate.ts). */
+export interface Gate {
+  /** The path it is open to: 0 for the short way and 1 for the long one. */
+  way: number;
+  /** How many more raiders it can turn from the short way. */
+  left: number;
+  /** It has fallen open, and has to be quite rested before it can be shut. */
+  worn: boolean;
+  /** Ticks until it can be moved again, after it has been butted. */
+  stuck: number;
+}
 
 /** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
 export interface Coming {
@@ -522,6 +538,8 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** The gate, in a yard where the path forks. */
+  gate: Gate | null;
   events: GameEvent[];
 }
 

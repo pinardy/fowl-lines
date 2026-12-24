@@ -1,5 +1,6 @@
 import type { FlockId, Game } from "../game/types";
 import { FLOCK, himOrHer } from "../game/flock";
+import { forkOf } from "../game/fork";
 import { eggsOut } from "../game/mischief";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
@@ -13,6 +14,9 @@ import { FIRE, type Held } from "./Brazier";
 // The one line of help along the bottom of the yard: whatever matters most just now.
 
 const WHERE = { path: "on the path", water: "on the water", grass: "on the grass" };
+
+/** The round by which nobody needs telling what the ring round the gate means. */
+const LEARNT = 5;
 
 interface Hands {
   placing: Held | null;
@@ -51,5 +55,7 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }:
   if (lastEgg) return "A stoat has your last egg! If it gets back to the hedge, that is the end.";
   if (stolen) return "A stoat has an egg. See it off before it gets back to the hedge.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
+  if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
+  if (busy && g.gate?.worn && g.round < LEARNT) return "The gate is worn out. Shut it again when the ring is full.";
   return busy && kingAbout(g) ? "The rat king gets raiders up again. See him off first." : "";
 }

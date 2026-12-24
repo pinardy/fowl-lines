@@ -1,5 +1,6 @@
 import type { Raider } from "./types";
-import { ROUNDS, YARDS } from "./yards";
+import { waysIn } from "./fork";
+import { ROUNDS } from "./yards";
 
 // Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
 // are is fixed for each yard, so there is nothing here to save. Whether one is on now is `isOn` in overlap.ts, and the
@@ -24,6 +25,8 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 8: "cart", 14: "fog", 19: "cart", 24: "moon", 28: "cart" },
   { 9: "fog", 12: "cart", 18: "moon", 23: "fog", 27: "cart" },
   { 11: "moon", 19: "cart", 22: "fog", 27: "moon" },
+  // Which way the cart goes is up to the gate as well.
+  { 8: "cart", 16: "cart", 19: "fog", 23: "moon", 27: "cart" },
 ];
 
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */
@@ -45,4 +48,4 @@ export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">): number
 /** Seconds the cart has to itself before the round comes after it. */
 export const HEAD_START = 7;
 /** Which path the cart takes: in a yard with two, the one the quick ones have. */
-export const cartLane = (map: number, round: number): number => ((round >> 1) + 1) % YARDS[map].lanes.length;
+export const cartLane = (map: number, round: number): number => ((round >> 1) + 1) % waysIn(map);

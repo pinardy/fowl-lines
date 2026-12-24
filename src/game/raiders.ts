@@ -147,10 +147,22 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 34,
     blurb: "The last boss. Stuns chickens near him, and takes every egg.",
   },
+  billhook: {
+    id: "billhook",
+    name: "Billhook",
+    hp: 1600,
+    speed: 21,
+    corn: 500,
+    eggs: 99,
+    bite: 130,
+    boss: true,
+    girth: 33,
+    blurb: "The last boss at Crossroads. Butts the gate the other way.",
+  },
 };
 
 /** In the order they are met. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin", "billhook"];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
 export const BUCKET_HP = 8;

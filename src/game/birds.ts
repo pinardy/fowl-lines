@@ -1,5 +1,6 @@
 import type { Aim, Bird, FlockId, Game, Spot } from "./types";
 import { FLOCK, SCRATCH_EVERY, SELL_BACK, canUpgrade, statsOf } from "./flock";
+import { nearGate } from "./fork";
 import { NEW_BIRD } from "./fresh";
 import { reunite } from "./friends";
 import { warmNear } from "./frost";
@@ -40,7 +41,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (near.d < 150 || near.d > path.length - 110) return { ...spot, why: "Too near the end of the path" };
     const mid = pointAt(path, near.d);
     Object.assign(spot, { x: mid.x, y: mid.y, d: near.d });
-    const why = inTheWay(g, kind, mid.x, mid.y);
+    const why = nearGate(g.map, mid) ? "Too near the gate" : inTheWay(g, kind, mid.x, mid.y);
     return { ...spot, ok: !why, why };
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
@@ -51,6 +52,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     }
   } else {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
+    if (nearGate(g.map, spot)) return { ...spot, why: "Too near the gate" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
     if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }

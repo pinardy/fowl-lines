@@ -2,6 +2,7 @@ import type { Pond } from "../game/types";
 import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
@@ -105,7 +106,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   // Pebbles along them.
   const paths = pathsOf(map);
   for (const path of paths)
-    for (let i = 6; i < path.n - 6; i += 3) {
+    for (let i = pebblesFrom(map, paths.indexOf(path)); i < path.n - 6; i += 3) {
       if (rnd() < 0.45) continue;
       const dx = path.xs[i + 1] - path.xs[i];
       const dy = path.ys[i + 1] - path.ys[i];

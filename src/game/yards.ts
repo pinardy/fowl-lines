@@ -264,6 +264,47 @@ export const YARDS: readonly Yard[] = [
       ],
     },
   },
+  {
+    name: "Crossroads",
+    grade: "Medium",
+    time: "day",
+    corn: 380,
+    eggs: 20,
+    blurb: "The path forks. The gate decides which way they go.",
+    tip: "Tap the gate to send them the long way, until it wears out.",
+    // The short way and the long way. They are one path up to the fork, and again at the henhouse (see fork.ts).
+    lanes: [
+      [
+        [1070, 360],
+        [700, 360],
+        [700, 210],
+        [150, 210],
+        [150, 400],
+        [40, 400],
+      ],
+      [
+        [1070, 360],
+        [700, 360],
+        [700, 500],
+        [870, 500],
+        [870, 630],
+        [150, 630],
+        [150, 400],
+        [40, 400],
+      ],
+    ],
+    ponds: [
+      { x: 835, y: 262, rx: 84, ry: 48 },
+      { x: 440, y: 530, rx: 84, ry: 48 },
+    ],
+    bales: [
+      { x: 785, y: 432 },
+      { x: 440, y: 296 },
+      { x: 236, y: 540 },
+    ],
+    mud: [{ lane: 0, from: 760, to: 920 }],
+    gate: { x: 642, y: 360, post: 44 },
+  },
 ];
 
 /** Rounds to hold to win a yard. */
