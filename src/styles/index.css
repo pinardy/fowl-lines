@@ -2508,6 +2508,11 @@ button:focus-visible {
   margin-right: -10px;
 }
 
+.perks b {
+  display: none;
+  color: var(--cream);
+}
+
 .perks.many {
   padding-right: 18px;
 }
@@ -2659,9 +2664,48 @@ button:focus-visible {
   height: 46px;
 }
 
-.phone .perks {
-  max-width: 372px;
-  overflow: hidden;
+/* There is only room for one and how many there are, with a brazier to be had and a set piece on. */
+.phone .perks .perk-icon:nth-child(n + 2):nth-last-child(n + 2),
+.phone .perks b ~ .perk-icon {
+  display: none;
+}
+
+.phone .perks.many .perk-icon {
+  margin-right: 0;
+}
+
+.phone .perks.many {
+  padding-right: 8px;
+}
+
+.phone .perks b {
+  display: block;
+  margin-right: 6px;
+  font-size: 26px;
+}
+
+.phone .perks,
+.phone .stall-btn {
+  position: relative;
+}
+
+.phone .perks::before,
+.phone .stall-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px -4px -24px;
+}
+
+.phone .hud.tight {
+  gap: 6px;
+}
+
+.phone .hud.tight .round span {
+  display: none;
+}
+
+.phone .hud.tight .stall-btn {
+  padding: 0 16px;
 }
 
 .phone .perk-list b {

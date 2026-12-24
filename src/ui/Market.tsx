@@ -250,6 +250,7 @@ export function MarketCorner({ g, onOpen, onShow }: { g: Game; onOpen(): void; o
       {g.perks.map((id) => (
         <PerkIcon key={id} id={id} />
       ))}
+      {g.perks.length > 2 && <b>{g.perks.length}</b>}
     </button>
   );
 }

@@ -670,7 +670,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           hold(null);
         }}
       />
-      <div className="hud">
+      <div className={`hud${isWinter(g.map) && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
         <div className={`chip${g.eggs <= 5 ? " low" : ""}`} title="Eggs left in the henhouse">
           <Egg /> <b>{g.eggs}</b>
         </div>
