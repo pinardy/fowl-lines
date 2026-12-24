@@ -53,16 +53,16 @@ export function drawFriend(ctx: Ctx, g: Game, b: Bird, tick: number) {
 }
 
 /** While a bird is in hand: the line from her to whoever would be her friend from there. Goes under the birds. */
-export function drawWouldBe(ctx: Ctx, g: Game, ghost: { kind: FlockId; spot: Spot; show: boolean }, tick: number) {
+export function drawWouldBe(ctx: Ctx, g: Game, ghost: { kind: FlockId; spot: Spot; show: boolean }, tick: number, moving?: Bird) {
   if (!ghost.show || !ghost.spot.ok) return;
-  const { would } = friendsFor(g, ghost.kind, ghost.spot);
+  const { would } = friendsFor(g, ghost.kind, ghost.spot, moving);
   if (would) drawTie(ctx, ghost.spot.x, ghost.spot.y, would.x, would.y - liftOf(g.map, would), tick);
 }
 
 /** The hearts over everybody in the yard who could be her friend, and what there is to say about where she
     is, with how high up to say it, so that it is not written across one of them. Goes over the birds. */
-export function drawHopes(ctx: Ctx, g: Game, { kind, spot, show }: { kind: FlockId; spot: Spot; show: boolean }, tick: number, words: number): { says: string; y: number } {
-  const { could, would, says } = friendsFor(g, kind, spot);
+export function drawHopes(ctx: Ctx, g: Game, { kind, spot, show }: { kind: FlockId; spot: Spot; show: boolean }, tick: number, words: number, moving?: Bird): { says: string; y: number } {
+  const { could, would, says } = friendsFor(g, kind, spot, moving);
   const near = show && spot.ok ? would : undefined;
   for (const b of could) {
     const z = (b === near ? 13 : 9) * (words > 1 ? 1.35 : 1) + Math.sin(tick * 0.12) * 1.2;
@@ -72,7 +72,7 @@ export function drawHopes(ctx: Ctx, g: Game, { kind, spot, show }: { kind: Flock
   if (near) return { says, y: Math.min(y, near.y - liftOf(g.map, near) - 66 * FLOCK[near.kind].size - 26) };
   if (!show || !spot.ok || (!FLOCK[kind].shot && !FLOCK[kind].goes && kind !== "rusty")) return { says: "", y };
   if (has(g, "warm") && isWarm(g, spot)) return { says: "Warm feet: quicker", y };
-  return { says: has(g, "elbow") && isAlone(g, { id: 0, x: spot.x, y: spot.y }) ? "Elbow room: quicker" : "", y };
+  return { says: has(g, "elbow") && isAlone(g, { id: moving?.id ?? 0, x: spot.x, y: spot.y }) ? "Elbow room: quicker" : "", y };
 }
 
 /** A flame, licking up from a place. */

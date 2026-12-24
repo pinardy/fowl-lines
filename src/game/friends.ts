@@ -1,10 +1,10 @@
 import type { Bird, FlockId, Game, Point, Stats } from "./types";
 import { statsOf } from "./flock";
 import { friendSpan } from "./market";
-import { everyBird } from "./raccoon";
+import { carried } from "./raccoon";
 
 // Best friends: pairs of birds who help each other when they stand side by side. A bird has one friend at a time, and
-// keeps her until one of them goes, so putting somebody else down never breaks up a pair.
+// keeps her until one of them goes, so putting somebody else down, or moving her there, never breaks up a pair.
 
 export interface Friendship {
   pair: readonly [FlockId, FlockId];
@@ -57,12 +57,24 @@ function nearestFriend(g: Game, kind: FlockId, { x, y }: Point, among: readonly 
   return found;
 }
 
-/** Works out who is whose friend, first come, first served, and says so if there is a pair that was not one before. One a raccoon has is nobody's until she is back. */
+/**
+ * Works out who is whose friend, and says so if there is a pair that was not one before. Those who are friends stay so for
+ * as long as they are near enough, and the rest are paired off, first come, first served. A bird a raccoon has is
+ * nobody's friend until she is back.
+ */
 export function makeFriends(g: Game) {
+  const reach = FRIEND_REACH * friendSpan(g);
   const were = g.towers.map((b) => b.friend);
-  for (const b of everyBird(g)) b.friend = 0;
+  const still = g.towers.map((b) => {
+    const friend = b.friend ? g.towers.find((o) => o.id === b.friend) : undefined;
+    return friend?.friend === b.id && Math.hypot(b.x - friend.x, b.y - friend.y) <= reach && !!friendship(b.kind, friend.kind);
+  });
+  for (const b of carried(g)) b.friend = 0;
   g.towers.forEach((b, i) => {
-    const friend = nearestFriend(g, b.kind, b, g.towers.slice(0, i));
+    if (!still[i]) b.friend = 0;
+  });
+  g.towers.forEach((b, i) => {
+    const friend = b.friend ? undefined : nearestFriend(g, b.kind, b, g.towers.slice(0, i));
     if (!friend) return;
     b.friend = friend.id;
     friend.friend = b.id;
@@ -82,10 +94,17 @@ export function friendStats(g: Game, b: Bird) {
   if (friend) friendship(b.kind, friend.kind)?.gives(b.s, b.kind, statsOf(friend.kind, friend.up));
 }
 
-/** For a bird about to be put down: everybody in the yard who could be her friend, and the one who would be, from there. */
-export function friendsFor(g: Game, kind: FlockId, spot: Point): { could: Bird[]; would: Bird | undefined; says: string } {
-  const could = g.towers.filter((b) => !b.friend && friendship(kind, b.kind));
-  const would = nearestFriend(g, kind, spot, could);
+/** For a bird about to be put down, or `moving` from where she was: everybody in the yard who could be her friend, and the one who would be, from there. */
+export function friendsFor(g: Game, kind: FlockId, spot: Point, moving?: Bird): { could: Bird[]; would: Bird | undefined; says: string } {
+  const could = g.towers.filter((b) => (!b.friend || b.friend === moving?.id) && friendship(kind, b.kind));
+  let would = nearestFriend(g, kind, spot, could);
+  if (moving) {
+    // The friend she leaves behind may take up with somebody else, so it is tried out.
+    const then: Game = { ...g, towers: g.towers.map((b) => ({ ...b, ...(b === moving && { x: spot.x, y: spot.y }) })), events: [] };
+    makeFriends(then);
+    const id = then.towers.find((b) => b.id === moving.id)?.friend;
+    would = g.towers.find((b) => b.id === id);
+  }
   return { could, would, says: (would && friendship(kind, would.kind)?.says) ?? "" };
 }
 

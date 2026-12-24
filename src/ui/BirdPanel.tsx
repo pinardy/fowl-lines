@@ -5,6 +5,7 @@ import { friendOf } from "../game/friends";
 import { isBuried } from "../game/frost";
 import { DARK } from "../game/ground";
 import { hayOf, stepCost } from "../game/market";
+import { isUp } from "../game/river";
 import { isOn } from "../game/overlap";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
@@ -26,11 +27,14 @@ interface Props {
   onUpgrade(id: number, path: number): void;
   onAim(id: number, aim: Aim): void;
   onSell(id: number): void;
+  /** She is on the part of the river's bank that floods, and what moves her off it, if she can be moved now. */
+  bank: boolean;
+  onMove?(id: number): void;
   onTrick(id: number): void;
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
-export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
+export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onAim, onSell, onTrick }: Props) {
   const def = FLOCK[t.kind];
   const price = sellPrice(t, g);
   const share = Math.round(((hay ? 1 + hayOf(g) : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
@@ -64,6 +68,16 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
           <BirdPicture kind={friend.bird.kind} w={30} h={30} />
           <i>♥</i>
           {friend.says}
+        </div>
+      )}
+      {bank && (
+        <div className="bank">
+          {isUp(g) ? "Soaked: very slow" : "Floods in the rain"}
+          {onMove && (
+            <button onClick={() => onMove(t.id)} aria-label={`Move ${def.name} to a dry spot, free`}>
+              Move
+            </button>
+          )}
         </div>
       )}
       {isBuried(g, t) && (

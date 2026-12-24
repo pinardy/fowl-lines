@@ -9,17 +9,20 @@ import { isOn } from "../game/overlap";
 import { POST } from "../game/sorties";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
+import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
 import { drawChicken, flashPalette } from "./chicken";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
-import { lampGlow, paintGloom, type Backdrop } from "./field";
+import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
 import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
+import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
+import { drawOutlook, drawTree } from "./trees";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
@@ -45,14 +48,18 @@ export interface View {
   backdrop: Backdrop;
   /** The bird about to be put down. */
   ghost: { kind: FlockId; spot: Spot; show: boolean } | null;
+  /** The bird the one in hand is, if she is being moved and not bought. */
+  moving?: Bird;
   /** The same for a brazier. */
   fire?: FireGhost | null;
 }
 
-/** The ring that shows how far a bird reaches: cream, or red where she cannot go. */
-function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick: number) {
+/** The ring that shows how far a bird reaches: cream, or red where she cannot go. Among trees, `map` is given for one who
+    has to see what she throws at, and the ring is dark where she cannot. */
+function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick: number, map?: number) {
   ctx.save();
-  ctx.fillStyle = ok ? "rgba(255,246,227,0.16)" : "rgba(181,57,44,0.2)";
+  if (map !== undefined && ok) drawOutlook(ctx, map, { x, y }, r);
+  ctx.fillStyle = !ok ? "rgba(181,57,44,0.2)" : map === undefined ? "rgba(255,246,227,0.16)" : "transparent";
   ctx.strokeStyle = ok ? "rgba(255,246,227,0.85)" : "rgba(181,57,44,0.9)";
   ctx.lineWidth = 2;
   ctx.setLineDash([9, 7]);
@@ -65,8 +72,8 @@ function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick:
 }
 
 /** How far a bird would reach from a spot, with the dark, the hay and her neighbours counted in, and what to say about it. */
-function reachOf(g: Game, kind: FlockId, spot: Spot): { reach: number; note: string } {
-  const { s, dark } = statsAt(g, kind, spot);
+function reachOf(g: Game, kind: FlockId, spot: Spot, moving?: Bird): { reach: number; note: string } {
+  const { s, dark } = statsAt(moving ? { ...g, towers: g.towers.filter((b) => b !== moving) } : g, kind, spot, moving?.up);
   if (isBuried(g, { kind, ...spot })) return { reach: s.splash, note: "Under snow she won't go off" };
   const hay = s.range > 0 && onBale(g.map, { kind, x: spot.x, y: spot.y });
   const murk = isOn(g, "fog") ? "fog" : "dark";
@@ -463,13 +470,16 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(litYard(g, view.backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  const tide = drawRiver(ctx, g, view.backdrop, view.tick, !!view.moving);
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const chosen = g.towers.find((b) => b.id === view.selected);
+  const trees = YARDS[g.map].trees ?? [];
+  const among = (kind: FlockId) => (trees.length && needsSight(kind) ? g.map : undefined);
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
-    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick);
+    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick, among(chosen.kind));
     drawFriend(ctx, g, chosen, view.tick);
   }
   const hearth = view.fire?.show ? view.fire : g.braziers.find((z) => z.id === view.selected);
@@ -480,11 +490,11 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   let note = "";
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
-    const from = reachOf(g, kind, spot);
+    const from = reachOf(g, kind, spot, view.moving);
     if (spot.ok) note = from.note;
-    if (from.reach) drawReach(ctx, spot.x, spot.y, from.reach, spot.ok, view.tick);
+    if (from.reach) drawReach(ctx, spot.x, spot.y, from.reach, spot.ok, view.tick, among(kind));
   }
-  if (view.ghost) drawWouldBe(ctx, g, view.ghost, view.tick);
+  if (view.ghost) drawWouldBe(ctx, g, view.ghost, view.tick, view.moving);
   drawBackDoor(ctx, g);
   if (view.ghost && FLOCK[view.ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
@@ -503,7 +513,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFallen(ctx, g, view.tick, stampAt);
   drawNests(ctx, g, view.tick, stampAt);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider; home?: Bird; z?: Brazier; cart?: Cart }[] = [];
+  const things: { y: number; t?: Bird; r?: Raider; tree?: number; home?: Bird; z?: Brazier; cart?: Cart }[] = [];
   for (const b of g.towers) {
     if (FLOCK[b.kind].goes) things.push({ y: b.y - 0.5, home: b });
     things.push({ y: !b.out ? b.y : b.kind === "owl" ? b.out.y + 420 : b.out.y, t: b });
@@ -514,10 +524,17 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else things.push({ y: r.y + (isFlying(g, r) ? 400 : 0), r });
   }
+  trees.forEach((t, i) => things.push({ y: t.y, tree: i }));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) {
-    if (thing.t) drawBird(ctx, g, thing.t, view);
-    else if (thing.home) {
+    if (thing.tree !== undefined) drawTree(ctx, trees[thing.tree], thing.tree, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null);
+    else if (thing.t) {
+      // She is still there until she is put down, but only just.
+      if (thing.t === view.moving) ctx.globalAlpha = 0.35;
+      drawBird(ctx, g, thing.t, view);
+      ctx.globalAlpha = 1;
+      if (tide) drawSoaked(ctx, g, thing.t, tide, view.tick);
+    } else if (thing.home) {
       const { home } = thing;
       const y = home.y - liftOf(g.map, home);
       drawHome(ctx, home, home.x, y, k, "back");
@@ -525,8 +542,13 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     } else if (thing.z) {
       if (thing.z.id === view.selected) drawHearthRing(ctx, thing.z);
       drawBrazier(ctx, thing.z, view.tick);
-    } else if (thing.cart) drawCart(ctx, thing.cart);
-    else drawRaiderAt(ctx, g, thing.r!, view);
+    } else if (thing.cart) {
+      drawCart(ctx, thing.cart);
+      if (tide) drawWetWheels(ctx, g, thing.cart, tide, view.tick);
+    } else {
+      drawRaiderAt(ctx, g, thing.r!, view);
+      if (tide) drawWading(ctx, g, thing.r!, SIZE[thing.r!.kind].nose * SIZE[thing.r!.kind].z * RAIDER_SCALE, tide, view.tick);
+    }
   }
   for (const b of g.towers) {
     if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, view.tick + b.id * 13);
@@ -545,6 +567,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
+  drawRain(ctx, tide, view.tick);
   if (isOn(g, "fog")) drawMist(ctx, view.tick);
   drawMarks(g, view.tick, stampAt);
   view.particles.draw(ctx, view.words);
@@ -553,7 +576,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  const said = view.ghost ? drawHopes(ctx, g, view.ghost, view.tick, view.words) : null;
+  const said = view.ghost ? drawHopes(ctx, g, view.ghost, view.tick, view.words, view.moving) : null;
   drawGaps(ctx, g);
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;

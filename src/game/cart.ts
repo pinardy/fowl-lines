@@ -2,6 +2,7 @@ import type { Cart, Game, PathPoint, Raider } from "./types";
 import { halved } from "./honours";
 import { heading } from "./mischief";
 import { RAIDERS } from "./raiders";
+import { cartShare } from "./river";
 import { HZ } from "./rounds";
 import { cartLane } from "./setpieces";
 import { pathOf, pointAt } from "./yards";
@@ -61,7 +62,7 @@ export function rollCart(g: Game, onFoot: (r: Raider) => boolean): readonly Raid
   const hungry = g.raiders.filter((r) => isHungry(r, onFoot));
   const thieves = hungry.filter((r) => r.lane === cart.lane && r.d - cart.d >= placeAt(r) && r.d - cart.d <= BESIDE).slice(0, ROOM);
   const quiet = !hungry.length && !g.queue.length;
-  cart.v = (ROLL / HZ) * (thieves.length ? DRAG : quiet ? HURRY : 1);
+  cart.v = (ROLL / HZ) * (thieves.length ? DRAG : quiet ? HURRY : 1) * cartShare(g, cart);
   cart.d += cart.v;
   park(g, cart);
   if (cart.d < pathOf(g.map, cart.lane).length - 30) return thieves;

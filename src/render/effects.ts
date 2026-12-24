@@ -108,6 +108,9 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "fled":
         p.word(WIDTH - 90, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
+      case "leaves":
+        p.shards(e.x, e.y, ["#439350", "#79c06c"], 4, 2.6);
+        break;
       case "cart":
         p.word(e.x + 46, e.y - 60, `Corn home: +${e.n}`, STRAW, 24);
         p.stars(e.x, e.y - 20, STRAW, 14);

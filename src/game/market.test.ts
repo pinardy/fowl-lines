@@ -7,6 +7,7 @@ import { ELBOWS, PERKS, birdCost, drawOffer, has, isMarketRound, openMarket, per
 import { earlyCorn } from "./overlap";
 import { BRAZIER, EMBERS, putBrazier, takeUp } from "./frost";
 import { CONSOLATION } from "./raccoon";
+import { inFlood, move, moveSpot } from "./river";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import type { Bird, FlockId, Game, PerkId, Raider, RaiderId, Up } from "./types";
@@ -161,11 +162,12 @@ describe("what is on the stall", () => {
       expect(all.has("encore")).toBe(false);
     });
     expect(offered(0, { had: [...FLOCK_ORDER] }).has("faces")).toBe(false);
-    // Puddles does not count where there is no pond.
-    const dry = YARDS.findIndex((yard) => !yard.ponds.length);
+    // Puddles does not count where there is no water. A river will do.
+    const dry = YARDS.findIndex((yard) => !yard.ponds.length && !yard.river);
     const had = FLOCK_ORDER.filter((kind) => kind !== "puddles").slice(3);
     if (dry >= 0) expect(offered(dry, { had }).has("faces")).toBe(false);
     expect(offered(0, { had }).has("faces")).toBe(true);
+    expect(offered(5, { had }).has("faces")).toBe(true);
     expect(offered(0, { round: 27 }).has("hurry")).toBe(false);
     const after = offered(0, { perks: ["red", "bounce"] });
     for (const id of ["red", "blue", "bounce"] as const) expect(after.has(id)).toBe(false);
@@ -685,6 +687,41 @@ describe("best friends", () => {
     step(g);
     expect([ziggy.friend, dot.friend]).toEqual([dot.id, ziggy.id]);
     expect(g.events.some((e) => e.t === "friends")).toBe(true);
+  });
+
+  it("are lost and made when a bird is moved off the bank, and nobody else's are taken", () => {
+    const g = rich(5);
+    const spots: [number, number][] = [];
+    for (let x = 100; x < 940; x += 10) for (let y = 110; y < 700; y += 10) spots.push([x, y]);
+    const gap = (a: { x: number; y: number }, [x, y]: [number, number]) => Math.hypot(a.x - x, a.y - y);
+    const wet = spots.find(([x, y]) => inFlood(5, x, y) && spotFor(g, "henrietta", x, y).ok)!;
+    const hen = put(g, "henrietta", ...wet);
+    const first = put(g, "pip", ...spots.find(([x, y]) => gap(hen, [x, y]) < 60 && spotFor(g, "pip", x, y).ok)!);
+    expect(hen.friend).toBe(first.id);
+    // A pair a long way off, and then somebody by herself.
+    const dry = (kind: FlockId, ok: (at: [number, number]) => boolean) => spots.find((at) => !inFlood(5, ...at) && ok(at) && spotFor(g, kind, ...at).ok)!;
+    const other = put(g, "henrietta", ...dry("henrietta", (at) => gap(hen, at) > 250));
+    const pip = put(g, "pip", ...dry("pip", (at) => gap(other, at) < 80 && gap(other, at) > 60));
+    const dot = put(g, "dot", ...dry("dot", (at) => gap(hen, at) > 250 && gap(other, at) > 200));
+    expect(pip.friend).toBe(other.id);
+
+    // Nearer to Pip than her friend is, and bought before either.
+    const by = spots.find((at) => gap(pip, at) < gap(pip, [other.x, other.y]) && moveSpot(g, hen, ...at).ok)!;
+    expect(friendsFor(g, "henrietta", { x: by[0], y: by[1] }, hen)).toMatchObject({ would: undefined, says: "" });
+    expect(friendsFor(g, "henrietta", { x: by[0], y: by[1] }, hen).could).toContain(first);
+    expect(move(g, hen.id, ...by)).toBe(true);
+    expect([hen.friend, first.friend, pip.friend, other.friend]).toEqual([0, 0, other.id, pip.id]);
+    expect(first.s.rate).toBeCloseTo(statsOf("pip", [0, 0]).rate);
+
+    sell(g, hen.id);
+    const again = put(g, "henrietta", ...spots.find(([x, y]) => inFlood(5, x, y) && gap(first, [x, y]) > 90 && spotFor(g, "henrietta", x, y).ok)!);
+    const near = spots.find((at) => gap(dot, at) < 80 && moveSpot(g, again, ...at).ok)!;
+    expect(friendsFor(g, "henrietta", { x: near[0], y: near[1] }, again)).toMatchObject({ would: { id: dot.id }, says: "Eggs hit flyers harder" });
+    g.events = [];
+    expect(move(g, again.id, ...near)).toBe(true);
+    expect([again.friend, dot.friend]).toEqual([dot.id, again.id]);
+    expect(again.s.flyer).toBe(2);
+    expect(g.events.filter((e) => e.t === "friends")).toHaveLength(1);
   });
 
   it("can all be put side by side somewhere", () => {

@@ -1,4 +1,4 @@
-import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats } from "./types";
+import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats, Up } from "./types";
 import { ABILITIES, tickAbilities } from "./abilities";
 import { nibble, rollCart, sendCart } from "./cart";
 import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
@@ -11,6 +11,8 @@ import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, 
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { LADEN, carried, everyBird, putBack, snatch } from "./raccoon";
 import { BUCKET_HP, RAIDERS } from "./raiders";
+import { inRiver, isAfloat, isUp, rainsIn, wadeShare, wetShare } from "./river";
+import { canSee, inTree, isClear, stopAt } from "./trees";
 import { sitDown, tickKings } from "./ratking";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
 import { feetOf, gripsOn, isOutOfBounds, runGoose, runOwl } from "./sorties";
@@ -138,10 +140,14 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
   if (def.ground === "water") {
-    if (!onPond(-16)) return { ...spot, why: `${def.name} only goes on water` };
+    if (!onPond(-16)) {
+      if (!isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };
+      if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
+    }
   } else {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
-    if (onPond(9)) return { ...spot, why: "Only Puddles goes on water" };
+    if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
+    if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
   const nest = carried(g).find((b) => Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2);
   if (nest) return { ...spot, why: `That is ${FLOCK[nest.kind].name}'s place` };
@@ -190,8 +196,8 @@ export function restat(g: Game) {
 }
 
 /** What a bird would be able to do if she were put down at a place, with the ground and her neighbours counted in, and whether it is dark there. */
-export function statsAt(g: Game, kind: FlockId, { x, y }: Point): { s: Stats; dark: boolean } {
-  const her = { id: 0, kind, x, y, up: [0, 0] } as unknown as Bird;
+export function statsAt(g: Game, kind: FlockId, { x, y }: Point, up: Up = [0, 0]): { s: Stats; dark: boolean } {
+  const her = { id: 0, kind, x, y, up } as unknown as Bird;
   const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her], events: [] };
   restat(then);
   return { s: her.s, dark: inDark(then, her) };
@@ -309,6 +315,7 @@ export function sendEarly(g: Game): boolean {
 
 function callRound(g: Game, round: number, early?: number) {
   const quiet = g.phase === "build";
+  const dry = !isUp(g);
   g.phase = "wave";
   g.sent = round;
   const fresh = queueFor(g.map, round, g.tick);
@@ -334,6 +341,7 @@ function callRound(g: Game, round: number, early?: number) {
   // How far everybody sees may have changed with the weather.
   else if (piece) restat(g);
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
+  if (dry && rainsIn(g.map, round)) g.events.push({ t: "rain" });
 }
 
 /**
@@ -547,6 +555,7 @@ function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: 
 function moveRaiders(g: Game) {
   const toms = g.towers.filter((b) => b.kind === "tom");
   const pace = g.rules.includes("swift") ? SWIFT : 1;
+  const up = isUp(g);
   const grips = gripsOn(g);
   const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r));
   const crawl = g.cart?.v ?? 0;
@@ -596,8 +605,8 @@ function moveRaiders(g: Game) {
     if (r.dash > 0) v *= 4;
     else if (r.slowUntil > g.tick && !(onFoot && isSliding(g, r))) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
-    // Mud and ice are only for those on foot, and do no more to a run than honey does.
-    if (onFoot) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r);
+    // Mud, ice and flood water are only for those on foot, and do no more to a run than honey does.
+    if (onFoot) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
     if (r.bird) v *= LADEN;
     // With a goose on its leg it goes nowhere, or not as fast.
     if (r.dash <= 0) v *= 1 - (grips.get(r.id) ?? 0);
@@ -651,11 +660,14 @@ function moveRaiders(g: Game) {
   }
 }
 
-export function canAim(g: Game, b: Bird, r: Raider): boolean {
+/** Whether a raider is one this bird could do anything to, never mind whether there is a tree in the way. */
+export function canHit(g: Game, b: Bird, r: Raider): boolean {
   if (r.hp <= 0 || isUnder(g, r) || (!!FLOCK[b.kind].goes && isOutOfBounds(r))) return false;
   if (b.kind === "clover") return !overHoney(g, r);
   return !(((b.kind === "duke" && !b.s.high) || b.kind === "goose") && isFlying(g, r));
 }
+
+export const canAim = (g: Game, b: Bird, r: Raider): boolean => canHit(g, b, r) && (isFlying(g, r) || canSee(g.map, b, r));
 
 /** The raider a bird would throw at now, leaving out any in `not`. */
 export function pickTarget(g: Game, b: Bird, not: Raider[] = []): Raider | null {
@@ -729,11 +741,15 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   }
   const v = s.speed / HZ;
   const aims = [aimFrom(g, from, r, v)];
+  // The same along the ground, where the trees are. A throw at what flies goes over them.
+  const track = (target: Raider) => (isFlying(g, target) ? null : Math.atan2(at.y - b.y, at.x - b.x));
+  const tracks = [track(r)];
   if (s.apart) {
     const picked = [r];
     for (let next = pickTarget(g, b, picked); next && picked.length < s.shots; next = pickTarget(g, b, picked)) {
       picked.push(next);
       aims.push(aimFrom(g, from, next, v));
+      tracks.push(track(next));
     }
   }
   let { dmg } = s;
@@ -746,6 +762,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   for (let i = 0; i < s.shots; i++) {
     // Side by side, or one to each of those picked, and round again close beside if there are not enough of them.
     const a = s.apart ? aims[i % aims.length] + Math.floor(i / aims.length) * 0.07 : aims[0] + (i - (s.shots - 1) / 2) * s.spread;
+    const low = tracks[i % aims.length];
     g.shots.push({
       id: g.nextId++,
       kind: def.shot!,
@@ -755,6 +772,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v,
       life,
+      stop: low === null ? undefined : stopAt(g.map, b, low + a - aims[i % aims.length], v, life),
       dmg,
       pierce: s.pierce,
       hit: [],
@@ -778,6 +796,7 @@ function goesAgain(b: Bird): boolean {
 
 function runBirds(g: Game) {
   let gone = false;
+  const up = isUp(g);
   for (const b of g.towers) {
     b.age++;
     b.act++;
@@ -794,11 +813,11 @@ function runBirds(g: Game) {
       }
       continue;
     }
+    // How much of a tick it is to her, with a skunk about or the river up.
+    const pace = (1 - reekOn(g, b)) * (up ? wetShare(g.map, b) : 1);
     // Dizzy or not, she comes down where she went up.
-    if (b.kind === "owl") runOwl(g, b, 1 - reekOn(g, b));
+    if (b.kind === "owl") runOwl(g, b, pace);
     if (b.stunUntil > g.tick) continue;
-    // How much of a tick it is to her, with a skunk about.
-    const pace = 1 - reekOn(g, b);
     switch (b.kind) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ || isBuried(g, b)) break;
@@ -815,7 +834,7 @@ function runBirds(g: Game) {
         gone = !goesAgain(b) || gone;
         break;
       case "goldie":
-        if (g.phase !== "wave" || b.left <= 0 || --b.cd > 0) break;
+        if (g.phase !== "wave" || b.left <= 0 || (b.cd -= pace) > 0) break;
         b.left--;
         b.cd = SCRATCH_EVERY * HZ;
         b.act = 0;
@@ -885,7 +904,8 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     for (const other of g.raiders) {
       if (other.hp <= 0 || isUnder(g, other) || shot.hit.includes(other.id)) continue;
       const dist = Math.hypot(other.x - r.x, other.y - r.y);
-      if (dist < best) {
+      // It does not skip through a tree, but it goes over one to or from what flies.
+      if (dist < best && (isFlying(g, r) || isFlying(g, other) || isClear(g.map, r, other))) {
         best = dist;
         next = other;
       }
@@ -898,6 +918,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
       shot.vx = Math.cos(a) * v;
       shot.vy = Math.sin(a) * v;
       shot.life = Math.ceil(SKIP_REACH / v) + 8;
+      shot.stop = isFlying(g, r) || isFlying(g, next) ? undefined : stopAt(g.map, r, Math.atan2(next.y - r.y, next.x - r.x), v, shot.life);
       return true;
     }
   }
@@ -944,7 +965,10 @@ function moveShots(g: Game) {
     } else {
       shot.x += shot.vx;
       shot.y += shot.vy;
-      if (--shot.life <= 0 || shot.x < -20 || shot.x > WIDTH + 20 || shot.y < -20 || shot.y > HEIGHT + 20) flying = false;
+      if (--shot.life === shot.stop) {
+        g.events.push({ t: "leaves", x: shot.x, y: shot.y });
+        flying = false;
+      } else if (shot.life <= 0 || shot.x < -20 || shot.x > WIDTH + 20 || shot.y < -20 || shot.y > HEIGHT + 20) flying = false;
       else
         for (const r of g.raiders) {
           const reach = RAIDERS[r.kind].girth + 5;

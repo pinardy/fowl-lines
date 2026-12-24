@@ -1,8 +1,11 @@
 import type { Daylight, Path, Pond } from "../game/types";
+import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
 import { paintBale, paintMud } from "./ground";
+import { paintFord, paintRiver } from "./river";
 import { oval } from "./things";
+import { paintTrees } from "./trees";
 import { paintWinterHedge, paintWinterYard } from "./winter";
 
 // The yard itself, painted once for each size of screen: sky, hills and a fence behind; the henhouse
@@ -308,11 +311,13 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   for (const [stop, color] of sky.stops) light.addColorStop(stop, color);
   rect(ctx, 0, 0, w, HORIZON + 12, light);
   if (moon || yard.time === "night") {
+    // Stars that are only out for the moon have a scatter of their own, so that nothing on the ground moves under it.
+    const star = yard.time === "night" ? rnd : scatter(19 + map);
     ctx.fillStyle = CREAM;
     for (let i = 0; i < 46; i++) {
-      const size = 0.7 + rnd() * 1.3;
-      ctx.globalAlpha = 0.4 + rnd() * 0.6;
-      ctx.fillRect(rnd() * w, rnd() * HORIZON * 0.8, size, size);
+      const size = 0.7 + star() * 1.3;
+      ctx.globalAlpha = 0.4 + star() * 0.6;
+      ctx.fillRect(star() * w, star() * HORIZON * 0.8, size, size);
     }
     ctx.globalAlpha = 1;
     if (!moon) {
@@ -347,6 +352,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
   for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
+  paintRiver(ctx, map, scatter(311 + map));
   // The paths: their edges, then the trodden middle.
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
@@ -376,6 +382,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
     }
   const loose = scatter(501 + map * 31);
   for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
+  paintFord(ctx, map, scatter(733 + map));
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {
     const x = WALL + 34 + rnd() * (w - WALL - 34);
@@ -384,7 +391,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
     for (const p of yard.ponds) {
       if (((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1) wet = true;
     }
-    if (wet || paths.some((path) => onPath(path, x, y))) continue;
+    if (wet || inRiver(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
     if (rnd() < 0.22 && x < HEDGE) {
       oval(ctx, x, y, 2.6, 2.6, CREAM);
       oval(ctx, x, y, 1.1, 1.1, STRAW);
@@ -402,6 +409,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
     ctx.stroke();
   }
   for (const bale of yard.bales) paintBale(ctx, bale, loose);
+  paintTrees(ctx, map);
   // The fence, the henhouse, and the evening over all of it. The paths all end at the one door.
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
@@ -474,6 +482,8 @@ export interface Backdrop {
   frontX: number;
   /** The yard and scale it was painted for. */
   key: string;
+  /** How far up the river is, and when that was so: see river.ts. */
+  tide?: { level: number; tick: number };
   /** The yard again with the lanterns' light on it: see `litYard` in scene.ts. */
   lit?: { c: HTMLCanvasElement; lamps: string };
   /** And as the braziers have left it, in winter: see `thawedYard` in winter.ts. */
@@ -500,6 +510,9 @@ export function makeBackdrop(map: number, k: number, moon: boolean = false): Bac
   paintHedge(fctx, map, moon);
   return { back, front, frontX, key: backdropKey(map, k, moon) };
 }
+
+/** What is multiplied over the ground of a yard, for whatever has to match it. */
+export const washOf = (map: number, moon: boolean): string | null => (moon ? MOONLIT : SKIES[YARDS[map].time]).wash;
 
 /** How strongly a lantern shows up, which depends on how dark it is. */
 export const lampGlow = (map: number): number => (YARDS[map].time === "night" ? 0.3 : YARDS[map].time === "dusk" ? 0.2 : 0.12);

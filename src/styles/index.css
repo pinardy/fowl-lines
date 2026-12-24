@@ -2028,6 +2028,49 @@ button:focus-visible {
   min-height: 46px;
 }
 
+/* Slice "wild": the river's bank, and moving off it. */
+.bank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  padding: 3px 4px 3px 10px;
+  border-radius: 18px;
+  background: #2f6f93;
+  color: var(--cream);
+  font-size: 14px;
+  line-height: 1.1;
+}
+
+.bank button {
+  flex: none;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 17px;
+  background: var(--straw);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bank button:active {
+  transform: translateY(2px);
+}
+
+.phone .bank {
+  min-height: 70px;
+  padding: 4px 5px 4px 14px;
+  border-radius: 20px;
+  font-size: 22px;
+}
+
+.phone .bank button {
+  height: 64px;
+  padding: 0 20px;
+  border-radius: 18px;
+  font-size: 24px;
+}
 /* Slice "birds": a shop for fourteen, and a row of tricks for all of them.
    Two columns of seven, or on a phone with a wide side panel, three of five. What a card leaves out, the hint says. */
 .shop {
