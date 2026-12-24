@@ -13,7 +13,7 @@ import { putBack } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
-import { isUp, rainsIn } from "./river";
+import { isRaining, rainsIn } from "./river";
 import { HZ, queueFor, roundPay } from "./rounds";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
@@ -50,7 +50,7 @@ export function sendEarly(g: Game): boolean {
 
 function callRound(g: Game, round: number, early?: number) {
   const quiet = g.phase === "build";
-  const dry = !isUp(g);
+  const dry = !isRaining(g);
   g.phase = "wave";
   g.sent = round;
   const fresh = queueFor(g.map, round, g.tick);

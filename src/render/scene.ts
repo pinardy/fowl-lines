@@ -1,4 +1,5 @@
 import type { Bird, Breed, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import { isBuilding } from "../game/beaver";
 import { WARNS } from "../game/bosses";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { BRAZIER, isBuried } from "../game/frost";
@@ -24,6 +25,7 @@ import { drawPaddling, drawRoute, isWet } from "./heron";
 import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
 import { drawBaleRing } from "./ground";
+import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
@@ -530,6 +532,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
     ctx.arc(r.x, r.y, reach, 0, Math.PI * 2);
     ctx.stroke();
   }
+  drawTelling(ctx, g, tick);
 }
 
 /** Everybody and everything that stands in the yard, nearest the front last. What flies goes over everybody, and what is underground under them. */
@@ -571,7 +574,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);
       });
   }
-  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, t, i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null)));
+  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null)));
   if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
@@ -630,7 +633,9 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.drawImage(litYard(g, backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawOut(ctx, g);
-  const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving);
+  const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving || isBuilding(g));
+  drawDam(ctx, g, backdrop, tick);
+  drawNewIce(ctx, g);
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -644,7 +649,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   if (quarry) drawPicked(ctx, g, quarry);
   for (const b of g.towers) if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, tick + b.id * 13);
   drawShots(ctx, g, view);
-  drawRain(ctx, tide, tick);
+  drawRain(ctx, g, backdrop, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
   drawMarks(g, tick, stampAt);
   drawArrows(ctx, g, view);

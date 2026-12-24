@@ -76,7 +76,7 @@ function paintTree(ctx: Ctx, r: number, n: number) {
   APPLES.forEach(([x, y], i) => (i + n) % 5 !== 0 && apple(ctx, x * r * way, y * r, 3.5));
 }
 
-function apple(ctx: Ctx, x: number, y: number, size: number) {
+export function apple(ctx: Ctx, x: number, y: number, size: number) {
   oval(ctx, x, y + 0.6, size, size * 0.96, "#a52c22");
   oval(ctx, x - 0.3, y, size * 0.86, size * 0.82, "#d9432f");
   oval(ctx, x - size * 0.34, y - size * 0.32, size * 0.3, size * 0.24, "#ffd9c2");

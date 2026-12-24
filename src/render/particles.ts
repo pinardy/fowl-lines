@@ -1,13 +1,14 @@
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { drawHeart } from "./friends";
 import { text } from "./text";
+import { apple } from "./trees";
 
 // Sparks, feathers, smoke, clods and splats. The engine only says that
 // something happened and where; what it looks like afterwards is decided here. Nothing in this file affects
 // the yard, so it is free to use Math.random.
 
 type Ctx = CanvasRenderingContext2D;
-type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash" | "heart";
+type Kind = "spark" | "ring" | "feather" | "dust" | "smoke" | "splat" | "star" | "word" | "clod" | "drop" | "shell" | "flash" | "heart" | "apple";
 
 interface Particle {
   kind: Kind;
@@ -23,6 +24,8 @@ interface Particle {
   color: string;
   /** Pull downwards per tick. */
   g: number;
+  /** For an "apple": the ground it lands on. */
+  floor?: number;
   /** For a "word": what it says. */
   text?: string;
 }
@@ -122,6 +125,10 @@ function drawParticle(ctx: Ctx, p: Particle, words: number) {
     case "heart":
       ctx.globalAlpha = Math.min(1, (p.life - p.t) / 16);
       drawHeart(ctx, 0, 0, p.size * Math.min(1, 0.4 + p.t / 10));
+      break;
+    case "apple":
+      ctx.globalAlpha = Math.min(1, (p.life - p.t) / 20);
+      apple(ctx, 0, -p.size, p.size);
       break;
     case "drop":
       ctx.globalAlpha = Math.min(1, (p.life - p.t) / 8);
@@ -283,6 +290,19 @@ export class Particles {
       this.add("drop", x + spread(6), y, { vx: spread(2), vy: -1.5 - rnd() * 2.6, g: 0.2, life: 26 + rnd() * 14, size: 2.4 + rnd() * 2.4, color });
   }
 
+  /** Apples out of a tree whose foot is here, all over the ground as far as `r`, where they bounce and lie for a while. */
+  apples(x: number, y: number, r: number, count: number) {
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + spread(0.3);
+      const out = r * (0.3 + rnd() * 0.65);
+      const from = y - 34 - rnd() * 24;
+      const floor = y + Math.sin(a) * out;
+      const T = 20 + rnd() * 12;
+      const g = 0.2;
+      this.add("apple", x, from, { vx: (Math.cos(a) * out) / T, vy: (floor - from) / T - (g * T) / 2, g, floor, life: 150 + rnd() * 80, size: 4 + rnd() });
+    }
+  }
+
   /** What is left of an egg on whatever it hit. */
   splat(x: number, y: number, size: number) {
     this.add("splat", x, y, { size, life: 30 });
@@ -311,6 +331,13 @@ export class Particles {
       } else if (p.kind === "word") p.vy *= 0.97;
       p.x += p.vx;
       p.y += p.vy;
+      if (p.floor !== undefined && p.y > p.floor && p.vy > 0) {
+        p.y = p.floor;
+        p.vx *= 0.3;
+        p.vy *= -0.35;
+        // It has done bouncing.
+        if (p.vy > -0.7) p.vx = p.vy = p.g = 0;
+      }
       p.rot += p.vr;
       list[keep++] = p;
     }

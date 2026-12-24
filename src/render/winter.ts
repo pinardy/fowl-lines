@@ -44,7 +44,7 @@ const SKY: Omit<Sky, "hedge" | "wash"> = {
 const MOONLIT_SKY = { ...MOONLIT, ...PINES, near: "#6d82b0" };
 
 /** Runs a line down the middle of a stretch of path, for stroking. */
-function traceStretch(ctx: Ctx, map: number, m: Mud, inset: number = 0) {
+export function traceStretch(ctx: Ctx, map: number, m: Mud, inset: number = 0) {
   ctx.beginPath();
   for (let d = m.from + inset; d <= m.to - inset; d += 4) {
     const at = pointAt(pathOf(map, m.lane), d);
@@ -53,13 +53,13 @@ function traceStretch(ctx: Ctx, map: number, m: Mud, inset: number = 0) {
 }
 
 /** A thing on the path, `off` to one side of the middle of it, turned the way the path goes. */
-function onStretch(ctx: Ctx, map: number, lane: number, d: number, off: number, rx: number, ry: number, fill: string) {
+export function onStretch(ctx: Ctx, map: number, lane: number, d: number, off: number, rx: number, ry: number, fill: string) {
   const at = pointAt(pathOf(map, lane), d);
   oval(ctx, at.x - at.dy * off, at.y + at.dx * off, rx, ry, fill, Math.atan2(at.dy, at.dx));
 }
 
 /** Ice from edge to edge: pale and bright, with the light sliding across it and a crack or two. */
-function paintIce(ctx: Ctx, map: number, m: Mud, rnd: () => number) {
+export function paintIce(ctx: Ctx, map: number, m: Mud, rnd: () => number) {
   const wide = PATH_HALF * 2;
   ctx.lineCap = "round";
   for (const [fill, width, inset] of [

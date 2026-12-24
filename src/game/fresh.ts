@@ -40,6 +40,8 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     offer: [],
     had: [],
     braziers: [],
+    dam: 0,
+    glaze: [],
     events: [],
   };
 }
@@ -88,6 +90,8 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   bite: -1,
   windup: 0,
   dash: 0,
+  goal: -1,
+  astray: 0,
   v: 0,
   loot: 0,
   shoved: 0,

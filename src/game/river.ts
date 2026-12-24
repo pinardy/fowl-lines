@@ -2,10 +2,12 @@ import type { Bird, Cart, Game, Path, Raider } from "./types";
 import { FLOCK } from "./flock";
 import { latestRound, roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
+import { kindsIn } from "./rounds";
 import { STEP, YARDS, layPath, nearestOn, pathsOf } from "./yards";
 
 // A river, and the rain that brings it up. Which rounds it rains in never changes, so everybody can see it coming, and
-// nothing about it is written down: the water is up for as long as a round it rains in is out.
+// nothing about it is written down: the water is up for as long as a round it rains in is out. The only other thing to
+// bring it up is a beaver (beaver.ts), who is not to be relied on.
 
 /** It rains in every fourth round. */
 export const RAIN_EVERY = 4;
@@ -21,16 +23,22 @@ const AFLOAT = 0.75;
 /** Whether it rains in a round. */
 export const rainsIn = (map: number, round: number): boolean => !!YARDS[map].river && round > 0 && round % RAIN_EVERY === 0;
 
-/** Whether the river is up: any round out will do it. */
-export function isUp(g: Game): boolean {
+/** Whether it is raining: any round out will do it. */
+export function isRaining(g: Game): boolean {
   if (!YARDS[g.map].river || g.phase !== "wave") return false;
   const [first, last] = roundsOut(g);
   for (let round = first; round <= last; round++) if (rainsIn(g.map, round)) return true;
   return false;
 }
 
+/** Whether the river is up, for the rain or for a dam. */
+export const isUp = (g: Game): boolean => isRaining(g) || (!!YARDS[g.map].river && g.phase === "wave" && g.dam > g.tick);
+
 /** Whether it will come up with the next round to be sent. */
 export const rainsNext = (g: Game): boolean => rainsIn(g.map, latestRound(g) + 1);
+
+/** Whether there is a beaver in the next round to be sent, which is as good as rain. */
+export const damNext = (g: Game): boolean => !!YARDS[g.map].river && kindsIn(g.map, latestRound(g) + 1).includes("beaver");
 
 const courses = new Map<number, Path>();
 /** The middle of a yard's river, from the hills down. */
@@ -66,7 +74,7 @@ export function fordsOf(map: number): Uint8Array[] {
 export const isWading = (map: number, r: Pick<Raider, "lane" | "d">): boolean => !!YARDS[map].river && fordsOf(map)[r.lane][Math.max(0, Math.round(r.d / STEP))] === 1;
 
 /** The share of its speed a raider keeps in the water it is in. */
-export const wadeShare = (map: number, r: Pick<Raider, "kind" | "lane" | "d">): number => (isWading(map, r) ? 1 - (RAIDERS[r.kind].boss ? BOSS_WADE : WADE) : 1);
+export const wadeShare = (map: number, r: Pick<Raider, "kind" | "lane" | "d">): number => (isWading(map, r) && !RAIDERS[r.kind].swims ? 1 - (RAIDERS[r.kind].boss ? BOSS_WADE : WADE) : 1);
 
 /** The same for the corn cart, which wades like anybody else and never sticks. */
 export const cartShare = (g: Game, cart: Pick<Cart, "lane" | "d">): number => (isUp(g) && isWading(g.map, cart) ? 1 - WADE : 1);
@@ -81,4 +89,4 @@ export function wetShare(map: number, b: Pick<Bird, "kind" | "x" | "y">): number
 }
 
 /** Birds who will be standing in the water if they are still there in the next round. */
-export const atRisk = (g: Game): Bird[] => (rainsNext(g) ? g.towers.filter((b) => onBank(g.map, b)) : []);
+export const atRisk = (g: Game): Bird[] => (rainsNext(g) || damNext(g) ? g.towers.filter((b) => onBank(g.map, b)) : []);

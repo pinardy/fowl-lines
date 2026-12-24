@@ -3,9 +3,12 @@ import { JAB_REACH, heron } from "./heron";
 import { lynx, lynxPace } from "./lynx";
 import { moth, mothPace } from "./moth";
 import { queenie } from "./queenie";
+import { beaver } from "./beaver";
+import { boar } from "./boar";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
+import { whitewolf } from "./whitewolf";
 
 // What the bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him. The rest have a file each.
 
@@ -59,6 +62,20 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   moth,
   lynx,
   queenie,
+  boar,
+  beaver,
+  whitewolf,
+};
+
+/** Knocked out of whatever he was about to do. He has to work himself up to it all over again. */
+function putOff(_: Game, r: Raider) {
+  r.windup = r.dash = 0;
+}
+
+/** And what becomes of some of them while they are. The rest only wait until their heads clear. */
+export const BOSS_DAZED: typeof BOSS_TURNS = {
+  boar: putOff,
+  whitewolf: putOff,
 };
 
 /** What the pace of some of them is multiplied by, for what they are up to. */

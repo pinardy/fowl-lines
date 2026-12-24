@@ -1,5 +1,7 @@
 import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { beaver } from "./beaver";
+import { boar } from "./boar";
 import { mixHex } from "./chicken";
 import { heron } from "./heron";
 import { lynx } from "./lynx";
@@ -8,6 +10,7 @@ import { queenie } from "./queenie";
 import { hedgehog, rook } from "./hedgehog-rook";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
+import { whitewolf } from "./whitewolf";
 
 // The raiders: flat ovals, no outlines, stick legs, a dot of an eye.
 
@@ -66,6 +69,9 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   moth: { z: 3.5, nose: 25, top: 36 },
   lynx: { z: 3.2, nose: 24, top: 36 },
   queenie: { z: 3.5, nose: 25, top: 33 },
+  boar: { z: 3.9, nose: 26, top: 34 },
+  beaver: { z: 4, nose: 23, top: 33 },
+  whitewolf: { z: 3.8, nose: 26, top: 36 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
@@ -747,6 +753,9 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   moth,
   lynx,
   queenie,
+  boar,
+  beaver,
+  whitewolf,
   stoat,
   skunk,
   sow,

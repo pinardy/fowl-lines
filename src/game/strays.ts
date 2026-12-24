@@ -77,6 +77,8 @@ function goalOf(g: Game, r: Raider): Point {
 
 /** Where a raider will be in so many ticks, if nothing stops it, or was so many ago. */
 export function placeIn(g: Game, r: Raider, ticks: number): Point {
+  // A boar who is on his way to a tree is as well thrown at where he is.
+  if (r.astray) return { x: r.x, y: r.y };
   const far = r.v * ticks;
   if (!r.off) return pointAt(pathOf(g.map, r.lane), r.d + far);
   const over = r.kind === "heron" && crossingOf(g.map, r.lane);

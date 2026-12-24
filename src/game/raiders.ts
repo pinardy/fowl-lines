@@ -223,6 +223,43 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 15,
     blurb: "Flies off with your corn, not your eggs. See her off to get it back.",
   },
+  boar: {
+    id: "boar",
+    name: "Tusker",
+    hp: 1700,
+    speed: 20,
+    corn: 500,
+    eggs: 99,
+    bite: 150,
+    boss: true,
+    girth: 34,
+    blurb: "The last boss. Shakes apples down on chickens near a tree.",
+  },
+  beaver: {
+    id: "beaver",
+    name: "Brook",
+    hp: 1700,
+    speed: 20,
+    corn: 500,
+    eggs: 99,
+    bite: 150,
+    boss: true,
+    swims: true,
+    girth: 34,
+    blurb: "The last boss. Dams the river, and the bank floods.",
+  },
+  whitewolf: {
+    id: "whitewolf",
+    name: "Rime",
+    hp: 1700,
+    speed: 22,
+    corn: 500,
+    eggs: 99,
+    bite: 150,
+    boss: true,
+    girth: 34,
+    blurb: "The last boss. Freezes the path behind him, so others slide.",
+  },
 };
 
 /** In the order they are met. */
@@ -249,6 +286,9 @@ export const RAIDER_ORDER: readonly RaiderId[] = [
   "moth",
   "lynx",
   "queenie",
+  "boar",
+  "beaver",
+  "whitewolf",
 ];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
