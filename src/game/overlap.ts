@@ -1,6 +1,7 @@
 import type { Coming, Game, Raider } from "./types";
 import { RAIDERS } from "./raiders";
 import { queueFor, roundPay } from "./rounds";
+import { setPieceOf, type SetPieceId } from "./setpieces";
 import { ROUNDS } from "./yards";
 import { halved } from "./honours";
 
@@ -23,10 +24,21 @@ export function roundsOut(g: Game): [first: number, last: number] {
   return [g.phase === "wave" ? g.round + 1 : last, last];
 }
 
+/**
+ * Whether fog, say, is down now. A set piece is on from when its round is sent until that round is held, whatever else is
+ * out by then, so two can be on together.
+ */
+export function isOn(g: Game, piece: SetPieceId): boolean {
+  if (g.phase !== "wave") return false;
+  for (let round = g.round + 1; round <= latestRound(g); round++) if (setPieceOf(g.map, round) === piece) return true;
+  return false;
+}
+
 /** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */
 export const isAbout = (g: Game, round: number): boolean => g.raiders.some((r) => r.round <= round) || g.queue.some((c) => c.round <= round);
 
-const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? Math.max(0, r.hp / r.max) : 1), 0);
+/** Somebody a rat king has got up is worth nothing, or seeing them off twice would make a round look fuller than it is. */
+const worth = (all: readonly (Coming | Raider)[]): number => all.reduce((sum, r) => sum + RAIDERS[r.kind].corn * ("hp" in r ? (r.risen ? 0 : Math.max(0, r.hp / r.max)) : 1), 0);
 /** What each round of each yard is worth, once it has been asked. */
 const whole = new Map<string, number>();
 /** How much of a round is still about, from 0 to 1, going by what its raiders are worth and how hurt they are. */

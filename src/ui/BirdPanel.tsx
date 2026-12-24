@@ -1,8 +1,10 @@
 import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
+import { isBuried } from "../game/frost";
 import { DARK, HAY } from "../game/ground";
 import { isUp } from "../game/river";
+import { isOn } from "../game/overlap";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";
@@ -54,7 +56,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       </div>
       {t.s.range > 0 && (dark || hay) && (
         <div className={`footing${dark ? " dark" : ""}`}>
-          {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
+          {dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}
           <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
         </div>
       )}
@@ -68,7 +70,13 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
           )}
         </div>
       )}
-      {def.shot && (
+      {isBuried(g, t) && (
+        <div className="footing dark">
+          Under snow
+          <b>Won't go off</b>
+        </div>
+      )}
+      {(def.shot || def.goes) && (
         <div className="aims" role="group" aria-label="Aims at">
           {AIMS.map((aim) => (
             <button key={aim} className={t.aim === aim ? "on" : ""} onClick={() => onAim(t.id, aim)} aria-pressed={t.aim === aim}>

@@ -1,0 +1,48 @@
+import type { Raider } from "./types";
+import { ROUNDS, YARDS } from "./yards";
+
+// Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
+// are is fixed for each yard, so there is nothing here to save. Whether one is on now is `isOn` in overlap.ts, and the
+// cart itself is in cart.ts.
+
+export type SetPieceId = "fog" | "moon" | "cart";
+
+/** What each is called beside the next round, and what the banner says as it begins. */
+export const SET_PIECES: Record<SetPieceId, { name: string; text: string }> = {
+  fog: { name: "Fog", text: "Fog: chickens see less far" },
+  moon: { name: "Full moon", text: "Full moon: a wolf pack" },
+  cart: { name: "Corn cart", text: "Keep raiders off the corn cart" },
+};
+
+/** When they come in each yard. Never before round 6, nor with a boss, nor in the round a new raider is met. */
+const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
+  { 11: "fog", 17: "cart", 23: "moon", 27: "cart" },
+  { 13: "fog", 17: "cart", 22: "moon", 27: "fog" },
+  // It is dark there already, so no fog.
+  { 13: "cart", 17: "moon", 21: "cart", 27: "moon" },
+  { 13: "cart", 18: "moon", 23: "fog", 27: "cart" },
+  { 8: "cart", 14: "fog", 19: "cart", 24: "moon", 28: "cart" },
+  { 9: "fog", 12: "cart", 18: "moon", 23: "fog", 27: "cart" },
+  { 11: "moon", 19: "cart", 22: "fog", 27: "moon" },
+];
+
+/** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */
+export function setPieceOf(map: number, round: number): SetPieceId | null {
+  const when = WHEN[map];
+  if (!when) return null;
+  if (round <= ROUNDS) return when[round] ?? null;
+  const past = round - ROUNDS;
+  // Reynard has every other round out there, and Bruin every fifth.
+  if (past % 4 !== 3 || past % 5 === 0) return null;
+  const all = Object.values(when);
+  return all[((past - 3) / 4) % all.length];
+}
+
+/** How much faster a wolf goes by the light of a full moon. */
+const HOWLING = 1.15;
+export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">): number => (r.kind === "wolf" && setPieceOf(map, r.round) === "moon" ? HOWLING : 1);
+
+/** Seconds the cart has to itself before the round comes after it. */
+export const HEAD_START = 7;
+/** Which path the cart takes: in a yard with two, the one the quick ones have. */
+export const cartLane = (map: number, round: number): number => ((round >> 1) + 1) % YARDS[map].lanes.length;

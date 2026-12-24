@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { useAbility } from "./abilities";
-import { newGame, pickTarget, place, revive, sell, sendEarly, sendRound, spotFor, statsAt, step, throwAt, upgrade } from "./engine";
+import { canAim, newGame, pickTarget, place, revive, sell, sendEarly, sendRound, spotFor, statsAt, step, throwAt, upgrade } from "./engine";
 import { FLOCK } from "./flock";
 import { MUD, BOSS_MUD } from "./ground";
 import { roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
-import { BOSS_WADE, PADDLE, RAIN_EVERY, SOAKED, WADE, atRisk, canMove, fordsOf, inFlood, isAfloat, isUp, isWading, move, moveSpot, onBank, rainsIn, rainsNext, riverOf } from "./river";
+import { BOSS_WADE, PADDLE, RAIN_EVERY, SOAKED, WADE, atRisk, canMove, fordsOf, inFlood, isAfloat, isUp, isWading, move, moveSpot, onBank, rainsIn, rainsNext, riverOf, wetShare } from "./river";
 import { HZ } from "./rounds";
+import { setPieceOf } from "./setpieces";
+import { nightFlight } from "./sorties";
 import { canSee, inTree, isClear, needsSight, outlook, stopAt, treeAhead } from "./trees";
 import type { Bird, FlockId, Game, PathPoint, Raider, RaiderId, RuleId } from "./types";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, ROUNDS, YARDS, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
@@ -127,7 +129,7 @@ describe("the trees of an orchard", () => {
     const g = rich(ORCHARD);
     const b = put(g, "henrietta", ...SPOT);
     upgrade(g, b.id, 0);
-    const hidden = { lane: 0, d: deep(reachable(g, b), false) };
+    const hidden = { lane: 0, d: deep(reachable(g, b), false), x: 0, y: 0 };
     const before = JSON.stringify(b);
     expect(canSee(ORCHARD, b, hidden)).toBe(false);
     expect(JSON.stringify(b)).toBe(before);
@@ -281,11 +283,51 @@ describe("the trees of an orchard", () => {
   });
 });
 
+describe("Olive and Mabel among the trees", () => {
+  it("has Olive go for walkers she can see, and flyers wherever they are", () => {
+    const g = rich(ORCHARD);
+    const b = put(g, "owl", ...SPOT);
+    b.s.range = 200;
+    const all = reachable(g, b);
+    const [fox] = standing(g, ["fox", deep(all, false)]);
+    expect(canAim(g, b, fox)).toBe(false);
+    b.out = null;
+    expect(pickTarget(g, b)).toBeNull();
+    const [magpie] = standing(g, ["magpie", deep(all, false)]);
+    expect(pickTarget(g, b)).toBe(magpie);
+    magpie.hp = 0;
+    // Off her post, she looks from where she is.
+    b.out = { x: fox.x + 10, y: fox.y + 10, z: 20, t: 0, prey: 0, held: false, brood: [], hit: [], lane: -1, d: 0 };
+    expect(canAim(g, b, fox)).toBe(true);
+  });
+
+  it("lets Olive set off on her night flight after somebody behind a tree", () => {
+    const g = rich(ORCHARD);
+    const b = put(g, "owl", ...SPOT);
+    const [fox] = standing(g, ["fox", deep(reachable(g, Object.assign(b, { s: { ...b.s, range: 200 } })), false)]);
+    b.out = null;
+    expect(nightFlight(g, b)).toBe(true);
+    b.cd = 9999;
+    for (let i = 0; i < 600 && fox.hp === 9999; i++) step(g);
+    expect(fox.hp).toBeLessThan(9999);
+  });
+
+  it("lets Mabel run round them", () => {
+    const g = rich(ORCHARD);
+    const b = put(g, "goose", ...SPOT);
+    b.s.range = 200;
+    const [fox] = standing(g, ["fox", deep(reachable(g, b), false)]);
+    expect(pickTarget(g, b)).toBe(fox);
+  });
+});
+
 describe("a river", () => {
   const river = YARDS[FORD].river!;
   const course = riverOf(FORD)!;
   const path = pathOf(FORD);
   const WET = RAIN_EVERY;
+  /** A wet round with the corn cart in it. */
+  const CART = Array.from({ length: ROUNDS }, (_, i) => i + 1).find((round) => rainsIn(FORD, round) && setPieceOf(FORD, round) === "cart")!;
   /** On the bank, inside the bend, and a dry place near by. */
   const BANK = [560, 320] as const;
   const DRY = [690, 260] as const;
@@ -429,6 +471,32 @@ describe("a river", () => {
       expect(throws("henrietta", ...DRY, WET - 1)).toBe(throws("henrietta", ...DRY, WET));
     });
 
+    it("soaks Mabel by where her nest is, not by where she has run to", () => {
+      const nest = after(WET - 1);
+      const mabel = put(nest, "goose", ...BANK);
+      const far = put(nest, "goose", ...DRY);
+      pointAt(path, wadeAt, at);
+      far.out = { x: at.x, y: at.y, z: 0, t: 0, prey: 0, held: false, brood: [], hit: [], lane: -1, d: 0 };
+      expect(wetShare(FORD, mabel)).toBeCloseTo(1 - SOAKED);
+      expect(wetShare(FORD, far)).toBe(1);
+    });
+
+    it("slows the corn cart as it does a walker, and lets it through", () => {
+      const g = after(CART - 1);
+      sendRound(g);
+      expect(isUp(g)).toBe(true);
+      g.queue = [{ kind: "fox", at: 9e9, round: CART, lane: 0 }];
+      g.cart!.d = 200;
+      step(g);
+      const { v } = g.cart!;
+      g.cart!.d = wadeAt;
+      step(g);
+      expect(g.cart!.v).toBeCloseTo(v * (1 - WADE));
+      for (let i = 0; i < 120 * HZ && g.cart; i++) step(g);
+      expect(g.cart).toBeNull();
+      expect(g.events.some((e) => e.t === "cart")).toBe(true);
+    });
+
     it("suits Puddles", () => {
       const spot = [course.xs[60], course.ys[60]] as const;
       expect(throws("puddles", ...spot, WET - 1) / throws("puddles", ...spot, WET)).toBeCloseTo(1 + PADDLE, 1);
@@ -523,6 +591,22 @@ describe("a river", () => {
       expect(canMove(wet, put(wet, "tom", at.x, at.y))).toBe(false);
     });
 
+    it("takes a goose's nest with her in it, and leaves a stolen bird and her place alone", () => {
+      const g = after(1);
+      const goose = put(g, "goose", ...BANK);
+      goose.out = { x: 700, y: 400, z: 0, t: 0, prey: 0, held: false, brood: [], hit: [], lane: -1, d: 0 };
+      expect(move(g, goose.id, 720, 400)).toBe(true);
+      expect(goose).toMatchObject({ x: 720, y: 400, out: null });
+      const stolen = put(g, "pip", ...DRY);
+      const b = put(g, "henrietta", ...BANK);
+      const [thief] = standing(g, ["raccoon", 700]);
+      thief.bird = stolen;
+      g.towers = g.towers.filter((t) => t !== stolen);
+      g.phase = "build";
+      expect(move(g, stolen.id, 720, 330)).toBe(false);
+      expect(moveSpot(g, b, ...DRY)).toMatchObject({ ok: false, why: "That is Pip's place" });
+    });
+
     it("is allowed under every handicap", () => {
       const g = after(1, ["keeps", "pairs"]);
       const b = put(g, "henrietta", ...BANK);
@@ -536,7 +620,7 @@ describe("a river", () => {
 
   it("can be held through the first rain with what there is to start with", () => {
     const g = newGame(FORD);
-    const plan: [FlockId, number, number][] = [["henrietta", 565, 300], ["henrietta", 690, 260], ["henrietta", 565, 380], ["pip", 680, 400], ["henrietta", 350, 400]];
+    const plan: [FlockId, number, number][] = [["henrietta", 565, 300], ["henrietta", 565, 380], ["henrietta", 690, 260], ["henrietta", 690, 330], ["henrietta", 480, 380], ["henrietta", 350, 330]];
     while (g.round < WET + 1) {
       while (plan.length && g.corn >= FLOCK[plan[0][0]].cost) put(g, ...plan.shift()!);
       sendRound(g);

@@ -1,4 +1,4 @@
-import type { Bird, Game, Path, Raider, Spot } from "./types";
+import type { Bird, Cart, Game, Path, Raider, Spot } from "./types";
 import { spotFor, restat } from "./engine";
 import { FLOCK } from "./flock";
 import { latestRound, roundsOut } from "./overlap";
@@ -69,6 +69,9 @@ export const isWading = (map: number, r: Pick<Raider, "lane" | "d">): boolean =>
 /** The share of its speed a raider keeps in the water it is in. */
 export const wadeShare = (map: number, r: Pick<Raider, "kind" | "lane" | "d">): number => (isWading(map, r) ? 1 - (RAIDERS[r.kind].boss ? BOSS_WADE : WADE) : 1);
 
+/** The same for the corn cart, which wades like anybody else and never sticks. */
+export const cartShare = (g: Game, cart: Pick<Cart, "lane" | "d">): number => (isUp(g) && isWading(g.map, cart) ? 1 - WADE : 1);
+
 /** Whether a bird is on the part of the bank that floods. Those on the path are used to worse, and Puddles is in the river already. */
 export const onBank = (map: number, b: Pick<Bird, "kind" | "x" | "y">): boolean => !!YARDS[map].river && FLOCK[b.kind].ground === "grass" && inFlood(map, b.x, b.y);
 
@@ -88,13 +91,13 @@ export function moveSpot(g: Game, b: Bird, x: number, y: number): Spot {
   return spot.ok && inFlood(g.map, spot.x, spot.y) ? { ...spot, ok: false, why: "That floods too" } : spot;
 }
 
-/** Moves a bird off the bank, with everything she has, for nothing. She is not sold, so "For keeps" has nothing against it. */
+/** Moves a bird off the bank, nest and all if she has one, with everything she has, for nothing. She is not sold, so "For keeps" has nothing against it. */
 export function move(g: Game, id: number, x: number, y: number): boolean {
   const b = g.towers.find((t) => t.id === id);
   if (!b || !canMove(g, b)) return false;
   const spot = moveSpot(g, b, x, y);
   if (!spot.ok) return false;
-  Object.assign(b, { x: spot.x, y: spot.y, lane: spot.lane, d: spot.d, face: faceAt(g.map, spot) });
+  Object.assign(b, { x: spot.x, y: spot.y, lane: spot.lane, d: spot.d, face: faceAt(g.map, spot), out: null });
   restat(g);
   return true;
 }

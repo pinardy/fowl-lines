@@ -10,8 +10,8 @@ import { BIRD_ROOM, STEP, YARDS, pathOf, pathsOf } from "./yards";
 
 const treesOf = (map: number): readonly Tree[] => YARDS[map].trees ?? [];
 
-/** Whether a tree makes any difference to this bird. */
-export const needsSight = (kind: FlockId): boolean => FLOCK[kind].shot !== null && FLOCK[kind].shot !== "boot";
+/** Whether a tree makes any difference to this bird. It does to Olive, who cannot go for what she cannot see. Mabel runs round them. */
+export const needsSight = (kind: FlockId): boolean => kind === "owl" || (FLOCK[kind].shot !== null && FLOCK[kind].shot !== "boot");
 
 /** Whether a bird put down here would be standing in a tree. */
 export const inTree = (map: number, x: number, y: number): boolean => treesOf(map).some((t) => Math.hypot(t.x - x, t.y - y) < t.r + BIRD_ROOM);
@@ -51,8 +51,10 @@ function viewOf(map: number, b: Pick<Bird, "x" | "y">): Uint8Array[] {
 }
 
 /** Whether a bird can see a raider who is on the ground. */
-export function canSee(map: number, b: Pick<Bird, "kind" | "x" | "y">, r: Pick<Raider, "lane" | "d">): boolean {
+export function canSee(map: number, b: Pick<Bird, "kind" | "x" | "y" | "out">, r: Pick<Raider, "lane" | "d" | "x" | "y">): boolean {
   if (!YARDS[map].trees || !needsSight(b.kind)) return true;
+  // On the wing, Olive looks from where she has got to.
+  if (b.out) return isClear(map, b.out, r);
   return viewOf(map, b)[r.lane][Math.max(0, Math.min(pathOf(map, r.lane).n - 1, Math.round(r.d / STEP)))] === 1;
 }
 

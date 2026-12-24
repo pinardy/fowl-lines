@@ -54,6 +54,16 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "lay":
         p.word(e.x, e.y - 50, "+1 egg", CREAM, 17);
         break;
+      case "honk":
+        p.word(e.x, e.y - 58, "Honk!", CREAM, 15);
+        break;
+      case "nip":
+        p.spark(e.x, e.y, 5);
+        break;
+      case "swoop":
+        p.feathers(e.x, e.y, "#8a6242", 3, 1.6);
+        p.spark(e.x, e.y, 9);
+        break;
       case "bite":
         p.feathers(e.x, e.y, "#7d5a3f", 3, 1.8);
         break;
@@ -93,9 +103,40 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "leaves":
         p.shards(e.x, e.y, ["#439350", "#79c06c"], 4, 2.6);
         break;
+      case "cart":
+        p.word(e.x + 46, e.y - 60, `Corn home: +${e.n}`, STRAW, 24);
+        p.stars(e.x, e.y - 20, STRAW, 14);
+        p.ring(e.x, e.y - 12, 44, STRAW);
+        break;
+      case "nibble":
+        p.shards(e.x, e.y, ["#f0c24f", "#c99a2a"], 3, 2.2);
+        break;
+      case "emptied":
+        p.word(e.x, e.y - 50, "All eaten", "#f6a08e", 22);
+        p.shards(e.x, e.y - 14, ["#a9743f", "#7a4a29"], 10, 3);
+        p.dust(e.x, e.y, soil, 10);
+        break;
       case "burst":
         p.dust(e.x, e.y, soil, 12);
         p.ring(e.x, e.y - 12, 44, "#f7b7b2");
+        break;
+      case "snatched":
+        p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 14, 3);
+        p.ring(e.x, e.y - 16, 44, BARN);
+        break;
+      case "returned":
+        p.word(e.x, e.y - 62, `${FLOCK[e.kind].name} is back`, CREAM, 19);
+        p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 6, 2);
+        p.ring(e.x, e.y - 16, 40, CREAM);
+        break;
+      case "taken":
+        p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
+        p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        break;
+      case "roused":
+        p.ring(e.x, e.y, e.r, STRAW, 0, 20);
+        p.spark(e.x, e.y - 24, 10);
+        if (e.n) p.word(e.x, e.y - 62, `${e.n} up again`, STRAW, 20);
         break;
     }
 }

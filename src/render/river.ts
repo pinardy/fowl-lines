@@ -1,9 +1,10 @@
-import type { Bird, Game, Path, Raider } from "../game/types";
+import type { Bird, Cart, Game, Path, Raider } from "../game/types";
 import { atRisk, fordsOf, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
 import { isFlying, isUnder } from "../game/engine";
 import { FLOCK } from "../game/flock";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import type { Backdrop } from "./field";
+import { TALL } from "./reek";
 import { oval } from "./things";
 
 // The river: painted into the backdrop with the bank it floods marked out, then drawn over the top when it is up,
@@ -269,10 +270,14 @@ export function drawWading(ctx: Ctx, g: Game, r: Raider, half: number, level: nu
   drawWash(ctx, r.x, r.y, half, tick + r.id * 13);
 }
 
-const TALL = { rooster: 72, hen: 62, chick: 44 };
+/** The corn cart, up to its axles. */
+export function drawWetWheels(ctx: Ctx, g: Game, cart: Cart, level: number, tick: number) {
+  if (level >= 0.5 && isWading(g.map, cart)) drawWash(ctx, cart.x, cart.y + 8, 40, tick);
+}
+
 /** A bird who is standing in it, with the wet running off her. */
 export function drawSoaked(ctx: Ctx, g: Game, b: Bird, level: number, tick: number) {
-  if (level < 0.5 || !onBank(g.map, b)) return;
+  if (level < 0.5 || b.out || !onBank(g.map, b)) return;
   drawWash(ctx, b.x, b.y, 21, tick + b.id * 13);
   const top = b.y - TALL[FLOCK[b.kind].breed] - 4;
   for (let i = -1; i <= 1; i++) {

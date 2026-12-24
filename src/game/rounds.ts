@@ -1,4 +1,6 @@
 import type { Coming, RaiderId } from "./types";
+import { planFor, wolfPack, type Group } from "./plans";
+import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
@@ -6,9 +8,7 @@ import { ROUNDS, YARDS } from "./yards";
 /** Ticks a second. */
 export const HZ = 60;
 
-/** How many of a kind, the seconds between them, and the seconds before the first. */
-type Group = [kind: RaiderId, count: number, gap: number, after?: number];
-
+/** Long Meadow's rounds, and what the other yards make theirs from (see plans.ts). */
 const SCRIPT: Group[][] = [
   [["fox", 8, 1.5]],
   [["fox", 14, 1]],
@@ -58,8 +58,9 @@ const SCRIPT: Group[][] = [
     ["weasel", 19, 0.45, 4],
   ],
   [
-    ["mole", 12, 0.9],
-    ["hawk", 8, 1.2, 3],
+    ["mole", 9, 1.2],
+    ["hawk", 6, 1.6, 3],
+    ["raccoon", 2, 5, 4],
   ],
   [
     ["wolf", 3, 3.2],
@@ -80,13 +81,15 @@ const SCRIPT: Group[][] = [
   [
     ["weasel", 40, 0.28],
     ["bucket", 14, 0.7, 3],
-    ["stoat", 6, 1.6, 4],
+    ["stoat", 3, 3, 4],
+    ["raccoon", 2, 5, 6],
   ],
   [
     ["wolf", 8, 1.6],
     ["skunk", 4, 3, 1],
-    ["badger", 8, 1.6, 2],
+    ["badger", 5, 2.4, 2],
     ["hawk", 12, 0.8, 6],
+    ["ratking", 1, 1, 7],
   ],
   [
     ["mole", 20, 0.5],
@@ -100,13 +103,15 @@ const SCRIPT: Group[][] = [
     ["bucket", 15, 0.7, 6],
   ],
   [
-    ["wolf", 12, 1.2],
+    ["wolf", 10, 1.4],
     ["weasel", 40, 0.25, 4],
+    ["raccoon", 3, 3, 5],
   ],
   [
     ["sow", 2, 7],
-    ["badger", 12, 1.3, 2],
+    ["badger", 9, 1.7, 2],
     ["hawk", 16, 0.7, 4],
+    ["ratking", 1, 1, 8],
   ],
   [
     ["mole", 26, 0.45],
@@ -125,13 +130,15 @@ const SCRIPT: Group[][] = [
     ["hawk", 18, 0.6, 8],
   ],
   [
-    ["badger", 15, 1.2],
+    ["badger", 11, 1.6],
     ["sow", 4, 4, 1],
+    ["ratking", 2, 8, 6],
     ["mole", 26, 0.5, 5],
   ],
   [
-    ["wolf", 21, 0.8],
-    ["stoat", 14, 1, 2],
+    ["wolf", 19, 0.9],
+    ["stoat", 9, 1.5, 2],
+    ["raccoon", 4, 3, 5],
     ["bucket", 30, 0.4, 4],
   ],
   [
@@ -165,16 +172,24 @@ function beyond(round: number): Group[] {
     ["hawk", 16 + past * 2, 0.5, 6],
     ["mole", 14 + past * 2, 0.5, 9],
   ];
-  if (past % 3 === 0) groups.push(["sow", 2 + Math.floor(past / 3), 3, 1]);
-  else if (past % 3 === 1) groups.push(["stoat", 18 + past * 3, 0.6, 1]);
-  else groups.push(["skunk", 11 + past * 2, 1, 1]);
+  if (past % 5 === 3) groups.push(["sow", 2 + Math.floor(past / 3), 3, 1]);
+  else if (past % 5 === 1) groups.push(["stoat", 18 + past * 3, 0.6, 1]);
+  else if (past % 5 === 2) groups.push(["skunk", 11 + past * 2, 1, 1]);
+  else if (past % 5 === 4) groups.push(["raccoon", 4 + past, 1.5, 3]);
+  else groups.push(["ratking", 1 + Math.floor(past / 5), 6, 6]);
   if (past % 2 === 0) groups.push(["reynard", 1 + Math.floor(past / 4), 6, 4]);
   if (past % 5 === 0) groups.push(["bruin", Math.floor(past / 5), 14, 2]);
   return groups;
 }
 
 /** What comes in a round of a yard. */
-const groupsIn = (_map: number, round: number): readonly Group[] => (round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+function groupsIn(map: number, round: number): readonly Group[] {
+  const groups = planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+  const piece = setPieceOf(map, round);
+  if (piece === "moon") return wolfPack(groups, YARDS[map].lanes.length);
+  // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.
+  return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, cartLane(map, round)]] : groups;
+}
 
 /** Raiders' health is multiplied by this. */
 export function toughness(round: number): number {
@@ -193,12 +208,15 @@ export function kindsIn(map: number, round: number): RaiderId[] {
 }
 
 /**
- * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn. Which path
- * is first changes every two rounds, or a boss who comes alone (rounds 20 and 30) would always come the same way.
+ * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn,
+ * unless they were given one. Which path is first changes every two rounds, or a boss who comes alone (rounds 20 and 30)
+ * would always come the same way. A corn cart is let get a little way ahead of them.
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
   const lanes = YARDS[map].lanes.length;
   const queue: Coming[] = [];
-  for (const [kind, count, gap, after = 0] of groupsIn(map, round)) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: (i + (round >> 1)) % lanes });
+  const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
+  for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))
+    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: lane ?? (i + (round >> 1)) % lanes });
   return queue.sort((a, b) => a.at - b.at);
 }

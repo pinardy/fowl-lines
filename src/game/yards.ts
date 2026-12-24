@@ -48,7 +48,7 @@ export const YARDS: readonly Yard[] = [
     name: "Mill Pond",
     grade: "Medium",
     time: "dusk",
-    corn: 320,
+    corn: 380,
     eggs: 20,
     blurb: "Three sides of a pond. Puddles has the run of the middle.",
     lanes: [
@@ -100,7 +100,7 @@ export const YARDS: readonly Yard[] = [
     corn: 600,
     eggs: 20,
     blurb: "Two gaps in the hedge, and one henhouse. Mind both.",
-    tip: "Raiders come both ways here, turn and turn about. A chicken in the middle can reach both paths.",
+    tip: "Look by each gap to see who is coming that way. A chicken in the middle can reach both paths.",
     // Side by side through the middle, or half the flock would never have anything to do.
     lanes: [
       [
@@ -229,20 +229,40 @@ export const YARDS: readonly Yard[] = [
     time: "day",
     corn: 400,
     eggs: 20,
-    blurb: "Ice on the path, and snow on everything.",
+    blurb: "Ice on the path. Melt it, or mind it.",
+    tip: "Raiders slide fast on ice. A brazier melts it.",
     lanes: [
       [
-        [1070, 180],
-        [560, 180],
-        [560, 600],
-        [200, 600],
-        [200, 360],
-        [40, 360],
+        [1070, 520],
+        [860, 520],
+        [860, 180],
+        [640, 180],
+        [330, 590],
+        [170, 590],
+        [170, 330],
+        [40, 330],
       ],
     ],
-    ponds: [],
-    bales: [{ x: 380, y: 420 }],
+    // Not frozen over: Puddles has seen to that.
+    ponds: [
+      { x: 690, y: 440, rx: 84, ry: 52 },
+    ],
+    bales: [
+      { x: 740, y: 270 },
+      { x: 330, y: 440 },
+    ],
     mud: [],
+    frost: {
+      ice: [
+        { lane: 0, from: 260, to: 470 },
+        { lane: 0, from: 800, to: 1190 },
+      ],
+      snow: [
+        { lane: 0, from: 560, to: 690 },
+        { lane: 0, from: 1290, to: 1360 },
+        { lane: 0, from: 1450, to: 1590 },
+      ],
+    },
   },
 ];
 

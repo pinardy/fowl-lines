@@ -3,24 +3,30 @@ import type { Aim, Bird, FlockId, Game, MedalId } from "../game/types";
 import { place, playOn, sell, sendEarly, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
 import { ABILITIES, heldBack, restLeft, tricksIn, useAbility, useKind } from "../game/abilities";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { BRAZIER, isWinter, putBrazier, takeUp } from "../game/frost";
 import { inDark, liftOf, onBale } from "../game/ground";
 import { halved, isFull } from "../game/honours";
 import { eggsOut, toGo } from "../game/mischief";
-import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
+import { cryFor } from "../game/raccoon";
+import { kingAbout } from "../game/ratking";
+import { earlyCorn, isOn, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { HZ, kindsIn, roundPay } from "../game/rounds";
 import { atRisk, canMove, move, moveSpot, onBank, rainsIn, rainsNext } from "../game/river";
 import { warningKey, warnings } from "../game/scout";
+import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { HEIGHT, ROUNDS, WIDTH, YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
 import { play, setMuted, unlockAudio, type SfxName } from "../audio/sounds";
 import { CREAM } from "../palette";
 import { showEvents } from "../render/effects";
-import { makeBackdrop, type Backdrop } from "../render/field";
+import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { clearSprites } from "../render/sprites";
+import { brazierAt, fireGhost } from "../render/winter";
 import { BirdPanel } from "./BirdPanel";
+import { BrazierButton, BrazierPanel, FIRE, type Held } from "./Brazier";
 import { HowTo } from "./HowTo";
 import { Corn, Egg, Icon } from "./Icons";
 import { Scout } from "./Scout";
@@ -29,7 +35,7 @@ import { EndSheet, PauseSheet, roundName } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
 import { isSmall, toStage, useFit } from "./stage";
 import { copyGame, live, record, type Change, type Store } from "./store";
-import { TRICK_KEYS, Tricks } from "./Tricks";
+import { CARD_KEYS, TRICK_KEYS, Tricks } from "./Tricks";
 
 /** Milliseconds to a tick. */
 const TICK = 1000 / 60;
@@ -49,7 +55,7 @@ const TOO_SOON = 300;
 const KEY_WAIT = 600;
 
 /** What each trick sounds like, if not like a throw. */
-const TRICK_SOUNDS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop" };
+const TRICK_SOUNDS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop", goose: "dizzy", owl: "look" };
 
 const lastPlayed: Partial<Record<SfxName, number>> = {};
 /** Plays a sound, but not again within `gap` milliseconds. */
@@ -85,7 +91,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const fit = useFit();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [, redraw] = useReducer((n) => n + 1, 0);
-  const [placing, setPlacing] = useState<FlockId | null>(null);
+  const [placing, setPlacing] = useState<Held | null>(null);
   // The bird the one in hand is, if she has been picked up off the bank of the river and not bought.
   const [moving, setMoving] = useState(0);
   const [selected, setSelected] = useState(0);
@@ -159,6 +165,16 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             case "fled":
               sound("crack");
               break;
+            case "cart":
+              sound("crate");
+              sound("bell3");
+              break;
+            case "nibble":
+              sound("peck", 160);
+              break;
+            case "emptied":
+              sound("down");
+              break;
             case "burst":
               sound("dizzy");
               break;
@@ -167,6 +183,24 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               break;
             case "rain":
               sound("dirt");
+              break;
+            case "snatched":
+              sound("yip");
+              sound("dizzy");
+              break;
+            case "returned":
+              sound("cheep");
+              sound("pick");
+              break;
+            case "taken":
+              sound("down");
+              break;
+            case "spoon":
+              sound("swingHeavy");
+              break;
+            case "roused":
+              sound("wallop");
+              sound("guard");
               break;
             case "boom":
               sound(e.big ? "bigBoom" : "boom");
@@ -184,7 +218,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
               sound("cheep");
               break;
             case "bite":
+            case "nip":
               sound("peck", 120);
+              break;
+            case "honk":
+              sound("dizzy", 400);
+              break;
+            case "swoop":
+              sound("wallop", 120);
               break;
             case "gone":
               sound("down");
@@ -272,10 +313,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       const ctx = el?.getContext("2d");
       if (el && ctx) {
         const k = Math.max(0.5, Math.min(3, Math.round(fit.current.scale * (window.devicePixelRatio || 1) * 10) / 10));
-        const key = `${g.map}:${k}`;
+        const moon = isOn(g, "moon");
+        const key = backdropKey(g.map, k, moon);
         const due = sheet ? time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME) : steps > 0 || placing !== null;
         if (backdrop.current?.key !== key) {
-          backdrop.current = makeBackdrop(g.map, k);
+          backdrop.current = makeBackdrop(g.map, k, moon);
           el.width = backdrop.current.back.width;
           el.height = backdrop.current.back.height;
           drawn = 0;
@@ -291,15 +333,16 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             backdrop: backdrop.current,
             k,
             words: isSmall(fit.current) ? 1.4 : 1,
-            ghost: placing ? { kind: placing, spot: moved ? moveSpot(g, moved, at.x, at.y) : spotFor(g, placing, at.x, at.y), show: at.show } : null,
+            ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, at.x, at.y) : spotFor(g, placing, at.x, at.y), show: at.show } : null,
             moving: moved,
+            fire: placing === FIRE ? fireGhost(g, at.x, at.y, at.show) : null,
           });
         }
       }
       const chosen = g.towers.find((b) => b.id === now.current.selected);
       const tricks = g.phase === "wave" ? tricksIn(g) : [];
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
-      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
+      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
       const counts = `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}|${Math.ceil(restLeft(g, chosen) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
@@ -324,7 +367,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, [fit, keep]);
   const g = game.current;
   useEffect(() => {
-    if (selected && !g.towers.some((b) => b.id === selected)) setSelected(0);
+    if (selected && ![...g.towers, ...g.braziers].some((b) => b.id === selected)) setSelected(0);
   });
   useEffect(() => {
     if (!banner) return;
@@ -347,7 +390,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     holdMusic(sheet !== null && sheet !== "how");
     return () => holdMusic(false);
   }, [sheet]);
-  const hold = useCallback((kind: FlockId | null, moving: number = 0) => {
+  const hold = useCallback((kind: Held | null, moving: number = 0) => {
     setPlacing(kind);
     setMoving(moving);
     pointer.current.show = false;
@@ -357,6 +400,16 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const kind = now.current.placing;
     const g = game.current;
     if (!kind) return;
+    if (kind === FIRE) {
+      const { x, y } = pointer.current;
+      if (putBrazier(g, x, y)) {
+        sound("thump");
+        particles.current.dust(x, y, "#dfeaf2", 9);
+        hold(null);
+        redraw();
+      } else sound("tick");
+      return;
+    }
     const def = FLOCK[kind];
     const moved = g.towers.find((b) => b.id === now.current.moving);
     if (moved) {
@@ -387,13 +440,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   };
   // A card can be tapped, to carry the bird to a second tap, or dragged straight out.
   const pressCard = useCallback(
-    (kind: FlockId, e: ReactPointerEvent) => {
+    (kind: Held, e: ReactPointerEvent) => {
       unlockAudio();
       if (now.current.moving) {
         hold(null);
         return;
       }
-      if (game.current.corn < FLOCK[kind].cost || isFull(game.current, kind)) {
+      const g = game.current;
+      if (kind === FIRE ? g.corn < BRAZIER.cost || g.braziers.length >= BRAZIER.most : g.corn < FLOCK[kind].cost || isFull(g, kind)) {
         sound("tick");
         return;
       }
@@ -445,13 +499,17 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     for (const b of game.current.towers) {
       // One on a bale stands higher, and the bale counts as part of her.
       const lift = liftOf(game.current.map, b);
-      if (Math.abs(at.x - b.x) > 26 || at.y < b.y - lift - 60 || at.y > b.y + 16) continue;
-      const dist = Math.hypot(at.x - b.x, at.y - (b.y - lift - 20));
-      if (dist < best) {
-        best = dist;
-        found = b.id;
+      // One who is out can be tapped where she is, or where she lives.
+      for (const [x, y, up] of [[b.x, b.y, lift], ...(b.out ? [[b.out.x, b.out.y, b.out.z]] : [])]) {
+        if (Math.abs(at.x - x) > 26 || at.y < y - up - 60 || at.y > y + 16) continue;
+        const dist = Math.hypot(at.x - x, at.y - (y - up - 20));
+        if (dist < best) {
+          best = dist;
+          found = b.id;
+        }
       }
     }
+    found ||= brazierAt(game.current, at.x, at.y)?.id ?? 0;
     if (found && found !== selected) sound("tap");
     setSelected(found);
   };
@@ -496,7 +554,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   }, []);
   const toggleAuto = useCallback(() => setAuto((a) => !a), []);
   const sellBird = useCallback((id: number) => {
-    if (sell(game.current, id)) {
+    if (sell(game.current, id) || takeUp(game.current, id)) {
       sound("crate");
       setSelected(0);
       redraw();
@@ -579,11 +637,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           else if (performance.now() - sentAt.current >= KEY_WAIT) early();
         } else if (e.key === "f" || e.key === "F") faster();
         else if ((e.key === "Delete" || e.key === "Backspace") && s.selected) sellBird(s.selected);
-        else if (TRICK_KEYS.includes(e.key.toLowerCase())) {
+        else if (e.key === "b" || e.key === "B") {
+          const g = game.current;
+          if (isWinter(g.map) && g.corn >= BRAZIER.cost && g.braziers.length < BRAZIER.most) hold(s.placing === FIRE ? null : FIRE);
+        } else if (TRICK_KEYS.includes(e.key.toLowerCase())) {
           const kind = FLOCK_ORDER[TRICK_KEYS.indexOf(e.key.toLowerCase())];
           if (ABILITIES[kind] && game.current.phase === "wave") doKind(kind);
         } else {
-          const i = "1234567890-=".indexOf(e.key);
+          const i = CARD_KEYS.indexOf(e.key.toLowerCase());
           if (i >= 0 && i < FLOCK_ORDER.length) {
             const kind = FLOCK_ORDER[i];
             if (game.current.corn >= FLOCK[kind].cost && !isFull(game.current, kind)) hold(s.placing === kind ? null : kind);
@@ -595,20 +656,23 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, [hold, faster, sellBird, send, early, doKind]);
   const yard = YARDS[g.map];
+  const piece = banner && setPieceOf(g.map, banner.n);
   const chosen = g.towers.find((b) => b.id === selected) ?? null;
   const full = crowded(g);
   const afford = affordable(g.corn) & ~full;
   const wet = atRisk(g).length;
-  const told = placing ?? hovered;
+  const fire = g.braziers.find((z) => z.id === selected);
+  const told = placing === FIRE ? null : (placing ?? hovered);
   const coming = !sheet && !placing && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
   let hint = "";
-  if (moving && placing) hint = `Put ${FLOCK[placing].breed === "rooster" ? "him" : "her"} down anywhere dry. It costs nothing.`;
+  if (moving && told) hint = `Put ${FLOCK[told].breed === "rooster" ? "him" : "her"} down anywhere dry. It costs nothing.`;
   else if (told) {
     const def = FLOCK[told];
     const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the water" : "on the grass";
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
-  } else if (armed && busy) {
+  } else if (placing === FIRE) hint = "Put it on the grass, near the ice.";
+  else if (armed && busy) {
     const trouble = warnings(g, store.met, new Set()).find((w) => w.wait);
     const them = trouble && RAIDERS[trouble.kind];
     hint = `Round ${last + 1} on top of what is here, for ${earlyCorn(g)} corn.${
@@ -616,9 +680,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     }${wet ? " It will rain, and the bank will flood." : ""}`;
   } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = `Pick a chicken on the right, then put her down beside the path. ${yard.tip ?? ""}`;
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
+  else if (busy && cryFor(g) && !(eggsOut(g) && g.eggs <= 0)) hint = cryFor(g);
   else if (busy && eggsOut(g))
     hint = g.eggs > 0 ? "A stoat has an egg. See it off before it gets back to the hedge." : "A stoat has your last egg! If it gets back to the hedge, that is the end.";
   else if (rainsNext(g) && (!busy || auto)) hint = wet ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
+  else if (busy && kingAbout(g)) hint = "The rat king gets raiders up again. See him off first.";
   return (
     <div className="game">
       <canvas
@@ -653,6 +719,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             </span>
           )}
         </div>
+        {isWinter(g.map) && <BrazierButton corn={g.corn} out={g.braziers.length} held={placing === FIRE} onPress={pressCard} />}
+        {isOn(g, "fog") && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
+        {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
+        {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className="hud right">
         <button
@@ -676,6 +746,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           {banner.early !== undefined && <small className="early">{`Sent early: +${banner.early} corn`}</small>}
           {rainsIn(g.map, banner.n) && !banner.boss && <small>Rain: the river is up</small>}
           {banner.boss && <small>Something big is coming</small>}
+          {piece && <small>{SET_PIECES[piece].text}</small>}
         </div>
       )}
       {coming.length > 0 && (
@@ -690,11 +761,13 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {hint && !sheet && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
-      <aside className={`side${chosen ? " picked" : ""}`}>
+      <aside className={`side${chosen || fire ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel g={g} t={chosen} dark={inDark(g, chosen)} hay={onBale(g.map, chosen)} corn={g.corn} keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} onMove={canMove(g, chosen) ? pickUp : undefined} bank={onBank(g.map, chosen)} onTrick={doTrick} />
+        ) : fire ? (
+          <BrazierPanel keeps={g.rules.includes("keeps")} onClose={() => setSelected(0)} onTake={() => sellBird(fire.id)} />
         ) : (
-          <Shop afford={afford} full={full} placing={placing} onPress={pressCard} onHover={setHovered} />
+          <Shop afford={afford} full={full} placing={placing === FIRE ? null : placing} onPress={pressCard} onHover={setHovered} />
         )}
         <Send
           map={g.map}

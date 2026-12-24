@@ -3,6 +3,7 @@ import { crow, hurt, isFlying, isUnder, pickTarget, restat, stick, stun, throwAt
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { HZ } from "./rounds";
 import { canSee } from "./trees";
+import { feetOf, nightFlight } from "./sorties";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -149,6 +150,26 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: () => 70,
     use: () => true,
   },
+  goose: {
+    name: "Sees red",
+    blurb: "Pecks 3 times as fast for 8 seconds, and stops even a boss.",
+    rest: 45,
+    lasts: 8,
+    reach: (b) => b.s.range,
+    use: (g, b) => inReach(g, b, b.s.range).some((r) => onFoot(g, r)),
+    during(s) {
+      s.rate *= 3;
+      s.speed *= 1.5;
+      s.grip = 1;
+    },
+  },
+  owl: {
+    name: "Night flight",
+    blurb: "Flies the whole path, and hits everybody on it once.",
+    rest: 60,
+    reach: () => ALL_OVER,
+    use: nightFlight,
+  },
 };
 
 /** Why a bird cannot do her trick now, or null if she can. */
@@ -171,7 +192,7 @@ export function useAbility(g: Game, id: number): boolean {
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
-  g.events.push({ t: "trick", x: b.x, y: b.y, r, kind: b.kind });
+  g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind });
   return true;
 }
 

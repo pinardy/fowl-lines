@@ -437,17 +437,6 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.card-role {
-  position: absolute;
-  left: 5px;
-  top: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #8a6a4e;
-}
-
 .card.poor {
   background: #bfae95;
   box-shadow: 0 3px #9c8b74;
@@ -1127,42 +1116,6 @@ button:focus-visible {
   align-self: flex-start;
 }
 
-.maps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 22px;
-}
-
-.map {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 10px 10px 12px;
-  border-radius: 16px;
-  background: var(--cream);
-  color: var(--ink);
-  text-align: left;
-  box-shadow: 0 6px 0 var(--cream-deep);
-}
-
-.map:active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 var(--cream-deep);
-}
-
-.thumb {
-  display: block;
-  border-radius: 10px;
-  margin-bottom: 6px;
-}
-
-.map-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 24px;
-}
-
 .grade {
   font-style: normal;
   font-size: 13px;
@@ -1181,17 +1134,6 @@ button:focus-visible {
 
 .grade.hard {
   background: var(--barn);
-}
-
-.map-blurb {
-  font-size: 16px;
-  line-height: 1.25;
-}
-
-.map-best {
-  font-size: 14px;
-  font-weight: 600;
-  color: #8a6a4e;
 }
 
 .title footer {
@@ -1319,14 +1261,6 @@ button:focus-visible {
   font-size: 21px;
 }
 
-.phone .card-role {
-  grid-area: role;
-  position: static;
-  font-size: 17px;
-  line-height: 20px;
-  letter-spacing: 0;
-}
-
 /* With a wide side panel the picture goes down the left. */
 .roomy .card {
   grid-template: "picture name" 28px "picture cost" 1fr "picture role" 26px / 74px 1fr;
@@ -1344,10 +1278,6 @@ button:focus-visible {
 
 .roomy .card-cost {
   font-size: 23px;
-}
-
-.roomy .card-role {
-  font-size: 19px;
 }
 
 /* A bird. */
@@ -1583,41 +1513,12 @@ button:focus-visible {
   font-size: 27px;
 }
 
-.phone .thumb {
-  width: 100% !important;
-  height: 236px !important;
-  object-fit: cover;
-}
-
-.phone .map-name {
-  font-size: 30px;
-}
-
 .phone .grade {
   font-size: 20px;
   border-radius: 14px;
 }
 
-.phone .map-blurb {
-  font-size: 23px;
-}
-
-.phone .map-best {
-  font-size: 20px;
-}
-
-/* Yards: four cards to a row on the title, and what the ground does for a bird, on her panel. */
-.maps {
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-block: auto;
-}
-
-.thumb {
-  width: 100% !important;
-  height: auto !important;
-}
-
+/* What the ground does for a bird, on her panel. */
 .footing {
   display: flex;
   justify-content: space-between;
@@ -1633,16 +1534,6 @@ button:focus-visible {
 .footing.dark {
   background: #26304f;
   color: var(--cream);
-}
-
-.phone .thumb {
-  height: auto !important;
-}
-
-.phone .map-name {
-  gap: 8px;
-  font-size: 26px;
-  white-space: nowrap;
 }
 
 .phone .grade {
@@ -1704,10 +1595,6 @@ button:focus-visible {
   line-height: 36px;
   text-align: center;
   color: var(--cream-deep);
-}
-
-.map {
-  position: relative;
 }
 
 .pinned {
@@ -2183,4 +2070,372 @@ button:focus-visible {
   padding: 0 20px;
   border-radius: 18px;
   font-size: 24px;
+}
+/* Slice "birds": a shop for fourteen, and a row of tricks for all of them.
+   Two columns of seven, or on a phone with a wide side panel, three of five. What a card leaves out, the hint says. */
+.shop {
+  grid-auto-rows: 73px;
+  gap: 6px 8px;
+}
+
+.card canvas {
+  margin-top: 1px;
+  width: 57px !important;
+  height: 40px !important;
+}
+
+.card-name {
+  line-height: 14px;
+}
+
+.card-cost {
+  line-height: 17px;
+}
+
+.phone .shop {
+  grid-auto-rows: 72px;
+  gap: 6px 8px;
+}
+
+.phone .card {
+  grid-template: "name name" 27px "picture cost" 1fr / 46px 1fr;
+}
+
+.phone .card canvas {
+  width: 50px !important;
+  height: 35px !important;
+}
+
+.phone .card-name {
+  font-size: 22px;
+  line-height: 26px;
+}
+
+.phone:not(.roomy) .card-cost {
+  gap: 0;
+  font-size: 22px;
+}
+
+.phone.roomy .shop {
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 102px;
+  gap: 7px;
+}
+
+.phone.roomy .card {
+  grid-template: "name" 27px "picture" 1fr "cost" 25px / 1fr;
+  justify-items: center;
+}
+
+.phone.roomy .card canvas {
+  width: 69px !important;
+  height: 48px !important;
+}
+
+/* They shrink to fit once there are more than ten. */
+.tricks {
+  max-width: 958px;
+}
+
+.tricks button {
+  flex: 0 1 68px;
+  min-width: 0;
+}
+
+.phone .tricks {
+  gap: 7px;
+}
+
+.phone .tricks button {
+  flex-basis: 86px;
+}
+
+/* Slice "winter": the seven yards on the title, and the brazier. */
+.yards {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  gap: 18px;
+}
+
+.yard-list {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 12px;
+}
+
+.yard-list button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7px 7px 0;
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--cream-deep);
+}
+
+.yard-list button.on {
+  background: var(--straw);
+  box-shadow: 0 5px 0 var(--straw-deep);
+}
+
+.yard-list canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-radius: 10px;
+  background: #70b962;
+  object-fit: cover;
+}
+
+.yard-list span {
+  flex: none;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* In the corner: held, or how far it got. */
+.yard-list .medal,
+.yard-list em {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+
+.yard-list em {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 17px;
+  background: var(--table-deep);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 34px;
+  text-align: center;
+}
+
+.yard-card {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--cream-deep);
+}
+
+.yard-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.yard-view > canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  background: #70b962;
+  object-fit: cover;
+}
+
+.yard-card .pinned {
+  left: 8px;
+  top: 8px;
+}
+
+.yard-card h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 34px;
+  line-height: 1.1;
+}
+
+.yard-card p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #7a5b40;
+}
+
+.yard-card .yard-blurb {
+  min-height: 2.5em;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+/* The picture says as much. */
+.phone .yard-card .yard-blurb {
+  display: none;
+}
+
+.yard-card .big {
+  flex: none;
+  width: 100%;
+}
+
+.yard-card .big:focus-visible {
+  outline-color: var(--ink);
+}
+
+.phone .title {
+  padding: 18px 30px;
+  gap: 14px;
+}
+
+.phone .title header p {
+  display: none;
+}
+
+.phone .mascot {
+  width: 84px;
+  height: 84px;
+}
+
+.phone .title h1 {
+  font-size: 66px;
+}
+
+.phone .yard-list span {
+  font-size: 25px;
+}
+
+.phone.roomy .yard-list span {
+  font-size: 29px;
+}
+
+.phone .yard-list em {
+  font-size: 25px;
+}
+
+.phone .yard-card h2 {
+  font-size: 40px;
+}
+
+.phone .yard-card .grade {
+  font-size: 24px;
+}
+
+.phone .yard-card p {
+  font-size: 26px;
+}
+
+.brazier-btn {
+  position: relative;
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 14px 0 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 20px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* The strip it is in is no use for anything else, so all of it is there to be tapped. */
+.brazier-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px -4px -30px;
+}
+
+.brazier-btn b {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.brazier-btn.poor {
+  background: #bfae95;
+  box-shadow: 0 3px 0 #9c8b74;
+}
+
+.brazier-btn.held {
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--cream-deep);
+}
+
+.panel.brazier .panel-head svg {
+  flex: none;
+  border-radius: 8px;
+}
+
+.panel.brazier .panel-head > svg {
+  background: var(--cream);
+}
+
+.panel.brazier .blurb {
+  font-size: 17px;
+}
+
+.phone .brazier-btn {
+  height: 50px;
+  border-radius: 25px;
+  font-size: 25px;
+}
+
+.phone .panel.brazier .blurb {
+  font-size: 25px;
+}
+
+/* Slice "rounds": fog, a full moon and the corn cart. The label by who is next, and the chip while it is on. */
+.next .piece {
+  margin-right: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.piece.fog {
+  background: #d5dfe5;
+  color: var(--ink);
+}
+
+.piece.moon {
+  background: #35427c;
+  color: #fbf5dc;
+}
+
+.piece.cart {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.chip.piece {
+  padding: 0 14px;
+  font-weight: 700;
+}
+
+.phone .next .piece {
+  font-size: 22px;
+}
+
+/* The label says as much, and who is coming needs the room. */
+.phone:not(.roomy) .next.odd > span {
+  display: none;
 }
