@@ -18,8 +18,8 @@ export const BALE = { half: 25, front: 14, back: 22, lift: 13 };
 /** The birds who do not need to see: Dot has the lantern, Rusty crows at everybody alike, and Olive is an owl. */
 const NEEDS_NO_LIGHT: readonly FlockId[] = ["dot", "rusty", "owl"];
 
-/** How far a Dot's light goes for whoever has to see by it, which is everywhere while her flare is up. */
-export const lightOf = (dot: Bird): number => (dot.power > 0 ? 2000 : dot.s.range);
+/** How far a Dot's light goes for whoever has to see by it, which is everywhere while her flare is up, and nowhere while a moth has it out. */
+export const lightOf = (dot: Bird): number => (dot.power > 0 ? 2000 : dot.dimUntil ? 0 : dot.s.range);
 
 /** Whether it is hard to see in this yard just now: for fog, or for the dark if there is no full moon. */
 export const isDim = (g: Game): boolean => isOn(g, "fog") || (YARDS[g.map].time === "night" && !isOn(g, "moon"));

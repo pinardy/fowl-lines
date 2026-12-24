@@ -75,6 +75,24 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  heron: {
+    text: "The last boss, and he takes every egg. He wades straight across the pond, and ducks any Puddles near him.",
+    bring: ["ziggy", "duke", "henrietta"],
+    ahead: 3,
+    grave: true,
+  },
+  moth: {
+    text: "The last boss, and she takes every egg. She flies up to put out Dot's lantern. Dot's Flare brings her down.",
+    bring: ["ziggy", "dot", "duke"],
+    ahead: 3,
+    grave: true,
+  },
+  lynx: {
+    text: "The last bosses, one down each path. See one off, and the other speeds up. Wear them both down together.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
 };
 
 /** Who to bring for a kind of raider. For some, anybody will do. */

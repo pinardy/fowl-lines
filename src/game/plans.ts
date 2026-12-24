@@ -62,6 +62,7 @@ const MILL_POND: Plan = {
   swap: { wolf: ["hawk", 2], weasel: ["magpie", 0.9], mole: ["mole", 0.6], badger: ["badger", 0.8], ratking: ["ratking", 0.5] },
   share: 1,
   bosses: 0.7,
+  boss: "heron",
 };
 
 /** Short Cut: small, quick and out of sight. */
@@ -88,6 +89,7 @@ const SHORT_CUT: Plan = {
   },
   swap: { fox: ["weasel", 0.8], badger: ["mole", 1.6], hawk: ["hawk", 0.6], magpie: ["weasel", 0.8] },
   share: 1,
+  boss: "moth",
 };
 
 /** Two Gaps: the quick ones come one way while the slow ones go the other, and they change over every two rounds. */
@@ -112,6 +114,7 @@ const TWO_GAPS: Plan = {
   share: 0.95,
   bosses: 0.5,
   split: true,
+  boss: "lynx",
 };
 
 /** Old Orchard: thieves, and what keeps close to the trees. */
@@ -226,14 +229,21 @@ function parted(groups: Group[], round: number): Group[] {
 const crowned = (groups: readonly Group[], boss?: RaiderId): readonly Group[] =>
   boss ? groups.map((group): Group => (group[0] === "bruin" ? [boss, group[1], group[2], group[3], group[4]] : group)) : groups;
 
+/** Those who come two at a time, one down each path. One of them in a plan is the pair. */
+const PAIRS: readonly RaiderId[] = ["lynx"];
+const paired = (groups: readonly Group[]): readonly Group[] =>
+  groups.flatMap(([kind, count, gap, after = 0, lane]): Group[] =>
+    PAIRS.includes(kind) ? Array.from({ length: count * 2 }, (_, i): Group => [kind, 1, 1, after + (i >> 1) * gap, i % 2]) : [[kind, count, gap, after, lane]],
+  );
+
 /** What comes in a round of a yard, given what the script has for that round. */
 export function planFor(map: number, round: number, script: readonly Group[]): readonly Group[] {
   const plan = PLANS[map];
   if (!plan) return script;
-  if (plan.own[round]) return crowned(plan.own[round], plan.boss);
+  if (plan.own[round]) return paired(crowned(plan.own[round], plan.boss));
   if (round <= SAME_UNTIL) return script;
   const groups = crowned(script, plan.boss).flatMap((group) => recast(plan, group));
-  return plan.split ? parted(groups, round) : groups;
+  return paired(plan.split ? parted(groups, round) : groups);
 }
 
 /** What some are worth on top of their own health: a bucket, and five piglets. */

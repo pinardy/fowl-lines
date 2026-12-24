@@ -147,10 +147,46 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 34,
     blurb: "The last boss. Stuns chickens near him, and takes every egg.",
   },
+  heron: {
+    id: "heron",
+    name: "Stilts",
+    hp: 1500,
+    speed: 20,
+    corn: 500,
+    eggs: 99,
+    bite: 120,
+    boss: true,
+    girth: 34,
+    blurb: "The last boss here. Wades straight across the pond, and ducks any Puddles near him.",
+  },
+  moth: {
+    id: "moth",
+    name: "Luna",
+    hp: 1850,
+    speed: 40,
+    corn: 500,
+    eggs: 99,
+    bite: 100,
+    boss: true,
+    girth: 34,
+    blurb: "The last boss here. Flies at Dot's lantern and puts it out, then sits down.",
+  },
+  lynx: {
+    id: "lynx",
+    name: "Twin lynx",
+    hp: 850,
+    speed: 20,
+    corn: 250,
+    eggs: 15,
+    bite: 80,
+    boss: true,
+    girth: 30,
+    blurb: "One of two last bosses. See one off, and the other goes nearly twice as fast.",
+  },
 };
 
 /** In the order they are met. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin", "heron", "moth", "lynx"];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
 export const BUCKET_HP = 8;

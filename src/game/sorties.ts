@@ -4,7 +4,7 @@ import { hurt, shove, show } from "./blows";
 import { liftOf } from "./ground";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
-import { isFlying, isUnder, pushedBack, raiderOf } from "./state";
+import { isFlying, isUnder, isWinged, pushedBack, raiderOf } from "./state";
 import { pathOf, pathsOf, pointAt } from "./yards";
 
 // The two who do not throw things but go themselves. Mabel the goose runs out from her nest, takes a raider by the leg
@@ -107,7 +107,7 @@ export function runGoose(g: Game, b: Bird, pace: number) {
   b.face = out.held ? prey.face : prey.x > out.x ? 1 : -1;
   if (out.held) {
     // What she has by the leg stays where everybody can see it.
-    if (RAIDERS[prey.kind].digs || RAIDERS[prey.kind].flies) show(g, prey, 2 / HZ);
+    if (RAIDERS[prey.kind].digs || isWinged(prey)) show(g, prey, 2 / HZ);
     if (s.haul && !RAIDERS[prey.kind].boss && gap(prey, b) < s.range) prey.d = pushedBack(g, prey, s.haul / HZ);
     if (b.cd <= 0) {
       b.cd = HZ / s.rate;
@@ -139,7 +139,8 @@ function runBrood(g: Game, b: Bird, out: Outing, run: number) {
 /** Olive hits somebody on her way past. */
 function pounce(g: Game, b: Bird, r: Raider) {
   const { s } = b;
-  const { flies, boss } = RAIDERS[r.kind];
+  const { boss } = RAIDERS[r.kind];
+  const flies = isWinged(r);
   b.out!.hit.push(r.id);
   b.act = 0;
   g.events.push({ t: "swoop", x: r.x, y: r.y - (isFlying(g, r) ? 34 : 8) });

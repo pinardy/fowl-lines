@@ -7,6 +7,7 @@ import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
+import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { putBack } from "./raccoon";
 import { RAIDERS } from "./raiders";
@@ -16,7 +17,7 @@ import { isUp, rainsIn } from "./river";
 import { HZ, queueFor, roundPay } from "./rounds";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
-import { everyBird } from "./state";
+import { everyBird, isWinged } from "./state";
 import { tickAbilities } from "./tricks";
 import { runBirds } from "./turns";
 import { ROUNDS } from "./yards";
@@ -91,10 +92,10 @@ export function playOn(g: Game) {
 function lightUp(g: Game) {
   for (const r of g.raiders) r.lit = false;
   for (const b of g.towers) {
-    if (b.kind !== "dot" || b.stunUntil > g.tick) continue;
+    if (b.kind !== "dot" || b.stunUntil > g.tick || b.dimUntil) continue;
     for (const r of g.raiders) {
       // A flare reaches everywhere, and dazzles what flies.
-      if (b.power > 0 && RAIDERS[r.kind].flies) r.shownUntil = Math.max(r.shownUntil, g.tick + 1);
+      if (b.power > 0 && isWinged(r)) r.shownUntil = Math.max(r.shownUntil, g.tick + 1);
       if (b.power > 0 || Math.hypot(r.x - b.x, r.y - b.y) <= b.s.range) r.lit = true;
     }
   }
@@ -116,6 +117,7 @@ export function step(g: Game) {
   while (g.queue.length && g.queue[0].at <= g.tick) spawn(g, g.queue.shift()!);
   if (g.phase === "wave") tickAbilities(g);
   // Lanterns first, so that everybody sees the same moles this tick.
+  relight(g);
   lightUp(g);
   tickKings(g);
   moveRaiders(g);

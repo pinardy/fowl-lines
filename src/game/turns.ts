@@ -52,7 +52,7 @@ export function runBirds(g: Game) {
     switch (b.kind) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ || isBuried(g, b)) break;
-        if (g.raiders.some((r) => r.hp > 0 && !isFlying(g, r) && r.lane === b.lane && Math.abs(r.d - b.d) < 15)) {
+        if (g.raiders.some((r) => r.hp > 0 && !r.off && !isFlying(g, r) && r.lane === b.lane && Math.abs(r.d - b.d) < 15)) {
           blast(g, b.x, b.y, s.splash, s.dmg, { air: false, under: true, from: b.id, honey: s });
           g.events.push({ t: "boom", x: b.x, y: b.y, r: s.splash, big: false });
           gone = !goesAgain(b) || gone;

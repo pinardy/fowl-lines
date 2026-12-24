@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { findTwin } from "./lynx";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, toughness } from "./rounds";
 import { YARDS, pathOf, pointAt } from "./yards";
@@ -63,6 +64,7 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   encore: 0,
   out: null,
   tally: 0,
+  dimUntil: 0,
 };
 
 /** The same for a raider. */
@@ -91,6 +93,10 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   shoved: 0,
   bird: null,
   risen: false,
+  off: 0,
+  lamp: 0,
+  twin: 0,
+  wild: false,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
@@ -117,5 +123,6 @@ export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: num
     stride: ((id + 1) * 1.7) % 6,
   };
   g.raiders.push(r);
+  findTwin(g, r);
   return r;
 }

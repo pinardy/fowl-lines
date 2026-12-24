@@ -1,6 +1,6 @@
 import type { Bird, Game, Raider } from "./types";
 import { hurt, shove, show } from "./blows";
-import { BOSS_TURNS } from "./bosses";
+import { BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
 import { frostShare, isSliding } from "./frost";
 import { mudShare } from "./ground";
@@ -14,7 +14,8 @@ import { isUp, wadeShare } from "./river";
 import { HZ } from "./rounds";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
-import { heading, isFlying, isUnder, onFoot } from "./state";
+import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
+import { stray } from "./strays";
 import { faceAlong, pathOf, pointAt } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
@@ -36,12 +37,12 @@ function smart(g: Game, r: Raider) {
 /** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
 function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (r.stunUntil > g.tick || r.windup > 0) return 0;
-  const { speed, flies } = RAIDERS[r.kind];
+  const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
-  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r);
+  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
-  if (flies && r.shownUntil > g.tick) v *= GROUNDED;
+  if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
   return r.dash > 0 ? v : v * (1 - grip);
@@ -49,6 +50,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
 
 /** The Tom just ahead of it, if there is one. It can go underneath him, unless he has dug in. */
 function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
+  if (r.off) return undefined;
   const under = isUnder(g, r);
   const reach = 16 + RAIDERS[r.kind].girth * 0.4;
   return toms.filter((b) => {
@@ -76,6 +78,7 @@ function bite(g: Game, r: Raider, tom: Bird) {
 
 /** Moves it along its path. */
 function walk(g: Game, r: Raider, v: number) {
+  if (r.off) return stray(g, r, v);
   const way = heading(r);
   r.v = v * way;
   r.d += r.v;

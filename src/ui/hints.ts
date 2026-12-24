@@ -32,7 +32,7 @@ interface Hands {
 function earlyHint(g: Game, met: readonly string[]): string {
   const trouble = warnings(g, met, new Set()).find((w) => w.wait);
   const them = trouble && RAIDERS[trouble.kind];
-  const look = them ? ` Look out for ${them.boss ? `${them.name}: you have nobody for him` : `${them.name.toLowerCase()}s: you have nobody for them`}.` : "";
+  const look = them ? ` Look out for ${them.boss ? `${them.name}: you have nobody ready` : `${them.name.toLowerCase()}s: you have nobody for them`}.` : "";
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? " It will rain, and the bank will flood." : ""}`;
 }
 

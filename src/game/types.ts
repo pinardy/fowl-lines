@@ -22,6 +22,8 @@ export interface Look {
   shell?: boolean;
   /** A lantern hanging from her beak. */
   lantern?: boolean;
+  /** It has gone out. */
+  unlit?: boolean;
 }
 
 /** What the chicken renderer needs to draw a bird. */
@@ -33,7 +35,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "heron" | "moth" | "lynx" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -310,6 +312,8 @@ export interface Bird extends Point {
   s: Stats;
   /** Raiders seen off. */
   tally: number;
+  /** Dot: her lantern is out until this tick, or 0 if it is lit. */
+  dimUntil: number;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -363,6 +367,12 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
+  /** The heron and the moth: not 0 while off the path. See strays.ts. */
+  off: number;
+  /** The Dot a moth has her eye on, the other one of a pair of lynxes, or 0, and whether that other one has been seen off. */
+  lamp: number;
+  twin: number;
+  wild: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -453,6 +463,8 @@ export type GameEvent =
   | { t: "friends" | "fed"; x: number; y: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
+  /** The heron has jabbed at the water, and got a Puddles. The moth has left the path, and put a lantern out. A lynx has lost her twin. */
+  | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
   | { t: "dash" | "won" | "lost" };
 
 /** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */

@@ -1,9 +1,12 @@
 import type { Game, Raider, RaiderId } from "./types";
+import { JAB_REACH, heron } from "./heron";
+import { lynx, lynxPace } from "./lynx";
+import { moth, mothPace } from "./moth";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
 
-// What the two bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him.
+// What the bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him. The rest have a file each.
 
 /** Reynard: how long he crouches, how long he runs, and the wait between runs. */
 const CROUCH = Math.round(0.9 * HZ);
@@ -48,4 +51,22 @@ function bruin(g: Game, r: Raider) {
 }
 
 /** What each of them does with a tick, unless he is seeing stars. */
-export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = { reynard, bruin };
+export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = {
+  reynard,
+  bruin,
+  heron,
+  moth,
+  lynx,
+};
+
+/** What the pace of some of them is multiplied by, for what they are up to. */
+export const BOSS_PACE: Partial<Record<RaiderId, (g: Game, r: Raider) => number>> = {
+  moth: mothPace,
+  lynx: lynxPace,
+};
+
+/** How far off somebody can be got at by one who is winding up, for the ring that warns of it. */
+export const WARNS: Partial<Record<RaiderId, number>> = {
+  bruin: SWAT_REACH,
+  heron: JAB_REACH,
+};

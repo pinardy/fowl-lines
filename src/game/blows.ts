@@ -2,11 +2,12 @@ import type { Bird, Game, Raider, Stats } from "./types";
 import { closest } from "./aim";
 import { halved } from "./honours";
 import { recover } from "./mischief";
+import { enrage } from "./lynx";
 import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
 import { HZ } from "./rounds";
-import { everyBird, isFlying, isUnder, pushedBack } from "./state";
+import { everyBird, isFlying, isUnder, isWinged, pushedBack } from "./state";
 
 // Everything that can be done to a raider: hurting it, pushing it back, holding it up, and showing it to the birds.
 
@@ -52,6 +53,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     if (by) by.tally++;
     recover(g, r);
     sitDown(g, r);
+    enrage(g, r);
     g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn });
     if (r.swarm && r.slowUntil > g.tick) swarmOn(g, r);
   }
@@ -110,7 +112,7 @@ export function blast(g: Game, x: number, y: number, radius: number, dmg: number
     hurt(g, r, dmg, { bucket: how.bucket, from: how.from });
     if (how.stun) stun(g, r, how.stun);
     if (how.honey?.slow) honey(g, r, how.honey);
-    if (how.ground && RAIDERS[r.kind].flies) show(g, r, how.ground);
+    if (how.ground && isWinged(r)) show(g, r, how.ground);
   }
 }
 

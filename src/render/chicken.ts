@@ -343,7 +343,7 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
     // It hangs straight down however she holds her head.
     ctx.translate(0.98 * r.headR, 0.62 * r.headR);
     ctx.rotate(-p.hrot - p.rot);
-    lantern(ctx);
+    lantern(ctx, L.unlit);
   }
   ctx.restore();
 
@@ -366,20 +366,20 @@ export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palett
   ctx.restore();
 }
 
-/** A tin lantern, lit, hanging from the origin by its handle. */
-function lantern(ctx: Ctx) {
+/** A tin lantern, lit unless it is out, hanging from the origin by its handle. */
+function lantern(ctx: Ctx, out?: boolean) {
   ctx.strokeStyle = "#4b5670";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.arc(0, 7, 6.5, Math.PI, 0);
   ctx.stroke();
-  oval(ctx, 0, 18, 17, 17, "rgba(255,226,140,0.35)");
+  if (!out) oval(ctx, 0, 18, 17, 17, "rgba(255,226,140,0.35)");
   ctx.fillStyle = "#4b5670";
   ctx.fillRect(-9, 7, 18, 4);
   ctx.fillRect(-9, 26, 18, 4);
-  ctx.fillStyle = "#ffe28c";
+  ctx.fillStyle = out ? "#232a3a" : "#ffe28c";
   ctx.fillRect(-7, 11, 14, 15);
-  oval(ctx, 0, 20, 2.8, 5, CARROT);
+  if (!out) oval(ctx, 0, 20, 2.8, 5, CARROT);
 }
 
 /** Where on her body the rosette is pinned, as a share of its width, and how big it is: the same on every bird, so it reads the same. */

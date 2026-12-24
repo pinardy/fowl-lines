@@ -1,5 +1,6 @@
 import type { Bird, Game, PerkId, Point, Raider } from "./types";
 import { RAIDERS } from "./raiders";
+import { isAloft } from "./strays";
 import { pathOf } from "./yards";
 
 // What everybody asks about a game as it stands. Nothing here changes one, or needs any of the other rules to answer.
@@ -20,9 +21,11 @@ export const has = (g: Game, id: PerkId): boolean => g.perks.includes(id);
 const isShown = (g: Game, r: Raider): boolean => r.lit || r.shownUntil > g.tick;
 /** Underground, where nothing can aim at it. */
 export const isUnder = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].digs && !isShown(g, r);
-export const isFlying = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].flies && r.shownUntil <= g.tick;
-/** Whether what is on the path makes a difference to a raider: not in the air, underground, or at a run. */
-export const onFoot = (g: Game, r: Raider): boolean => r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
+/** Whether it has wings to be brought down off: always, for some, and for the moth while she is up. */
+export const isWinged = (r: Raider): boolean => !!RAIDERS[r.kind].flies || isAloft(r);
+export const isFlying = (g: Game, r: Raider): boolean => isWinged(r) && r.shownUntil <= g.tick;
+/** Whether what is on the path makes a difference to a raider: not in the air, underground, at a run, or off it altogether. */
+export const onFoot = (g: Game, r: Raider): boolean => !r.off && r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
 
 /** Where a bird has her feet, which for Mabel is wherever she has run to. Olive's are off the ground, so hers count from her post. */
 export const feetOf = (b: Bird): Point => (b.kind === "goose" && b.out ? { x: b.out.x, y: b.out.y } : { x: b.x, y: b.y });

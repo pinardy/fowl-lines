@@ -90,6 +90,24 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y, e.r, BARN, 0, 20);
         p.thump(e.x, e.y, 40, soil);
         break;
+      case "jab":
+        p.drops(e.x, e.y, "#cfe8f2", 8);
+        break;
+      case "dunk":
+        p.drops(e.x, e.y - 14, "#cfe8f2", 14);
+        p.ring(e.x, e.y, 44, "#cfe8f2");
+        break;
+      case "flit":
+        p.dust(e.x, e.y - 20, "#eef5d2", 8);
+        break;
+      case "dim":
+        p.dust(e.x, e.y - 24, "#eef5d2", 12);
+        p.word(e.x, Math.max(80, e.y - 142), "Lantern out", "#f6a08e", 18);
+        break;
+      case "howl":
+        p.ring(e.x, e.y - 20, 90, BARN, 0, 24);
+        p.ring(e.x, e.y - 20, 60, BARN, 0, 20);
+        break;
       case "up":
         p.stars(e.x, e.y - 30, STRAW, 10);
         p.ring(e.x, e.y - 20, 34, STRAW);
