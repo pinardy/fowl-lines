@@ -1,6 +1,6 @@
 # 🐔 Fowl Lines
 
-A farmyard tower defence in the style of Bloons TD. Foxes, weasels, moles, hawks and two bosses follow a winding path to the henhouse, and you spend corn to line it with chickens. Three yards of thirty rounds, playable by touch or mouse.
+A farmyard tower defence in the style of Bloons TD. Foxes, weasels, moles, hawks and two bosses follow a winding path to the henhouse, and you spend corn to line it with chickens. Four yards of thirty rounds, playable by touch or mouse.
 
 ## Running it
 

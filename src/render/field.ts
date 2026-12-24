@@ -1,6 +1,7 @@
 import type { Daylight, Path, Pond } from "../game/types";
-import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf } from "../game/yards";
+import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { BARN, BARN_DEEP, CREAM, CREAM_DEEP, STRAW, STRAW_DEEP } from "../palette";
+import { paintBale, paintMud } from "./ground";
 import { oval } from "./things";
 
 // The yard itself, painted once for each size of screen: sky, hills and a fence behind; the henhouse
@@ -257,12 +258,14 @@ function pond(ctx: Ctx, p: Pond, n: number) {
   }
 }
 
-function tracePath(ctx: Ctx, map: number) {
-  const path = pathOf(map);
+/** Every path in one go, so that where two of them meet there is no seam. */
+function tracePaths(ctx: Ctx, map: number) {
   ctx.beginPath();
-  ctx.moveTo(path.xs[0], path.ys[0]);
-  for (let i = 2; i < path.n; i += 2) ctx.lineTo(path.xs[i], path.ys[i]);
-  ctx.lineTo(path.xs[path.n - 1], path.ys[path.n - 1]);
+  for (const path of pathsOf(map)) {
+    ctx.moveTo(path.xs[0], path.ys[0]);
+    for (let i = 2; i < path.n; i += 2) ctx.lineTo(path.xs[i], path.ys[i]);
+    ctx.lineTo(path.xs[path.n - 1], path.ys[path.n - 1]);
+  }
 }
 
 /** Paints a whole yard, all but the hedge. */
@@ -310,10 +313,10 @@ export function paintYard(ctx: Ctx, map: number) {
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
   for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
-  // The path: its edges, then the trodden middle.
+  // The paths: their edges, then the trodden middle.
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
-  tracePath(ctx, map);
+  tracePaths(ctx, map);
   ctx.strokeStyle = "#5c9f58";
   ctx.lineWidth = PATH_HALF * 2 + 12;
   ctx.stroke();
@@ -326,16 +329,19 @@ export function paintYard(ctx: Ctx, map: number) {
   ctx.strokeStyle = "#d3ad7a";
   ctx.lineWidth = PATH_HALF * 0.9;
   ctx.stroke();
-  // Pebbles along it.
-  const path = pathOf(map);
-  for (let i = 6; i < path.n - 6; i += 3) {
-    if (rnd() < 0.45) continue;
-    const dx = path.xs[i + 1] - path.xs[i];
-    const dy = path.ys[i + 1] - path.ys[i];
-    const off = (rnd() - 0.5) * PATH_HALF * 1.6;
-    const len = Math.hypot(dx, dy) || 1;
-    oval(ctx, path.xs[i] - (dy / len) * off, path.ys[i] + (dx / len) * off, 1.6 + rnd() * 3.4, 1 + rnd() * 1.8, rnd() > 0.5 ? "#b98a5a" : "#dcc08f", rnd() * 3);
-  }
+  // Pebbles along them.
+  const paths = pathsOf(map);
+  for (const path of paths)
+    for (let i = 6; i < path.n - 6; i += 3) {
+      if (rnd() < 0.45) continue;
+      const dx = path.xs[i + 1] - path.xs[i];
+      const dy = path.ys[i + 1] - path.ys[i];
+      const off = (rnd() - 0.5) * PATH_HALF * 1.6;
+      const len = Math.hypot(dx, dy) || 1;
+      oval(ctx, path.xs[i] - (dy / len) * off, path.ys[i] + (dx / len) * off, 1.6 + rnd() * 3.4, 1 + rnd() * 1.8, rnd() > 0.5 ? "#b98a5a" : "#dcc08f", rnd() * 3);
+    }
+  const loose = scatter(501 + map * 31);
+  for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {
     const x = WALL + 34 + rnd() * (w - WALL - 34);
@@ -344,7 +350,7 @@ export function paintYard(ctx: Ctx, map: number) {
     for (const p of yard.ponds) {
       if (((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1) wet = true;
     }
-    if (wet || onPath(path, x, y)) continue;
+    if (wet || paths.some((path) => onPath(path, x, y))) continue;
     if (rnd() < 0.22 && x < HEDGE) {
       oval(ctx, x, y, 2.6, 2.6, CREAM);
       oval(ctx, x, y, 1.1, 1.1, STRAW);
@@ -361,10 +367,11 @@ export function paintYard(ctx: Ctx, map: number) {
     ctx.lineTo(x, y - 7);
     ctx.stroke();
   }
-  // The fence, the henhouse, and the evening over all of it.
+  for (const bale of yard.bales) paintBale(ctx, bale, loose);
+  // The fence, the henhouse, and the evening over all of it. The paths all end at the one door.
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
-  henhouse(ctx, path.ys[path.n - 1]);
+  henhouse(ctx, paths[0].ys[paths[0].n - 1]);
   if (sky.wash) {
     ctx.globalCompositeOperation = "multiply";
     rect(ctx, 0, ground, w, HEIGHT - ground, sky.wash);
@@ -393,6 +400,36 @@ function paintHedge(ctx: Ctx, map: number) {
     oval(ctx, x - r * 0.3, y - r * 0.36, r * 0.34, r * 0.2, tip, -0.5);
   }
   for (let i = 0; i < 16; i++) oval(ctx, HEDGE + 8 + rnd() * 30, HORIZON + rnd() * (HEIGHT - HORIZON), 5, 2.6, tip, -0.6 + rnd() * 0.5);
+}
+
+/** The dark over a night yard, away from any lantern: from the grass down, so the sky and the skyline keep their light. */
+const GLOOM = "rgba(9,12,40,0.42)";
+/** How much of a lantern's reach is properly lit, before it starts to fail. */
+const LIT_TO = 0.92;
+
+/** Lays the dark over a night yard, with a hole in it for each lantern. */
+export function paintGloom(ctx: Ctx, k: number, lamps: readonly { x: number; y: number; r: number }[]) {
+  const c = document.createElement("canvas");
+  c.width = Math.round(WIDTH * k);
+  c.height = Math.round(HEIGHT * k);
+  const dark = c.getContext("2d")!;
+  dark.setTransform(k, 0, 0, k, 0, 0);
+  rect(dark, 0, HORIZON + 10, WIDTH, HEIGHT, GLOOM);
+  dark.globalCompositeOperation = "destination-out";
+  for (const { x, y, r } of lamps) {
+    const hole = dark.createRadialGradient(x, y, 0, x, y, r);
+    hole.addColorStop(0, "#000");
+    hole.addColorStop(LIT_TO, "#000");
+    hole.addColorStop(1, "rgba(0,0,0,0)");
+    dark.fillStyle = hole;
+    dark.beginPath();
+    dark.arc(x, y, r, 0, Math.PI * 2);
+    dark.fill();
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(c, 0, 0);
+  ctx.restore();
 }
 
 export interface Backdrop {

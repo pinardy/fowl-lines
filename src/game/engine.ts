@@ -1,4 +1,5 @@
-import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Raider, Shot, Spot, Stats } from "./types";
+import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Point, Raider, Shot, Spot, Stats } from "./types";
+import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
@@ -63,9 +64,11 @@ export function revive(kept: Game): Game {
   return g;
 }
 
-/** Whether a bird can be put down at a place, and if not, why. A bird for the path is moved to the middle of it. */
+/** Whether a bird can be put down at a place, and if not, why. A bird for the path is moved to the middle of it, and one near a bale on to that. */
 export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   const def = FLOCK[kind];
+  const bale = def.ground === "grass" && baleNear(g.map, x, y);
+  if (bale) ({ x, y } = bale);
   const yard = YARDS[g.map];
   const near = nearestLane(g.map, x, y);
   const path = pathOf(g.map, near.lane);
@@ -95,14 +98,20 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   return { ...spot, ok: true };
 }
 
-/** Works out every bird's numbers again: her own upgrades, then the best rally and the best beacon she stands in. */
+/**
+ * Works out every bird's numbers again: her own upgrades and the bale she is on, then the best rally and the best beacon
+ * she stands in, then the dark. Lanterns are done first time round, so it does not matter who was put down when.
+ */
 function restat(g: Game) {
-  for (const b of g.towers) b.s = statsOf(b.kind, b.up);
+  for (const b of g.towers) {
+    b.s = statsOf(b.kind, b.up);
+    b.s.range *= hayShare(g.map, b);
+  }
   for (const b of g.towers) {
     let rally = 0;
     let beacon = 0;
     for (const other of g.towers) {
-      if (other === b || (!other.s.rally && !other.s.beacon) || Math.hypot(other.x - b.x, other.y - b.y) > statsOf(other.kind, other.up).range) continue;
+      if (other === b || (!other.s.rally && !other.s.beacon) || Math.hypot(other.x - b.x, other.y - b.y) > statsOf(other.kind, other.up).range * hayShare(g.map, other)) continue;
       rally = Math.max(rally, other.s.rally);
       beacon = Math.max(beacon, other.s.beacon);
     }
@@ -111,7 +120,16 @@ function restat(g: Game) {
       if (b.s.every) b.s.every /= 1 + rally;
     }
     if (beacon && b.kind !== "dot") b.s.range *= 1 + beacon;
+    if (inDark(g, b)) b.s.range *= 1 - DARK;
   }
+}
+
+/** What a bird would be able to do if she were put down at a place, with the ground and her neighbours counted in, and whether it is dark there. */
+export function statsAt(g: Game, kind: FlockId, { x, y }: Point): { s: Stats; dark: boolean } {
+  const her = { id: 0, kind, x, y, up: [0, 0] } as unknown as Bird;
+  const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her] };
+  restat(then);
+  return { s: her.s, dark: inDark(then, her) };
 }
 
 /** Puts a bird down, if she can go there and there is corn for her. */
@@ -367,6 +385,8 @@ function moveRaiders(g: Game) {
     if (r.dash > 0) v *= 4;
     else if (r.slowUntil > g.tick) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
+    // Mud is only for those on foot, and does no more to a run than honey does.
+    if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= mudShare(g.map, r);
     if (dizzy || r.windup > 0) v = 0;
     // A Tom just ahead stops it, unless it is going underneath him.
     let inWay: Bird | null = null;
@@ -418,7 +438,9 @@ function pickTarget(g: Game, b: Bird): Raider | null {
     if (dx > range || dx < -range || dy > range || dy < -range || !canAim(g, b.kind, r)) continue;
     const dist = Math.hypot(dx, dy);
     if (dist > range) continue;
-    let score = b.aim === "first" ? r.d : b.aim === "last" ? -r.d : b.aim === "close" ? -dist : (r.hp + r.bucket) * 10000 + r.d;
+    // How near the henhouse it is, which is not how far it has come when one path is longer than another.
+    const along = r.d - pathOf(g.map, r.lane).length;
+    let score = b.aim === "first" ? along : b.aim === "last" ? -along : b.aim === "close" ? -dist : (r.hp + r.bucket) * 10000 + r.d;
     // Clover would sooner have one with no honey on it yet.
     if (b.kind === "clover" && r.slowUntil - g.tick < 30) score += 1000000000;
     if (score > top) {
@@ -430,14 +452,14 @@ function pickTarget(g: Game, b: Bird): Raider | null {
 }
 
 /** Where a bird's shots leave from. */
-const beakOf = (b: Bird) => ({ x: b.x + b.face * 9, y: b.y - 32 * FLOCK[b.kind].size * (FLOCK[b.kind].breed === "chick" ? 0.6 : 1) });
+const beakOf = (g: Game, b: Bird) => ({ x: b.x + b.face * 9, y: b.y - liftOf(g.map, b) - 32 * FLOCK[b.kind].size * (FLOCK[b.kind].breed === "chick" ? 0.6 : 1) });
 
 function throwAt(g: Game, b: Bird, r: Raider) {
   const def = FLOCK[b.kind];
   const s = b.s;
   const path = pathOf(g.map, r.lane);
   if (Math.abs(r.x - b.x) > 6) b.face = r.x > b.x ? 1 : -1;
-  const from = beakOf(b);
+  const from = beakOf(g, b);
   b.act = 0;
   b.cd = Math.max(2, Math.round(HZ / s.rate));
   g.events.push({ t: "throw", kind: def.shot! });

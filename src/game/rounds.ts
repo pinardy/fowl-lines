@@ -171,10 +171,13 @@ export function kindsIn(round: number): RaiderId[] {
     .filter((kind, i, all) => all.indexOf(kind) === i);
 }
 
-/** Every raider in a round, with the tick each one comes out of the hedge. They take the yard's paths in turn. */
+/**
+ * Every raider in a round, with the tick each one comes out of the hedge. They take the yard's paths in turn. Which path
+ * is first changes every two rounds, or a boss who comes alone (rounds 20 and 30) would always come the same way.
+ */
 export function queueFor(round: number, tick: number, lanes: number = 1): Coming[] {
   const groups = round <= ROUNDS ? SCRIPT[round - 1] : beyond(round);
   const queue: Coming[] = [];
-  for (const [kind, count, gap, after = 0] of groups) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: i % lanes });
+  for (const [kind, count, gap, after = 0] of groups) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: (i + (round >> 1)) % lanes });
   return queue.sort((a, b) => a.at - b.at);
 }

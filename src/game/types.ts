@@ -146,6 +146,13 @@ export interface Pond extends Point {
   ry: number;
 }
 
+/** A stretch of a path that is all mud, from one place along it to another. */
+export interface Mud {
+  lane: number;
+  from: number;
+  to: number;
+}
+
 export type Daylight = "day" | "dusk" | "night";
 
 export interface Yard {
@@ -159,6 +166,11 @@ export interface Yard {
   /** The ways in, each from beyond the hedge to the henhouse. Most yards have one. */
   lanes: [x: number, y: number][][];
   ponds: Pond[];
+  /** Hay bales, by their middles. A grass bird can be put on one, and sees further from up there. */
+  bales: Point[];
+  mud: Mud[];
+  /** What is different about this yard, for the first hint. */
+  tip?: string;
 }
 
 /** A path worked out as points an even step apart. */

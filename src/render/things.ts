@@ -35,7 +35,7 @@ function roundRect(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
   ctx.closePath();
 }
 
-function fillRound(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) {
+export function fillRound(ctx: Ctx, x: number, y: number, w: number, h: number, r: number, fill: string) {
   ctx.fillStyle = fill;
   roundRect(ctx, x, y, w, h, r);
   ctx.fill();
