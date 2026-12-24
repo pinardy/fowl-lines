@@ -47,6 +47,8 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     gate: freshGate(map),
     season: null,
     guest: null,
+    sat: 0,
+    gift: null,
     events: [],
   };
 }
@@ -72,6 +74,7 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   out: null,
   tally: 0,
   dimUntil: 0,
+  sits: 0,
 };
 
 /** The same for a raider. */

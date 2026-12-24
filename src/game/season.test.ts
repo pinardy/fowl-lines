@@ -4,6 +4,7 @@ import { heldBack, tricksIn } from "./abilities";
 import { place, sell, sellPrice, setAim, spotFor, upgrade } from "./birds";
 import { playOn, sendRound, step } from "./engine";
 import { newGame } from "./fresh";
+import { canSit, sit } from "./hatch";
 import { RULES } from "./honours";
 import { EGGS_BACK, LEG, lastRound, legCorn, legRounds, ownRound, payIn, toughIn } from "./legs";
 import { marketAfter } from "./market";
@@ -318,5 +319,40 @@ describe("no tricks", () => {
       // Her rosettes are as good as ever.
       expect(upgrade(g, b.id, 0)).toBe(true);
     }
+  });
+});
+
+/** A Henrietta in the first place there is for one. */
+const henIn = (g: Game) => {
+  for (let x = 100; x < 940; x += 20) for (let y = 110; y < 700; y += 20) if (spotFor(g, "henrietta", x, y).ok) return put(g, "henrietta", x, y);
+  throw new Error("nowhere to put her");
+};
+
+describe("an egg under a hen in a season", () => {
+  it("can be given in time to hatch before the leg is over, and is not one the nests would make up for later", () => {
+    const g = newSeason([], 3);
+    Object.assign(g, { corn: 1000, round: 1, sent: 1 });
+    const hen = henIn(g);
+    expect(canSit(g, hen)).toBe(false);
+    g.round = g.sent = 2;
+    expect(canSit(g, hen)).toBe(true);
+    g.round = g.sent = 7;
+    expect(canSit(g, hen)).toBe(false);
+    g.round = g.sent = 6;
+    expect(sit(g, hen.id)).toBe(true);
+    Object.assign(g, { phase: "won", round: 10 });
+    expect(nextLeg(g, hen.id, 4)).toMatchObject({ sat: 1, eggs: Math.min(30, g.eggs + 3) });
+  });
+
+  it("does not make way for the bird who came along, though they are the same kind", () => {
+    const g = newSeason([], 3);
+    g.corn = 1000;
+    const hen = henIn(g);
+    g.phase = "won";
+    const next = nextLeg(g, hen.id, 4);
+    next.gift = "henrietta";
+    const spot = henIn(newGame(next.map));
+    expect(settle(next, spot.x, spot.y)).not.toBeNull();
+    expect(next).toMatchObject({ gift: "henrietta", guest: null });
   });
 });

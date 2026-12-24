@@ -1,0 +1,276 @@
+/* An egg under a hen: the button in her panel, which sits beside the one that sells her, and whoever hatches. And the stars
+   of an old hand. */
+.parting {
+  margin-top: auto;
+  display: flex;
+  gap: 7px;
+}
+
+.parting > .sell,
+.parting > .not-sold {
+  flex: 1;
+  margin: 0;
+}
+
+.egg-corner {
+  flex: none;
+  position: relative;
+  width: 84px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.egg-corner svg {
+  width: 40px;
+  height: 31px;
+}
+
+button.egg-corner {
+  height: 52px;
+  background: var(--leaf);
+  box-shadow: 0 3px 0 #1f6b52;
+}
+
+button.egg-corner svg {
+  width: 62px;
+  height: 46px;
+}
+
+button.egg-corner:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1f6b52;
+}
+
+.egg-corner + .sell,
+.egg-corner + .not-sold {
+  align-self: center;
+}
+
+.egg-corner + .not-sold {
+  line-height: 18px;
+  text-wrap: balance;
+}
+
+/* One for each round, filled in as they are held. */
+.egg-corner span {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.egg-corner i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--straw);
+}
+
+.egg-corner i.on {
+  background: var(--straw);
+}
+
+.phone .egg-corner {
+  height: 46px;
+}
+
+.phone .egg-corner svg {
+  width: 44px;
+  height: 36px;
+}
+
+.phone .egg-corner i {
+  width: 12px;
+  height: 12px;
+}
+
+.phone.roomy .egg-corner + .not-sold {
+  line-height: 44px;
+}
+
+.phone button.egg-corner {
+  height: 64px;
+}
+
+.phone button.egg-corner svg {
+  width: 66px;
+  height: 52px;
+}
+
+/* Next to the egg there is only room for it on two lines. */
+.phone:not(.roomy) .egg-corner + .sell {
+  height: 46px;
+  flex-wrap: wrap;
+  align-content: center;
+  padding: 0 22px;
+  border-radius: 16px;
+  font-size: 20px;
+  line-height: 1.05;
+}
+
+.phone:not(.roomy) button.egg-corner + .sell {
+  height: 62px;
+  font-size: 22px;
+}
+
+.phone:not(.roomy) .egg-corner + .not-sold {
+  height: 46px;
+  border-radius: 16px;
+  font-size: 20px;
+  line-height: 23px;
+}
+
+/* A panel with this much to say has no room for a trick that is still to come, or cannot be done before the next round. */
+.panel:has(.footing):has(.friend):has(button.egg-corner) .trick,
+.panel:has(.footing):has(.friend):has(.egg-corner) .trick-to-come {
+  display: none;
+}
+
+.panel:has(.egg-corner) .path {
+  min-height: 0;
+}
+
+.panel-head .stars {
+  display: inline-flex;
+  gap: 1px;
+  margin-left: 5px;
+  vertical-align: -2px;
+}
+
+.stars svg {
+  width: 14px;
+  height: 14px;
+  fill: var(--straw);
+}
+
+.phone .stars svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* No room beside the count, so they are pinned to her picture. */
+.phone:not(.roomy) .panel-head {
+  position: relative;
+}
+
+.phone:not(.roomy) .panel-head .stars {
+  position: absolute;
+  left: 4px;
+  bottom: 0;
+  width: 53px;
+  margin: 0;
+  gap: 0;
+  justify-content: center;
+}
+
+.phone:not(.roomy) .stars svg {
+  width: 18px;
+  height: 18px;
+  stroke: var(--ink);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+/* Free, for whoever has hatched. */
+.card.gift {
+  background: #d5ecc9;
+  box-shadow:
+    0 3px 0 var(--leaf),
+    0 0 0 3px var(--leaf);
+}
+
+.card-cost .free {
+  color: #1f6b52;
+}
+
+.hatched {
+  position: absolute;
+  width: 320px;
+  margin-left: -160px;
+  transform: translateY(-100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 var(--ink);
+  pointer-events: none;
+  animation: hatched var(--hello) ease-in both;
+}
+
+.hatched b {
+  font-size: 30px;
+  text-shadow: 0 3px 0 var(--ink);
+}
+
+.hatched span {
+  color: var(--straw);
+}
+
+.phone .hatched {
+  font-size: 25px;
+}
+
+.phone .hatched b {
+  font-size: 34px;
+}
+
+.hatched .rays {
+  position: absolute;
+  top: -42px;
+  width: 210px;
+  height: 210px;
+  fill: rgba(240, 194, 79, 0.75);
+  animation: turn 9s linear infinite;
+}
+
+.hatched canvas {
+  position: relative;
+  margin-bottom: -26px;
+  animation: peep 0.7s 0.25s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.hatched .shell {
+  position: relative;
+  width: 104px;
+  height: 50px;
+  margin-bottom: 4px;
+}
+
+@keyframes hatched {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%) scale(0.4);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: translateY(-100%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--off-x), calc(var(--off-y) - 100%)) scale(0.3);
+  }
+}
+
+@keyframes peep {
+  0% {
+    clip-path: inset(0 0 45% 0);
+    transform: translateY(58px) scale(0.6);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}

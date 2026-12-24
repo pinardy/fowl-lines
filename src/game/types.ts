@@ -151,6 +151,8 @@ export interface Stats {
   calls: number;
   /** A raider Olive leaves with less than this share of its health gives up. */
   daunt: number;
+  /** The stars that are counted in (see hands.ts). */
+  stars: number;
 }
 
 export interface Upgrade {
@@ -357,6 +359,8 @@ export interface Bird extends Point {
   tally: number;
   /** Dot: her lantern is out until this tick, or 0 if it is lit. */
   dimUntil: number;
+  /** Rounds still to be held before the egg under her hatches, or 0 without one (see hatch.ts). */
+  sits: number;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -534,6 +538,11 @@ export type GameEvent =
   | { t: "pinched" | "repaid" | "flown"; x: number; y: number; n: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
+  /** An egg has been put under a bird, and somebody has come out of it. */
+  | { t: "sat"; x: number; y: number }
+  | { t: "hatched"; x: number; y: number; kind: FlockId }
+  /** A bird has earned another star, which makes this many. */
+  | { t: "star"; x: number; y: number; n: number }
   /** The heron has jabbed at the water, and got a Puddles. The moth has left the path, and put a lantern out. A lynx has lost her twin. */
   | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
   | { t: "dash" | "won" | "lost" }
@@ -628,6 +637,9 @@ export interface Game {
   season: Season | null;
   /** The bird who came along from the leg before, until she is put down. */
   guest: Bird | null;
+  /** Eggs that have ever been put under a hen, and who has hatched and is waiting to be put down for nothing. */
+  sat: number;
+  gift: FlockId | null;
   events: GameEvent[];
 }
 

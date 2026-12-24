@@ -50,7 +50,7 @@ const flockOf = (g: Game): Bird[] => (g.guest ? [...g.towers, g.guest] : g.tower
 export function nextLeg(g: Game, id: number, seed: number): Game {
   const next = setOut({ ...g.season!, leg: g.season!.leg + 1 }, g.rules, seed);
   // The counts at the end are for the whole season.
-  Object.assign(next, { eggs: eggsNext(g), eggsLost: g.eggsLost, seenOff: g.seenOff });
+  Object.assign(next, { eggs: eggsNext(g), eggsLost: g.eggsLost, seenOff: g.seenOff, sat: g.sat });
   const b = flockOf(g).find((t) => t.id === id);
   // As good as new, but for what she has learnt. Nothing has been spent on her here, so selling her brings in nothing.
   if (b) next.guest = { ...NEW_BIRD, id: GUEST, kind: b.kind, x: 0, y: 0, up: [...b.up], face: 1, spent: 0, aim: b.aim, tally: b.tally, s: statsOf(b.kind, b.up) };
@@ -94,12 +94,13 @@ export const guestSpot = (g: Game, x: number, y: number): Spot => spotFor({ ...g
 
 /** Puts her down, for nothing. */
 export function settle(g: Game, x: number, y: number): Bird | null {
-  const { guest, corn } = g;
+  const { guest, corn, gift } = g;
   if (!guest || !guestSpot(g, x, y).ok) return null;
   g.guest = null;
   g.corn = Infinity;
   const b = place(g, guest.kind, x, y);
-  g.corn = corn;
+  // She was not bought, and is not the one who has hatched either.
+  Object.assign(g, { corn, gift });
   if (!b) {
     g.guest = guest;
     return null;

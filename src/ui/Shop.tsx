@@ -31,15 +31,16 @@ export const Shop = memo(function Shop({ prices, afford, full, placing, onPress,
       {FLOCK_ORDER.map((kind, i) => {
         const def = FLOCK[kind];
         const most = !!(full & (1 << i));
+        const free = !most && costs[i] === "0";
         const poor = most || !(afford & (1 << i));
         return (
           <button
             key={kind}
-            className={`card${poor ? " poor" : ""}${placing === kind ? " held" : ""}`}
+            className={`card${poor ? " poor" : ""}${placing === kind ? " held" : free ? " gift" : ""}`}
             onPointerDown={(e) => onPress(kind, e)}
             onPointerEnter={(e) => e.pointerType === "mouse" && onHover(kind)}
             onPointerLeave={() => onHover(null)}
-            aria-label={`${def.name}, ${def.role}, ${costs[i]} corn. ${def.tip}`}
+            aria-label={`${def.name}, ${def.role}, ${free ? "free" : `${costs[i]} corn`}. ${def.tip}`}
             aria-pressed={placing === kind}
             title={`${CARD_KEYS[i].toUpperCase()}  ${def.tip}`}
           >
@@ -48,6 +49,8 @@ export const Shop = memo(function Shop({ prices, afford, full, placing, onPress,
             <span className={`card-cost${+costs[i] < def.cost ? " cheap" : ""}`}>
               {most ? (
                 `${PAIR} of ${PAIR}`
+              ) : free ? (
+                <span className="free">Free</span>
               ) : (
                 <>
                   <Corn size={15} />

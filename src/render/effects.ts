@@ -54,6 +54,19 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "lay":
         p.word(e.x, e.y - 50, "+1 egg", CREAM, 17);
         break;
+      case "sat":
+        p.word(e.x, e.y - 50, "-1 egg", CREAM, 17);
+        p.dust(e.x, e.y, STRAW, 7);
+        break;
+      case "hatched":
+        p.shards(e.x, e.y - 8, [CREAM, CREAM_DEEP], 12, 3.4);
+        p.stars(e.x, e.y - 14, STRAW, 12);
+        p.feathers(e.x, e.y - 20, FLOCK[e.kind].colors.body, 8, 2.4);
+        break;
+      case "star":
+        p.stars(e.x, e.y - 30, STRAW, 4 + 4 * e.n);
+        p.word(e.x, e.y - 58, "Quicker!", STRAW, 17);
+        break;
       case "honk":
         p.word(e.x, e.y - 58, "Honk!", CREAM, 15);
         break;
@@ -185,7 +198,7 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         break;
       case "taken":
         p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
-        p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        if (e.corn) p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
         break;
       case "curled":
         p.shards(e.x, e.y - 14, ["#e4c79c", "#7d5a3d"], 5, 2.2);

@@ -50,7 +50,7 @@ export interface Perk {
 }
 
 /** Whether a bird can be put anywhere in this yard at all. */
-const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river;
+export const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river;
 /** The rounds there are still to go, playing on not counted. */
 const toCome = (g: Game): number => (g.onward ? MARKET_LATER : lastRound(g) - g.round);
 
@@ -142,7 +142,8 @@ export function perkPay(g: Game) {
     g.corn += n;
     if (n) g.events.push({ t: "corn", x, y, n });
   }
-  if (has(g, "nests") && g.eggs < Math.min(MAX_EGGS, eggsOnce(g))) {
+  // One that was put under a hen is not lost.
+  if (has(g, "nests") && g.eggs + g.sat < Math.min(MAX_EGGS, eggsOnce(g))) {
     g.eggs++;
     g.events.push({ t: "saved", x, y: y - 24, eggs: 1 });
   }

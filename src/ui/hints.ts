@@ -1,6 +1,7 @@
-import type { FlockId, Game } from "../game/types";
+import type { Bird, FlockId, Game } from "../game/types";
 import { FLOCK, himOrHer } from "../game/flock";
 import { forkOf } from "../game/fork";
+import { SIT_FOR, canSit } from "../game/hatch";
 import { eggsOut } from "../game/mischief";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
@@ -30,6 +31,8 @@ interface Hands {
   auto: boolean;
   /** The kinds of raider met before. */
   met: readonly string[];
+  /** The bird whose panel is open. */
+  picked?: Bird;
 }
 
 /** What to say about sending the next round on top of this one. */
@@ -40,7 +43,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? ` ${rainsNext(g) ? "It will rain" : "Brook is coming"}, and the bank will flood.` : ""}`;
 }
 
-export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }: Hands): string {
+export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, picked }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
   const kind = placing ?? hovered;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
@@ -60,5 +63,9 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }:
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
   if (busy && g.gate?.worn && g.round < LEARNT) return "The gate is worn out. Shut it again when the ring is full.";
-  return busy && kingAbout(g) ? "The rat king gets raiders up again. See him off first." : "";
+  if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
+  if (picked?.sits) return "She throws at half speed until the egg hatches.";
+  // Only until it has been done once.
+  if (picked && !g.sat && canSit(g, picked)) return `Give her an egg to sit on, and in ${SIT_FOR} rounds a free bird hatches.`;
+  return "";
 }

@@ -18,6 +18,7 @@ import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
 import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
 import { drawChicken, flashPalette } from "./chicken";
+import { SUNK, drawClutch } from "./clutch";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { ROOK_FLAP } from "./hedgehog-rook";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
@@ -202,9 +203,10 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
   }
   const wet = def.ground === "water";
   const lift = liftOf(g.map, b);
-  const y = wet ? b.y + 4 : b.y - lift;
+  const y = wet ? b.y + 4 : b.y - lift + (b.sits ? SUNK : 0);
   drawPower(ctx, { ...b, y: b.y - lift }, view.tick);
   if (wet) drawPad(ctx, b.x, y + 2);
+  if (b.sits) drawClutch(ctx, b, b.x, b.y - lift, view.tick, "back");
   const sprite = birdSprite(g, b, view);
   if (sprite) stamp(ctx, sprite, b.x, y, view.k, b.face < 0);
   else {
@@ -223,6 +225,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
     else if (shelly) drawMound(ctx, 0, -4, b.age >= SHELLY_DIG * HZ, view.tick);
     ctx.restore();
   }
+  if (b.sits) drawClutch(ctx, b, b.x, b.y - lift, view.tick, "front");
   if (b.stunUntil > g.tick) drawDizzy(ctx, b.x, b.y - lift - 58 * def.size, view.tick);
   if (reekOn(g, b)) drawWhiff(ctx, { ...b, y: b.y - lift }, view.tick);
   if (b.kind === "tom" && b.hp < b.s.hp) drawBar(ctx, b.x, b.y - 78, 40, b.hp / b.s.hp, LEAF);
