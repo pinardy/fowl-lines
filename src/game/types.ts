@@ -330,6 +330,8 @@ export interface Raider extends Point {
   stride: number;
   /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
+  /** How far it has been pushed back so far, all told. */
+  shoved: number;
   /** Eggs it has taken from the henhouse and is running for the hedge with. */
   loot: number;
   /** The bird a raccoon has under his arm, just as she was when he took her. */

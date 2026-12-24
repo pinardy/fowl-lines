@@ -31,6 +31,8 @@ export const WINDUP = Math.round(1.2 * HZ);
 const SWAT_EVERY = 8 * HZ;
 export const SWAT_REACH = 135;
 const SWAT_STUN = 4 * HZ;
+/** How far a raider can be pushed back in all before each push does less than the last. */
+export const HEELS = 500;
 /** How far a stone skips to its next raider. */
 const SKIP_REACH = 115;
 /** Ticks a boot is in the air, and for a boot that bounces, on each bounce, and how far that can take it. */
@@ -91,7 +93,7 @@ export function revive(kept: Game): Game {
   g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
-  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, spookUntil: 0, swarm: 0, bird: null, risen: false }, r));
+  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, shoved: 0, spookUntil: 0, swarm: 0, bird: null, risen: false }, r));
   for (const r of g.raiders) if (r.bird) r.bird = wake(r.bird);
   g.towers = kept.towers.map(wake);
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
@@ -381,6 +383,7 @@ export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: num
     stride: (g.nextId * 1.7) % 6,
     v: 0,
     loot: 0,
+    shoved: 0,
     bird: null,
     risen: false,
   };
@@ -449,9 +452,15 @@ function swarmOn(g: Game, from: Raider) {
   if (next) stick(g, next, { slow: from.slow, slowFor: SWARM_FOR, sting: from.sting, swarm: 1 });
 }
 
+/** How much of a push or a crow a raider still minds. Past a certain point it digs its heels in, or a yard full of Rustys could keep it there for ever. */
+const heels = (r: Raider): number => Math.min(1, HEELS / Math.max(1, r.shoved));
+
 /** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
 export function shove(g: Game, r: Raider, by: number) {
-  if (r.dash <= 0) r.d = pushedBack(g, r, by * (RAIDERS[r.kind].boss ? 0.25 : 1));
+  if (r.dash > 0) return;
+  by *= (RAIDERS[r.kind].boss ? 0.25 : 1) * heels(r);
+  r.d = pushedBack(g, r, by);
+  r.shoved += by;
 }
 
 /** Keeps a raider in view, or on the ground, for so many seconds. */
@@ -464,7 +473,7 @@ export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
   const near = g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= range);
   for (const r of near) {
     shove(g, r, knock);
-    stun(g, r, b.s.stun);
+    stun(g, r, b.s.stun * heels(r));
     show(g, r, b.s.ground);
     if (b.s.dmg) hurt(g, r, b.s.dmg, { through: true, from: b.id });
     if (b.s.spook) r.spookUntil = g.tick + Math.round(b.s.spook * HZ);

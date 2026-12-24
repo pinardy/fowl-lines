@@ -157,3 +157,26 @@ describe("a goose and a raccoon", () => {
     expect(b.out).toBeNull();
   });
 });
+
+it("cannot keep anybody in the yard for ever by crowing at them", () => {
+  const g = newGame(0);
+  g.corn = 1e6;
+  sendRound(g);
+  g.queue = [{ kind: "sow", at: 0, round: 1, lane: 0 }];
+  step(g);
+  const at = { x: 0, y: 0, dx: 0, dy: 0 };
+  pointAt(pathOf(0), 560, at);
+  for (let x = -90; x <= 90; x += 10)
+    for (let y = -90; y <= 90; y += 10) {
+      const b = Math.hypot(x, y) < 95 && place(g, "rusty", at.x + x, at.y + y);
+      if (!b) continue;
+      upgrade(g, b.id, 0);
+      upgrade(g, b.id, 0);
+    }
+  // All noise, or they would see it off in the end.
+  for (const b of g.towers) b.s.dmg = 0;
+  expect(g.towers.length).toBeGreaterThan(5);
+  let ticks = 0;
+  while (g.phase === "wave" && ticks++ < 60 * 400) step(g);
+  expect(g.phase).toBe("build");
+});
