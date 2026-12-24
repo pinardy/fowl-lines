@@ -166,7 +166,7 @@ const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** A mole on its way: a line of thrown-up earth, and a mound that heaves. */
 function drawUnder(ctx: Ctx, g: Game, r: Raider, tick: number, k: number) {
-  const path = pathOf(g.map);
+  const path = pathOf(g.map, r.lane);
   ctx.fillStyle = "#7a5233";
   ctx.beginPath();
   for (let i = 4; i >= 1; i--) {

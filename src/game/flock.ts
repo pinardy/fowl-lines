@@ -399,7 +399,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
 export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper"];
 
 /** A bird who does nothing. Each one's own numbers go on top of this. */
-const PLAIN: Stats = {
+export const PLAIN: Stats = {
   range: 0,
   rate: 0,
   dmg: 0,

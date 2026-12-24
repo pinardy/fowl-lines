@@ -1,4 +1,5 @@
 import type { Game } from "../game/types";
+import { revive } from "../game/engine";
 import { YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -37,7 +38,7 @@ export function readStore(from?: unknown): Store {
     out.music = raw.music !== false;
     out.shown = !!raw.shown;
     const game = raw.game;
-    if (game && typeof game == "object" && Array.isArray(game.towers) && Array.isArray(game.raiders) && YARDS[game.map]) out.game = { ...game, events: [] };
+    if (game && typeof game == "object" && Array.isArray(game.towers) && Array.isArray(game.raiders) && YARDS[game.map]) out.game = revive(game);
   } catch {
     /* no storage, or nonsense in it: start afresh */
   }

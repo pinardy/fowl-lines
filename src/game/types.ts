@@ -156,8 +156,8 @@ export interface Yard {
   corn: number;
   eggs: number;
   blurb: string;
-  /** The path, from beyond the hedge to the henhouse. */
-  corners: [x: number, y: number][];
+  /** The ways in, each from beyond the hedge to the henhouse. Most yards have one. */
+  lanes: [x: number, y: number][][];
   ponds: Pond[];
 }
 
@@ -173,7 +173,8 @@ export interface Path {
 export interface Bird extends Point {
   id: number;
   kind: FlockId;
-  /** How far along the path she stands, for the birds that go on it. */
+  /** Which path she stands on and how far along it, for the birds that go on one. */
+  lane: number;
   d: number;
   up: Up;
   aim: Aim;
@@ -196,7 +197,10 @@ export interface Bird extends Point {
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
-  /** How far along the path it has come. */
+  /** The round it came with, which is not always the latest. */
+  round: number;
+  /** Which path it is on, and how far along it has come. */
+  lane: number;
   d: number;
   face: 1 | -1;
   hp: number;
@@ -265,6 +269,14 @@ export type GameEvent =
   | { t: "held"; n: number; bonus: number }
   | { t: "dash" | "won" | "lost" };
 
+/** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
+export interface Coming {
+  kind: RaiderId;
+  at: number;
+  round: number;
+  lane: number;
+}
+
 export type Phase = "build" | "wave" | "won" | "lost";
 
 export interface Game {
@@ -282,7 +294,7 @@ export interface Game {
   raiders: Raider[];
   shots: Shot[];
   /** Raiders still to come this round, and when. */
-  queue: { kind: RaiderId; at: number }[];
+  queue: Coming[];
   nextId: number;
   seed: number;
   seenOff: number;
@@ -292,6 +304,7 @@ export interface Game {
 /** Where a bird would go if she were put down here, and why not if she cannot. */
 export interface Spot extends Point {
   ok: boolean;
+  lane: number;
   d: number;
   why: string;
 }

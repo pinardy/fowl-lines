@@ -19,17 +19,19 @@ export const YARDS: readonly Yard[] = [
     corn: 320,
     eggs: 20,
     blurb: "A long way round, with plenty of corners to stand on.",
-    corners: [
-      [1070, 160],
-      [840, 160],
-      [840, 610],
-      [640, 610],
-      [640, 260],
-      [440, 260],
-      [440, 610],
-      [240, 610],
-      [240, 260],
-      [40, 260],
+    lanes: [
+      [
+        [1070, 160],
+        [840, 160],
+        [840, 610],
+        [640, 610],
+        [640, 260],
+        [440, 260],
+        [440, 610],
+        [240, 610],
+        [240, 260],
+        [40, 260],
+      ],
     ],
     ponds: [
       { x: 540, y: 150, rx: 78, ry: 40 },
@@ -43,13 +45,15 @@ export const YARDS: readonly Yard[] = [
     corn: 320,
     eggs: 20,
     blurb: "Three sides of a pond. Puddles has the run of the middle.",
-    corners: [
-      [1070, 620],
-      [800, 620],
-      [800, 190],
-      [250, 190],
-      [250, 620],
-      [40, 620],
+    lanes: [
+      [
+        [1070, 620],
+        [800, 620],
+        [800, 190],
+        [250, 190],
+        [250, 620],
+        [40, 620],
+      ],
     ],
     ponds: [{ x: 525, y: 440, rx: 170, ry: 110 }],
   },
@@ -60,13 +64,15 @@ export const YARDS: readonly Yard[] = [
     corn: 340,
     eggs: 20,
     blurb: "The quick way to the henhouse, after dark.",
-    corners: [
-      [1070, 380],
-      [720, 380],
-      [720, 200],
-      [420, 200],
-      [420, 540],
-      [40, 540],
+    lanes: [
+      [
+        [1070, 380],
+        [720, 380],
+        [720, 200],
+        [420, 200],
+        [420, 540],
+        [40, 540],
+      ],
     ],
     ponds: [{ x: 570, y: 420, rx: 62, ry: 48 }],
   },
@@ -78,9 +84,8 @@ export const ROUNDS = 30;
 const STEP = 4;
 const BEND = 46;
 
-/** Rounds off a yard's corners, then lays points along the result an even step apart. */
-function layPath(yard: Yard): Path {
-  const corners = yard.corners;
+/** Rounds off a path's corners, then lays points along the result an even step apart. */
+function layPath(corners: Yard["lanes"][number]): Path {
   const pts: [number, number][] = [corners[0]];
   for (let i = 1; i < corners.length - 1; i++) {
     const [ax, ay] = corners[i - 1];
@@ -118,12 +123,14 @@ function layPath(yard: Yard): Path {
   return { xs: Float32Array.from(xs), ys: Float32Array.from(ys), n: xs.length, length: (xs.length - 1) * STEP };
 }
 
-const paths = new Map<number, Path>();
-export function pathOf(map: number): Path {
-  let path = paths.get(map);
-  if (!path) paths.set(map, (path = layPath(YARDS[map])));
-  return path;
+const paths = new Map<number, Path[]>();
+/** Every path through a yard. */
+export function pathsOf(map: number): Path[] {
+  let all = paths.get(map);
+  if (!all) paths.set(map, (all = YARDS[map].lanes.map(layPath)));
+  return all;
 }
+export const pathOf = (map: number, lane: number = 0): Path => pathsOf(map)[lane];
 
 /** Fills in `out` with the place `d` units along a path. */
 export function pointAt(path: Path, d: number, out: PathPoint) {
@@ -150,4 +157,11 @@ export function nearestOn(path: Path, x: number, y: number) {
     }
   }
   return { gap: Math.sqrt(best), d: at * STEP };
+}
+
+/** The nearest place on any of a yard's paths, and which path that is. */
+export function nearestLane(map: number, x: number, y: number) {
+  return pathsOf(map)
+    .map((path, lane) => ({ lane, ...nearestOn(path, x, y) }))
+    .reduce((a, b) => (b.gap < a.gap ? b : a));
 }

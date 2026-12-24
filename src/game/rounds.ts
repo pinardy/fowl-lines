@@ -1,4 +1,4 @@
-import type { RaiderId } from "./types";
+import type { Coming, RaiderId } from "./types";
 import { ROUNDS } from "./yards";
 
 // Who comes in each round, and how much tougher they are by then.
@@ -171,10 +171,10 @@ export function kindsIn(round: number): RaiderId[] {
     .filter((kind, i, all) => all.indexOf(kind) === i);
 }
 
-/** Every raider in a round, with the tick each one comes out of the hedge. */
-export function queueFor(round: number, tick: number) {
+/** Every raider in a round, with the tick each one comes out of the hedge. They take the yard's paths in turn. */
+export function queueFor(round: number, tick: number, lanes: number = 1): Coming[] {
   const groups = round <= ROUNDS ? SCRIPT[round - 1] : beyond(round);
-  const queue: { kind: RaiderId; at: number }[] = [];
-  for (const [kind, count, gap, after = 0] of groups) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ) });
+  const queue: Coming[] = [];
+  for (const [kind, count, gap, after = 0] of groups) for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((0.6 + after + i * gap) * HZ), round, lane: i % lanes });
   return queue.sort((a, b) => a.at - b.at);
 }
