@@ -21,7 +21,7 @@ npm run build      # typechecks, then writes dist/
 
 | Folder | What is in it |
 | --- | --- |
-| `src/game` | The rules, with no drawing or sound. `engine.ts` moves a game on a tick; `flock.ts`, `raiders.ts`, `yards.ts` and `rounds.ts` are the numbers to tune, and `mischief.ts` is what the stoat, the skunk and the sow get up to |
+| `src/game` | The rules, with no drawing or sound. `engine.ts` moves a game on a tick; `flock.ts`, `raiders.ts`, `yards.ts` and `rounds.ts` are the numbers to tune, and `mischief.ts` is what the stoat, the skunk and the sow get up to; `raccoon.ts` and `ratking.ts` see to those two |
 | `src/render` | Drawing on the canvas. `scene.ts` draws a frame, `sprites.ts` keeps poses that have been drawn |
 | `src/audio` | Sound effects, and the music: `tunes.ts` is what is played, `instruments.ts` is who plays it |
 | `src/ui` | The React side: the title, the shop, the panels and `GameScreen.tsx`, which runs the loop |

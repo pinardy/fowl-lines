@@ -7,6 +7,7 @@ import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
+import { drawFallen, drawMarks, drawNests } from "./aftermath";
 import { drawChicken, flashPalette } from "./chicken";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { lampGlow, paintGloom, type Backdrop } from "./field";
@@ -223,17 +224,22 @@ const RAIDER_BOX: Partial<Record<RaiderId, Box>> = {
   skunk: { left: 28, right: 24, up: 37, down: 3 },
   sow: { left: 27, right: 28, up: 27, down: 4 },
   piglet: { left: 18, right: 19, up: 22, down: 3 },
+  // On his hind legs with a chicken he is taller, and she kicks.
+  raccoon: { left: 33, right: 25, up: 41, down: 3 },
+  ratking: { left: 26, right: 23, up: 47, down: 3 },
 };
 
 /** The kept picture of a raider, or null if it is doing something that has none. `shift` is half a pixel or nothing. */
 function raiderSprite(r: Raider, pose: RaiderPose, shift: number): Sprite | null {
   const { kind } = r;
   const box = RAIDER_BOX[kind];
-  if (!box || pose.bite >= 0 || (kind === "hawk" && !pose.flying)) return null;
+  if (!box || pose.bite >= 0 || (kind === "hawk" && !pose.flying) || (kind === "ratking" && pose.windup)) return null;
   const flyer = kind === "hawk" || kind === "magpie";
   const frame = kind === "hawk" ? frameAt(pose.tick * 0.12, GLIDES) : frameAt(kind === "magpie" ? pose.tick * 0.5 : pose.stride, STRIDES);
   const bucket = kind === "bucket" && pose.bucket > 0 ? Math.max(1, Math.round(pose.bucket * 8)) : 0;
-  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + (pose.loot ? 1 : bucket)) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
+  // Which bird a raccoon has, in the same four bits.
+  const armful = pose.bird ? BIRD_IDS.indexOf(pose.bird) + 1 : 0;
+  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + (pose.loot ? 1 : bucket || armful)) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
   const had = findSprite(key);
   if (had) return had;
   const z = SIZE[kind].z * RAIDER_SCALE;
@@ -290,7 +296,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
     drawRaider(ctx, r.kind, pose);
     ctx.restore();
   }
-  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? 30 * z * RAIDER_SCALE : 0) - 10;
+  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? 30 : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10;
   if (r.stunUntil > g.tick)
     for (let i = 0; i < 2; i++) {
       const a = view.tick * 0.14 + i * Math.PI;
@@ -403,6 +409,9 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.stroke();
   }
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, view.tick, k);
+  const stampAt = (s: Sprite, x: number, y: number, flip?: boolean) => stamp(ctx, s, x, y, k, flip);
+  drawFallen(ctx, g, view.tick, stampAt);
+  drawNests(ctx, g, view.tick, stampAt);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
   const things: { y: number; t?: Bird; r?: Raider }[] = [];
   for (const b of g.towers) things.push({ y: b.y, t: b });
@@ -431,6 +440,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
+  drawMarks(g, view.tick, stampAt);
   view.particles.draw(ctx, view.words);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The hedge goes over whatever is still coming out of it.

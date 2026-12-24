@@ -94,5 +94,23 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.dust(e.x, e.y, soil, 12);
         p.ring(e.x, e.y - 12, 44, "#f7b7b2");
         break;
+      case "snatched":
+        p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 14, 3);
+        p.ring(e.x, e.y - 16, 44, BARN);
+        break;
+      case "returned":
+        p.word(e.x, e.y - 62, `${FLOCK[e.kind].name} is back`, CREAM, 19);
+        p.feathers(e.x, e.y - 24, FLOCK[e.kind].colors.body, 6, 2);
+        p.ring(e.x, e.y - 16, 40, CREAM);
+        break;
+      case "taken":
+        p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
+        p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        break;
+      case "roused":
+        p.ring(e.x, e.y, e.r, STRAW, 0, 20);
+        p.spark(e.x, e.y - 24, 10);
+        if (e.n) p.word(e.x, e.y - 62, `${e.n} up again`, STRAW, 20);
+        break;
     }
 }

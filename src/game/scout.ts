@@ -47,10 +47,20 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     bring: ["ziggy", "puddles", "duke"],
     ahead: 1,
   },
+  raccoon: {
+    text: "Runs off with a chicken from beside the path. See him off before the hedge to get her back.",
+    bring: ["tom", "clover", "ziggy"],
+    ahead: 1,
+  },
   wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "clover"], ahead: 1 },
   sow: {
     text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
     bring: ["duke", "puddles", "pepper"],
+    ahead: 1,
+  },
+  ratking: {
+    text: "Gets up the last 3 raiders seen off near him. Set your best chicken to aim at Strong.",
+    bring: ["ziggy", "duke", "rusty"],
     ahead: 1,
   },
   reynard: {

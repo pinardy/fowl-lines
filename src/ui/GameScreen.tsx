@@ -6,6 +6,8 @@ import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { inDark, liftOf, onBale } from "../game/ground";
 import { halved, isFull } from "../game/honours";
 import { eggsOut, toGo } from "../game/mischief";
+import { cryFor } from "../game/raccoon";
+import { kingAbout } from "../game/ratking";
 import { earlyCorn, latestRound, whyNotEarly } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { HZ, kindsIn, roundPay } from "../game/rounds";
@@ -159,6 +161,24 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             case "burst":
               sound("dizzy");
               break;
+            case "snatched":
+              sound("yip");
+              sound("dizzy");
+              break;
+            case "returned":
+              sound("cheep");
+              sound("pick");
+              break;
+            case "taken":
+              sound("down");
+              break;
+            case "spoon":
+              sound("swingHeavy");
+              break;
+            case "roused":
+              sound("wallop");
+              sound("guard");
+              break;
             case "boom":
               sound(e.big ? "bigBoom" : "boom");
               break;
@@ -287,7 +307,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       const chosen = g.towers.find((b) => b.id === now.current.selected);
       const tricks = g.phase === "wave" ? tricksIn(g) : [];
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
-      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
+      const state = `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${cryFor(g)}|${kingAbout(g)}|${chosen ? `${chosen.up}${chosen.aim}${heldBack(g, chosen)}` : now.current.selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`;
       const counts = `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}|${Math.ceil(restLeft(g, chosen) / HZ)}` : ""}|${tricks.map((t) => t.wait)}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
@@ -572,8 +592,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     }`;
   } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = `Pick a chicken on the right, then put her down beside the path. ${yard.tip ?? ""}`;
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
+  else if (busy && cryFor(g) && !(eggsOut(g) && g.eggs <= 0)) hint = cryFor(g);
   else if (busy && eggsOut(g))
     hint = g.eggs > 0 ? "A stoat has an egg. See it off before it gets back to the hedge." : "A stoat has your last egg! If it gets back to the hedge, that is the end.";
+  else if (busy && kingAbout(g)) hint = "The rat king gets raiders up again. See him off first.";
   return (
     <div className="game">
       <canvas

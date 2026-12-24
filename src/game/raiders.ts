@@ -101,6 +101,28 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 13,
     blurb: "Small and quick. Always comes in fives.",
   },
+  raccoon: {
+    id: "raccoon",
+    name: "Raccoon",
+    hp: 34,
+    speed: 54,
+    corn: 14,
+    eggs: 2,
+    bite: 5,
+    girth: 18,
+    blurb: "Carries off a chicken from beside the path. See him off to get her back.",
+  },
+  ratking: {
+    id: "ratking",
+    name: "Rat king",
+    hp: 75,
+    speed: 30,
+    corn: 40,
+    eggs: 3,
+    bite: 8,
+    girth: 21,
+    blurb: "Bangs a lid, and raiders seen off near him get up again. See him off first.",
+  },
   reynard: {
     id: "reynard",
     name: "Reynard",
@@ -128,7 +150,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
 };
 
 /** In the order they are met. */
-export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "wolf", "sow", "piglet", "reynard", "bruin"];
+export const RAIDER_ORDER: readonly RaiderId[] = ["fox", "weasel", "bucket", "magpie", "stoat", "mole", "hawk", "badger", "skunk", "raccoon", "wolf", "sow", "piglet", "ratking", "reynard", "bruin"];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
 export const BUCKET_HP = 8;

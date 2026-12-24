@@ -58,8 +58,9 @@ const SCRIPT: Group[][] = [
     ["weasel", 19, 0.45, 4],
   ],
   [
-    ["mole", 12, 0.9],
-    ["hawk", 8, 1.2, 3],
+    ["mole", 9, 1.2],
+    ["hawk", 6, 1.6, 3],
+    ["raccoon", 2, 5, 4],
   ],
   [
     ["wolf", 3, 3.2],
@@ -80,13 +81,15 @@ const SCRIPT: Group[][] = [
   [
     ["weasel", 40, 0.28],
     ["bucket", 14, 0.7, 3],
-    ["stoat", 6, 1.6, 4],
+    ["stoat", 3, 3, 4],
+    ["raccoon", 2, 5, 6],
   ],
   [
     ["wolf", 8, 1.6],
     ["skunk", 4, 3, 1],
-    ["badger", 8, 1.6, 2],
+    ["badger", 5, 2.4, 2],
     ["hawk", 12, 0.8, 6],
+    ["ratking", 1, 1, 7],
   ],
   [
     ["mole", 20, 0.5],
@@ -100,13 +103,15 @@ const SCRIPT: Group[][] = [
     ["bucket", 15, 0.7, 6],
   ],
   [
-    ["wolf", 12, 1.2],
+    ["wolf", 10, 1.4],
     ["weasel", 40, 0.25, 4],
+    ["raccoon", 3, 3, 5],
   ],
   [
     ["sow", 2, 7],
-    ["badger", 12, 1.3, 2],
+    ["badger", 9, 1.7, 2],
     ["hawk", 16, 0.7, 4],
+    ["ratking", 1, 1, 8],
   ],
   [
     ["mole", 26, 0.45],
@@ -125,13 +130,15 @@ const SCRIPT: Group[][] = [
     ["hawk", 18, 0.6, 8],
   ],
   [
-    ["badger", 15, 1.2],
+    ["badger", 11, 1.6],
     ["sow", 4, 4, 1],
+    ["ratking", 2, 8, 6],
     ["mole", 26, 0.5, 5],
   ],
   [
-    ["wolf", 21, 0.8],
-    ["stoat", 14, 1, 2],
+    ["wolf", 19, 0.9],
+    ["stoat", 9, 1.5, 2],
+    ["raccoon", 4, 3, 5],
     ["bucket", 30, 0.4, 4],
   ],
   [
@@ -165,9 +172,11 @@ function beyond(round: number): Group[] {
     ["hawk", 16 + past * 2, 0.5, 6],
     ["mole", 14 + past * 2, 0.5, 9],
   ];
-  if (past % 3 === 0) groups.push(["sow", 2 + Math.floor(past / 3), 3, 1]);
-  else if (past % 3 === 1) groups.push(["stoat", 18 + past * 3, 0.6, 1]);
-  else groups.push(["skunk", 11 + past * 2, 1, 1]);
+  if (past % 5 === 3) groups.push(["sow", 2 + Math.floor(past / 3), 3, 1]);
+  else if (past % 5 === 1) groups.push(["stoat", 18 + past * 3, 0.6, 1]);
+  else if (past % 5 === 2) groups.push(["skunk", 11 + past * 2, 1, 1]);
+  else if (past % 5 === 4) groups.push(["raccoon", 4 + past, 1.5, 3]);
+  else groups.push(["ratking", 1 + Math.floor(past / 5), 6, 6]);
   if (past % 2 === 0) groups.push(["reynard", 1 + Math.floor(past / 4), 6, 4]);
   if (past % 5 === 0) groups.push(["bruin", Math.floor(past / 5), 14, 2]);
   return groups;

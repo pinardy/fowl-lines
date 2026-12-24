@@ -34,7 +34,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
 export type Ground = "grass" | "path" | "water";
@@ -281,6 +281,21 @@ export interface Raider extends Point {
   v: number;
   /** Eggs it has taken from the henhouse and is running for the hedge with. */
   loot: number;
+  /** The bird a raccoon has under his arm, just as she was when he took her. */
+  bird: Bird | null;
+  /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
+  risen: boolean;
+}
+
+/** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
+export interface Fallen extends Point {
+  id: number;
+  kind: RaiderId;
+  round: number;
+  lane: number;
+  d: number;
+  face: 1 | -1;
+  until: number;
 }
 
 /** A shot thrown high, from one place to another. */
@@ -319,6 +334,13 @@ export type GameEvent =
   | { t: "in"; kind: RaiderId; eggs: number }
   | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
   | { t: "burst"; x: number; y: number }
+  /** A raccoon has taken a bird from her place, or she is back in it. */
+  | { t: "snatched" | "returned"; x: number; y: number; kind: FlockId }
+  /** He got away with her, and this much corn came back. */
+  | { t: "taken"; x: number; y: number; kind: FlockId; corn: number }
+  /** A rat king has lifted his spoon, or banged his lid and got `n` raiders up. */
+  | { t: "spoon"; x: number; y: number }
+  | { t: "roused"; x: number; y: number; r: number; n: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }
@@ -357,6 +379,8 @@ export interface Game {
   onward: boolean;
   towers: Bird[];
   raiders: Raider[];
+  /** Raiders seen off not long ago, the oldest first. See ratking.ts. */
+  fallen: Fallen[];
   shots: Shot[];
   /** Raiders still to come, and when, from every round that has been sent. */
   queue: Coming[];
