@@ -109,6 +109,9 @@ export interface Stats {
   brisk: number;
   /** The best `brisk` she stands in herself. */
   haste: number;
+  /** With the right friend: the damage a second her quills do afterwards, and the share of a friend's health a scratch gives back. */
+  burn: number;
+  treat: number;
 }
 
 export interface Upgrade {
@@ -229,7 +232,7 @@ export interface Bird extends Point {
   /** Corn spent on her so far. */
   spent: number;
   stunUntil: number;
-  /** Goldie: scratches left this round. */
+  /** Goldie: scratches left this round. Shelly and Pepper: how many more times they go off after this one. */
   left: number;
   /** Ticks of a round until her trick is ready again, and left of it if it is one that lasts. */
   rest: number;
@@ -239,6 +242,10 @@ export interface Bird extends Point {
   streak: number;
   /** Eggs Goldie has given up this round, or times Tom has got up. */
   used: number;
+  /** The bird who is her friend, by number, or 0. */
+  friend: number;
+  /** 1 if she has done her trick, and may do it once more before she rests. */
+  encore: number;
   s: Stats;
   /** Raiders seen off. */
   tally: number;
@@ -267,6 +274,9 @@ export interface Raider extends Point {
   spookUntil: number;
   /** 1 if the bees on it will go on to somebody else. */
   swarm: number;
+  /** On fire until this tick, and the damage a second that does. */
+  burnUntil: number;
+  burn: number;
   /** In a lantern's light this tick. */
   lit: boolean;
   flash: number;
@@ -328,6 +338,10 @@ export type GameEvent =
   /** `early` is the corn for sending it on top of another, if it was. */
   | { t: "round"; n: number; boss: boolean; early?: number }
   | { t: "held"; n: number; bonus: number }
+  /** Two birds have become friends, halfway between them, and one has had something to eat from the other. */
+  | { t: "friends" | "fed"; x: number; y: number }
+  /** There is something on the stall to pick from. */
+  | { t: "market" }
   | { t: "dash" | "won" | "lost" };
 
 /** A raider still behind the hedge: when it comes out, the round it belongs to, and the path it takes. */
@@ -341,6 +355,13 @@ export interface Coming {
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
 export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
 export type RuleId = "lean" | "swift" | "keeps" | "pairs";
+
+/** What can be had on market day (see market.ts). */
+export type PerkId =
+  | "faces" | "red" | "blue" | "money" | "door" | "hurry"
+  | "hay" | "mud" | "elbow" | "friends"
+  | "honey" | "bounce" | "light"
+  | "twice" | "encore" | "tom" | "nests";
 
 export type Phase = "build" | "wave" | "won" | "lost";
 
@@ -361,6 +382,7 @@ export interface Game {
   /** Raiders still to come, and when, from every round that has been sent. */
   queue: Coming[];
   nextId: number;
+  /** What the market has on offer hangs on this. */
   seed: number;
   seenOff: number;
   /** The last round to have been sent. It is ahead of `round` while there are raiders about, and further ahead if some were sent early. */
@@ -377,6 +399,12 @@ export interface Game {
   watched: boolean;
   /** The medals won, settled when the last round is held. */
   medals: MedalId[];
+  /** What has been picked on market days, how many markets are still to be had, and what is on the stall now. */
+  perks: PerkId[];
+  owed: number;
+  offer: PerkId[];
+  /** The kinds of bird that have ever been put down. */
+  had: FlockId[];
   events: GameEvent[];
 }
 

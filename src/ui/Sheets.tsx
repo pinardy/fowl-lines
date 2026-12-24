@@ -1,6 +1,7 @@
 import type { Game, MedalId } from "../game/types";
 import { latestRound, roundsOut } from "../game/overlap";
 import { ROUNDS, YARDS } from "../game/yards";
+import { PerkList } from "./Market";
 import { MedalRow, ruleNames } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
@@ -13,7 +14,7 @@ export function roundName(g: Game, between: string = "–"): string {
 export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game; onResume(): void; onRestart(): void; onHow(): void; onQuit(): void }) {
   return (
     <div className="sheet-back">
-      <div className="sheet" role="dialog" aria-label="Paused">
+      <div className={`sheet${g.perks.length ? " with-perks" : ""}`} role="dialog" aria-label="Paused">
         <h2>Paused</h2>
         <p>
           {YARDS[g.map].name}
@@ -24,6 +25,7 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
           {" eggs left."}
           {g.rules.length > 0 && ` Playing with ${ruleNames(g.rules)}.`}
         </p>
+        {g.perks.length > 0 && <PerkList perks={g.perks} />}
         <button className="big" onClick={onResume}>
           Carry on
         </button>

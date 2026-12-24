@@ -2140,3 +2140,277 @@ button:focus-visible {
 .phone:not(.roomy) .trick {
   min-height: 46px;
 }
+
+/* Slice "market": market day, and best friends. */
+.market .sheet {
+  width: 860px;
+}
+
+.stall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.stall button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 244px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px 0 var(--cream-deep);
+  animation: stall 0.45s ease-out both;
+}
+
+.stall button:nth-child(2) {
+  animation-delay: 0.08s;
+}
+
+.stall button:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+@keyframes stall {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@media (hover: hover) {
+  .stall button:hover {
+    background: var(--straw);
+    box-shadow: 0 5px 0 var(--straw-deep);
+  }
+}
+
+.stall button:active {
+  background: var(--straw);
+  box-shadow: 0 2px 0 var(--straw-deep);
+}
+
+.stall .perk-icon {
+  width: 112px;
+  height: 112px;
+}
+
+.stall b {
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+.stall span {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+/* By the counters: the way back to the stall, or what has been picked. */
+.stall-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: wares 1s ease-in-out infinite;
+}
+
+@keyframes wares {
+  50% {
+    background: var(--cream);
+  }
+}
+
+.perks {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 20px;
+  background: var(--table-deep);
+  box-shadow: 0 3px #14080259;
+  pointer-events: auto;
+}
+
+.perks .perk-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.perks.many .perk-icon {
+  margin-right: -10px;
+}
+
+.perks.many {
+  padding-right: 18px;
+}
+
+/* On the pause sheet they go beside the buttons, so that it stays as tall as it was. */
+.sheet.with-perks {
+  width: 800px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto repeat(4, auto) 1fr;
+  column-gap: 26px;
+}
+
+.with-perks h2,
+.with-perks > p {
+  grid-column: 1 / -1;
+}
+
+.with-perks .big {
+  grid-column: 1;
+}
+
+.perk-list {
+  grid-column: 2;
+  grid-row: 3 / 8;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.perk-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.perk-list .perk-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.perk-list b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.15;
+}
+
+.perk-list span {
+  display: block;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--cream-deep);
+}
+
+/* Too many to explain them all. */
+.perk-list.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+}
+
+.perk-list.many span {
+  display: none;
+}
+
+.card-cost.cheap,
+.buy.cheap:not(.poor) {
+  color: #1f6b52;
+}
+
+.friend {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 9px;
+  background: #ee6f80;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.friend i {
+  color: var(--cream);
+  font-style: normal;
+}
+
+.phone .market .sheet {
+  width: 1120px;
+}
+
+.phone .stall {
+  gap: 20px;
+}
+
+.phone .stall button {
+  min-height: 304px;
+}
+
+.phone .stall .perk-icon {
+  width: 132px;
+  height: 132px;
+}
+
+.phone .stall b {
+  font-size: 34px;
+}
+
+.phone .stall span {
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.phone .stall-btn {
+  height: 54px;
+  padding: 0 24px;
+  border-radius: 27px;
+  font-size: 26px;
+}
+
+.phone .perks {
+  height: 50px;
+  border-radius: 25px;
+}
+
+.phone .perks .perk-icon {
+  width: 38px;
+  height: 38px;
+}
+
+.phone .sheet.with-perks {
+  width: 1060px;
+}
+
+.phone .perk-list .perk-icon {
+  width: 58px;
+  height: 58px;
+}
+
+.phone .perk-list b {
+  font-size: 25px;
+}
+
+.phone .perk-list span {
+  font-size: 22px;
+}
+
+.phone .friend {
+  font-size: 21px;
+  line-height: 1.1;
+}
+
+.phone:not(.roomy) .friend i {
+  display: none;
+}

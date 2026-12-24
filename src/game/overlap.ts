@@ -3,6 +3,7 @@ import { RAIDERS } from "./raiders";
 import { queueFor, roundPay } from "./rounds";
 import { ROUNDS } from "./yards";
 import { halved } from "./honours";
+import { has } from "./market";
 
 // Sending the next round before the last one is finished: which rounds are out, whether another can join them, and
 // what it pays. `g.round` stays what it always was, the rounds held so far, and `g.sent` is the last one called.
@@ -52,5 +53,5 @@ export function earlyCorn(g: Game): number {
   const last = latestRound(g);
   let left = 0;
   for (let round = g.round + 1; round <= last; round++) left += shareLeft(g, round);
-  return halved(g, Math.max(5, Math.round((roundPay(last + 1) * EARLY_SHARE * left) / 5) * 5));
+  return halved(g, Math.max(5, Math.round((roundPay(last + 1) * EARLY_SHARE * left) / 5) * 5) * (has(g, "hurry") ? 2 : 1));
 }

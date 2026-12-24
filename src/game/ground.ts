@@ -35,7 +35,7 @@ export const onBale = (map: number, b: Pick<Bird, "kind" | "x" | "y">): boolean 
   FLOCK[b.kind].ground === "grass" && YARDS[map].bales.some((bale) => Math.hypot(bale.x - b.x, bale.y - b.y) < BIRD_ROOM);
 
 /** A bird's range is multiplied by this for where she stands, before the dark and her neighbours. */
-export const hayShare = (map: number, b: Pick<Bird, "kind" | "x" | "y">): number => (onBale(map, b) ? 1 + HAY : 1);
+export const hayShare = (map: number, b: Pick<Bird, "kind" | "x" | "y">, hay: number = HAY): number => (onBale(map, b) ? 1 + hay : 1);
 /** How far above the ground she is. */
 export const liftOf = (map: number, b: Pick<Bird, "kind" | "x" | "y">): number => (onBale(map, b) ? BALE.lift : 0);
 

@@ -68,6 +68,14 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
         p.shards(e.x, e.y - 10, [CREAM, CREAM_DEEP], 5, 2.5);
         break;
+      case "friends":
+        p.hearts(e.x, e.y - 34, 3, 9);
+        p.spark(e.x, e.y - 20, 16);
+        p.ring(e.x, e.y - 20, 40, "#ee6f80");
+        break;
+      case "fed":
+        p.hearts(e.x, e.y - 60, 1, 8);
+        break;
       case "swat":
         p.ring(e.x, e.y, e.r, BARN, 0, 20);
         p.thump(e.x, e.y, 40, soil);

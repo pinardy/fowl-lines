@@ -2,6 +2,7 @@ import type { Bird, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, Sho
 import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { liftOf, lightOf, onBale } from "../game/ground";
+import { honeyFlies } from "../game/market";
 import { reekOn } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
@@ -9,6 +10,7 @@ import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawChicken, flashPalette } from "./chicken";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
+import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
 import { lampGlow, paintGloom, type Backdrop } from "./field";
 import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
@@ -269,7 +271,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   const pose = raiderPose(g, r, view.tick);
   const half = nose * z * RAIDER_SCALE;
   const { k } = view;
-  const sticky = r.slowUntil > g.tick && !pose.flying;
+  const sticky = r.slowUntil > g.tick && (!pose.flying || honeyFlies(g));
   const shadow = SHADOW + RAIDER_IDS.indexOf(r.kind) * 2 + (sticky ? 1 : 0);
   stamp(ctx, findSprite(shadow) ?? makeSprite(shadow, { left: half, right: half, up: 5, down: 7 }, (c) => raiderShadow(c, half, sticky, 0, 0)), r.x, r.y, k);
   const flip = r.face < 0;
@@ -307,6 +309,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
       k,
     );
   }
+  if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.6 - (pose.flying ? 30 * z * RAIDER_SCALE : 0), 7, view.tick + r.id * 5);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
 }
 
@@ -382,6 +385,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
     if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick);
+    drawFriend(ctx, g, chosen, view.tick);
   }
   let note = "";
   if (view.ghost?.show) {
@@ -390,6 +394,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     if (spot.ok) note = from.note;
     if (from.reach) drawReach(ctx, spot.x, spot.y, from.reach, spot.ok, view.tick);
   }
+  if (view.ghost) drawWouldBe(ctx, g, view.ghost, view.tick);
+  drawBackDoor(ctx, g);
   if (view.ghost && FLOCK[view.ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
       if (!g.towers.some((b) => onBale(g.map, b) && Math.hypot(b.x - bale.x, b.y - bale.y) < 40)) drawBaleRing(ctx, bale, view.tick);
@@ -420,6 +426,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   for (const shot of g.shots) {
     if (!shot.lob) {
+      if (shot.s.burn) drawFlame(ctx, shot.x, shot.y + 2, 5, view.tick);
       stamp(ctx, shotSprite(g, shot), shot.x, shot.y, k);
       continue;
     }
@@ -436,6 +443,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  const said = view.ghost ? drawHopes(ctx, g, view.ghost, view.tick, view.words) : null;
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
     const def = FLOCK[kind];
@@ -446,7 +454,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.scale(BIRD_SCALE * def.size, BIRD_SCALE * def.size);
     drawChicken(ctx, def, idlePose(view.tick, 1), spot.ok ? undefined : flashPalette(def));
     ctx.restore();
-    const says = spot.ok ? note : spot.why;
-    if (says) text(ctx, says, Math.max(150 * view.words, Math.min(WIDTH - 150 * view.words, spot.x)), Math.max(40, spot.y - lift - 70), 17 * view.words, CREAM, "center", 600, 2);
+    const says = spot.ok ? said?.says || note : spot.why;
+    if (says) text(ctx, says, Math.max(150 * view.words, Math.min(WIDTH - 150 * view.words, spot.x)), Math.max(40, spot.ok && said ? said.y : spot.y - lift - 70), 17 * view.words, CREAM, "center", 600, 2);
   }
 }

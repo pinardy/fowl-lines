@@ -1,8 +1,10 @@
 import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats } from "./types";
 import { ABILITIES, tickAbilities } from "./abilities";
 import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
+import { friendStats, makeFriends, shareLunch } from "./friends";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
 import { SWIFT, halved, isFull, isRule, medalsFor } from "./honours";
+import { birdCost, costAgain, deepMud, doorShare, has, hayOf, honeyFlies, isMarketRound, litShare, mendMarket, openMarket, perkPay, perkStats, stepCost } from "./market";
 import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, reekOn } from "./mischief";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { BUCKET_HP, RAIDERS } from "./raiders";
@@ -13,7 +15,7 @@ import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane
 // Nothing here draws or makes a sound: what happens goes in `events`, for the screen to pick up.
 
 /** The henhouse holds no more than this. */
-const MAX_EGGS = 30;
+export const MAX_EGGS = 30;
 /** Ticks between a raider's bites. */
 const BITE_EVERY = 48;
 /** Reynard: how long he crouches, how long he runs, and the wait between runs. */
@@ -34,13 +36,16 @@ const BOUNCE_REACH = 170;
 /** How far bees go to find somebody else, and for how long the honey holds them. */
 const SWARM_REACH = 140;
 const SWARM_FOR = 5;
+/** Seconds that a burning quill keeps burning. */
+const BURN_FOR = 3;
 /** What a spooked raider's damage is multiplied by. */
 const SPOOKED = 1.5;
 
 /** Filled in by `pointAt`, and read straight away. */
 const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
-export function newGame(map: number, rules: readonly RuleId[] = []): Game {
+/** `seed` is what makes one game's market days different from the next one's. */
+export function newGame(map: number, rules: readonly RuleId[] = [], seed: number = 1): Game {
   const yard = YARDS[map];
   return {
     map,
@@ -55,7 +60,7 @@ export function newGame(map: number, rules: readonly RuleId[] = []): Game {
     shots: [],
     queue: [],
     nextId: 1,
-    seed: 1,
+    seed,
     seenOff: 0,
     sent: 0,
     rules: [...rules],
@@ -65,6 +70,10 @@ export function newGame(map: number, rules: readonly RuleId[] = []): Game {
     hurried: 0,
     watched: true,
     medals: [],
+    perks: [],
+    owed: 0,
+    offer: [],
+    had: [],
     events: [],
   };
 }
@@ -79,10 +88,13 @@ export function revive(kept: Game): Game {
   g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
-  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, spookUntil: 0, swarm: 0 }, r));
-  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0, rest: 0, power: 0, mark: 0, streak: 0, used: 0 }, b));
+  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0, spookUntil: 0, swarm: 0, burnUntil: 0, burn: 0 }, r));
+  g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0, rest: 0, power: 0, mark: 0, streak: 0, used: 0, friend: 0, encore: 0 }, b));
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
+  mendMarket(g);
   restat(g);
+  openMarket(g);
+  g.events = [];
   return g;
 }
 
@@ -122,21 +134,28 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
 }
 
 /**
- * Works out every bird's numbers again: her own upgrades, the trick she is doing and the bale she is on, then the best rally,
- * beacon and so on she stands in, then the dark. Lanterns are done first time round, so it does not matter who was put down when.
+ * Works out every bird's numbers again: her own upgrades, the bale she is on, what her friend and the perks do for her, and the
+ * trick she is doing, then the best rally, beacon and so on she stands in, then the dark. Lanterns are done first time round,
+ * so it does not matter who was put down when.
  */
 export function restat(g: Game) {
-  for (const b of g.towers) {
+  makeFriends(g);
+  // How far each of them reaches by herself, which is how far she can help.
+  const reach = g.towers.map((b) => {
     b.s = statsOf(b.kind, b.up);
-    b.s.range *= hayShare(g.map, b);
+    b.s.range *= hayShare(g.map, b, hayOf(g));
+    friendStats(g, b);
+    perkStats(g, b);
+    const { range } = b.s;
     if (b.power > 0) ABILITIES[b.kind]?.during?.(b.s);
-  }
+    return range;
+  });
   for (const b of g.towers) {
     let rally = 0;
     let beacon = 0;
     let feed = 0;
-    for (const other of g.towers) {
-      if (other === b || (!other.s.rally && !other.s.beacon && !other.s.feed && !other.s.brisk) || Math.hypot(other.x - b.x, other.y - b.y) > statsOf(other.kind, other.up).range * hayShare(g.map, other)) continue;
+    for (const [i, other] of g.towers.entries()) {
+      if (other === b || (!other.s.rally && !other.s.beacon && !other.s.feed && !other.s.brisk) || Math.hypot(other.x - b.x, other.y - b.y) > reach[i]) continue;
       rally = Math.max(rally, other.s.rally);
       beacon = Math.max(beacon, other.s.beacon);
       feed = Math.max(feed, other.s.feed);
@@ -155,7 +174,7 @@ export function restat(g: Game) {
 /** What a bird would be able to do if she were put down at a place, with the ground and her neighbours counted in, and whether it is dark there. */
 export function statsAt(g: Game, kind: FlockId, { x, y }: Point): { s: Stats; dark: boolean } {
   const her = { id: 0, kind, x, y, up: [0, 0] } as unknown as Bird;
-  const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her] };
+  const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her], events: [] };
   restat(then);
   return { s: her.s, dark: inDark(then, her) };
 }
@@ -163,7 +182,8 @@ export function statsAt(g: Game, kind: FlockId, { x, y }: Point): { s: Stats; da
 /** Puts a bird down, if she can go there and there is corn for her. */
 export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null {
   const def = FLOCK[kind];
-  if (g.phase === "lost" || g.corn < def.cost) return null;
+  const cost = birdCost(g, kind);
+  if (g.phase === "lost" || g.corn < cost) return null;
   const spot = spotFor(g, kind, x, y);
   if (!spot.ok) return null;
   const stats = statsOf(kind, [0, 0]);
@@ -184,14 +204,16 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     age: 0,
     face,
     hp: stats.hp || 1,
-    spent: def.cost,
+    spent: cost,
     stunUntil: 0,
-    left: 0,
+    left: def.once && has(g, "twice") ? 1 : 0,
     rest: 0,
     power: 0,
     mark: 0,
     streak: 0,
     used: 0,
+    friend: 0,
+    encore: 0,
     s: stats,
     tally: 0,
   };
@@ -200,7 +222,8 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     bird.left = 2;
     bird.cd = SCRATCH_EVERY * HZ;
   }
-  g.corn -= def.cost;
+  g.corn -= cost;
+  if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
   g.peak = Math.max(g.peak, g.towers.length);
   if (kind === "goldie") g.goldie = true;
@@ -208,17 +231,17 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   return bird;
 }
 
-/** What a bird sells for. A hurt one is worth less. */
-export function sellPrice(b: Bird): number {
+/** What a bird sells for. A hurt one is worth less, and none of them more than another like her would cost in this game. */
+export function sellPrice(b: Bird, g?: Game): number {
   if (FLOCK[b.kind].once) return 0;
   const health = b.s.hp ? Math.max(0, Math.min(1, b.hp / b.s.hp)) : 1;
-  return Math.floor(b.spent * SELL_BACK * health);
+  return Math.floor((g ? Math.min(b.spent * SELL_BACK, costAgain(g, b)) : b.spent * SELL_BACK) * health);
 }
 
 export function sell(g: Game, id: number): boolean {
   const b = g.towers.find((t) => t.id === id);
   if (!b || FLOCK[b.kind].once || g.rules.includes("keeps")) return false;
-  g.corn += sellPrice(b);
+  g.corn += sellPrice(b, g);
   g.towers = g.towers.filter((t) => t !== b);
   restat(g);
   return true;
@@ -229,10 +252,10 @@ export function upgrade(g: Game, id: number, path: number): boolean {
   const b = g.towers.find((t) => t.id === id);
   const paths = b && FLOCK[b.kind].paths;
   if (!b || !paths || !canUpgrade(b.up, path)) return false;
-  const next = paths[path][b.up[path]];
-  if (g.corn < next.cost) return false;
-  g.corn -= next.cost;
-  b.spent += next.cost;
+  const cost = stepCost(g, b.kind, path, b.up[path]);
+  if (g.corn < cost) return false;
+  g.corn -= cost;
+  b.spent += cost;
   const before = b.s.hp;
   b.up[path]++;
   restat(g);
@@ -314,6 +337,7 @@ export function playOn(g: Game) {
   if (g.phase === "won") {
     g.onward = true;
     g.phase = "build";
+    openMarket(g);
   }
 }
 
@@ -350,6 +374,8 @@ function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0
     shownUntil: 0,
     spookUntil: 0,
     swarm: 0,
+    burnUntil: 0,
+    burn: 0,
     lit: false,
     flash: 0,
     bite: -1,
@@ -387,6 +413,7 @@ interface Blow {
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0) return;
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
+  dmg *= litShare(g, r);
   if (r.bucket > 0 && !how.through) {
     r.bucket = Math.max(0, r.bucket - dmg * (how.bucket ?? 1));
     r.flash = 3;
@@ -397,7 +424,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   r.flash = 5;
   if (r.hp <= 0) {
     // Double, while a Goldie has the harvest in.
-    const corn = halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1));
+    const corn = halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r));
     g.corn += corn;
     g.seenOff++;
     const by = how.from ? g.towers.find((b) => b.id === how.from) : undefined;
@@ -413,7 +440,7 @@ function swarmOn(g: Game, from: Raider) {
   let next: Raider | null = null;
   let best = SWARM_REACH;
   for (const r of g.raiders) {
-    if (r.hp <= 0 || isFlying(g, r) || isUnder(g, r) || (r.swarm && r.slowUntil > g.tick)) continue;
+    if (r.hp <= 0 || overHoney(g, r) || isUnder(g, r) || (r.swarm && r.slowUntil > g.tick)) continue;
     const dist = Math.hypot(r.x - from.x, r.y - from.y);
     if (dist < best) {
       best = dist;
@@ -452,9 +479,12 @@ export function stun(g: Game, r: Raider, secs: number) {
   r.stunUntil = Math.max(r.stunUntil, g.tick + Math.round(secs * share * HZ));
 }
 
+/** Whether honey cannot get at a raider, for its being up in the air. */
+const overHoney = (g: Game, r: Raider): boolean => isFlying(g, r) && !honeyFlies(g);
+
 /** Honey on its feet. A boss is slowed half as much, and not at all while he is running. */
 export function stick(g: Game, r: Raider, s: Pick<Stats, "slow" | "slowFor" | "sting" | "swarm">) {
-  if (r.dash > 0 || isFlying(g, r)) return;
+  if (r.dash > 0 || overHoney(g, r)) return;
   r.slow = Math.max(r.slowUntil > g.tick ? r.slow : 0, RAIDERS[r.kind].boss ? s.slow * 0.5 : s.slow);
   r.slowUntil = g.tick + Math.round(s.slowFor * HZ);
   r.sting = Math.max(r.sting, s.sting);
@@ -463,17 +493,18 @@ export function stick(g: Game, r: Raider, s: Pick<Stats, "slow" | "slowFor" | "s
 
 /** Honey landing on a raider, which stops it dead if there was none on it and Clover knows how. */
 function honey(g: Game, r: Raider, s: Stats) {
-  if (s.stun && r.slowUntil <= g.tick && r.dash <= 0 && !isFlying(g, r)) stun(g, r, s.stun);
+  if (s.stun && r.slowUntil <= g.tick && r.dash <= 0 && !overHoney(g, r)) stun(g, r, s.stun);
   stick(g, r, s);
 }
 
 /** Hurts everything near a place. */
-function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: Blow & { air: boolean; under: boolean; stun?: number; ground?: number }) {
+function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: Blow & { air: boolean; under: boolean; stun?: number; ground?: number; honey?: Stats }) {
   for (const r of g.raiders) {
     if (r.hp <= 0 || (!how.air && isFlying(g, r)) || (!how.under && isUnder(g, r)) || Math.hypot(r.x - x, r.y - y) > radius + RAIDERS[r.kind].girth * 0.5)
       continue;
     hurt(g, r, dmg, { bucket: how.bucket, from: how.from });
     if (how.stun) stun(g, r, how.stun);
+    if (how.honey?.slow) honey(g, r, how.honey);
     if (how.ground && RAIDERS[r.kind].flies) show(g, r, how.ground);
   }
 }
@@ -488,6 +519,7 @@ function moveRaiders(g: Game) {
     const way = heading(r);
     if (r.flash > 0) r.flash--;
     if (r.sting > 0 && r.slowUntil > g.tick && (g.tick + r.id) % HZ === 0) hurt(g, r, r.sting, { through: true });
+    if (r.burnUntil > g.tick && (g.tick + r.id) % HZ === 0) hurt(g, r, r.burn, { through: true });
     if (r.hp <= 0) continue;
     const dizzy = r.stunUntil > g.tick;
     // Reynard crouches, then runs.
@@ -525,7 +557,7 @@ function moveRaiders(g: Game) {
     else if (r.slowUntil > g.tick) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
     // Mud is only for those on foot, and does no more to a run than honey does.
-    if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= mudShare(g.map, r);
+    if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= deepMud(g, r, mudShare(g.map, r));
     if (dizzy || r.windup > 0) v = 0;
     // A Tom just ahead stops it, unless it is going underneath him and he has not dug in.
     let inWay: Bird | null = null;
@@ -573,7 +605,7 @@ function moveRaiders(g: Game) {
 }
 
 function canAim(g: Game, b: Bird, r: Raider): boolean {
-  return !(r.hp <= 0 || isUnder(g, r) || (((b.kind === "duke" && !b.s.high) || b.kind === "clover") && isFlying(g, r)));
+  return !(r.hp <= 0 || isUnder(g, r) || (b.kind === "duke" && !b.s.high && isFlying(g, r)) || (b.kind === "clover" && overHoney(g, r)));
 }
 
 /** The raider a bird would throw at now, leaving out any in `not`. */
@@ -684,6 +716,17 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   }
 }
 
+/** What becomes of a chick who has gone off: that is the end of her, unless there is a second helping. */
+function goesAgain(b: Bird): boolean {
+  if (b.left > 0) {
+    b.left--;
+    b.age = 0;
+    return true;
+  }
+  b.hp = -1;
+  return false;
+}
+
 function runBirds(g: Game) {
   let gone = false;
   for (const b of g.towers) {
@@ -709,18 +752,16 @@ function runBirds(g: Game) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ) break;
         if (g.raiders.some((r) => r.hp > 0 && !isFlying(g, r) && r.lane === b.lane && Math.abs(r.d - b.d) < 15)) {
-          blast(g, b.x, b.y, s.splash, s.dmg, { air: false, under: true, from: b.id });
+          blast(g, b.x, b.y, s.splash, s.dmg, { air: false, under: true, from: b.id, honey: s });
           g.events.push({ t: "boom", x: b.x, y: b.y, r: s.splash, big: false });
-          b.hp = -1;
-          gone = true;
+          gone = !goesAgain(b) || gone;
         }
         break;
       case "pepper":
         if (b.age < PEPPER_FUSE * HZ) break;
-        blast(g, b.x, b.y, s.splash, s.dmg, { air: true, under: true, bucket: 3, from: b.id });
+        blast(g, b.x, b.y, s.splash, s.dmg, { air: true, under: true, bucket: 3, from: b.id, honey: s });
         g.events.push({ t: "boom", x: b.x, y: b.y - 10, r: s.splash, big: true });
-        b.hp = -1;
-        gone = true;
+        gone = !goesAgain(b) || gone;
         break;
       case "goldie":
         if (g.phase !== "wave" || b.left <= 0 || --b.cd > 0) break;
@@ -729,6 +770,7 @@ function runBirds(g: Game) {
         b.act = 0;
         g.corn += s.corn;
         g.events.push({ t: "corn", x: b.x, y: b.y, n: s.corn });
+        shareLunch(g, b);
         break;
       case "rusty": {
         if ((b.cd -= pace) > 0) break;
@@ -769,6 +811,10 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
   const def = RAIDERS[r.kind];
   hurt(g, r, shot.dmg * (def.flies ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
   stun(g, r, s.stun);
+  if (s.burn) {
+    r.burn = Math.max(r.burnUntil > g.tick ? r.burn : 0, s.burn);
+    r.burnUntil = g.tick + BURN_FOR * HZ;
+  }
   if (s.ground && def.flies) show(g, r, s.ground);
   if (s.knock) shove(g, r, s.knock);
   // An egg or a clod that bursts does the same to whoever is standing by.
@@ -849,7 +895,7 @@ function moveShots(g: Game) {
         for (const r of g.raiders) {
           const reach = RAIDERS[r.kind].girth + 5;
           const dx = r.x - shot.x;
-          if (dx > reach || dx < -reach || r.hp <= 0 || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && isFlying(g, r))) continue;
+          if (dx > reach || dx < -reach || r.hp <= 0 || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && overHoney(g, r))) continue;
           const dy = r.y - middleOf(g, r) - shot.y;
           if (!(dx * dx + dy * dy > reach * reach) && !strike(g, shot, r)) {
             flying = false;
@@ -910,6 +956,8 @@ function settle(g: Game) {
       g.eggs = Math.min(MAX_EGGS, g.eggs + b.s.lay);
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
+    perkPay(g);
+    if (isMarketRound(g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
   }
   if (!clear) return;
@@ -918,5 +966,8 @@ function settle(g: Game) {
     g.phase = "won";
     g.medals = medalsFor(g);
     g.events.push({ t: "won" });
-  } else g.phase = "build";
+  } else {
+    g.phase = "build";
+    openMarket(g);
+  }
 }

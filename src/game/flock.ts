@@ -508,6 +508,8 @@ export const PLAIN: Stats = {
   feed: 0,
   brisk: 0,
   haste: 0,
+  burn: 0,
+  treat: 0,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */
