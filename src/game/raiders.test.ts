@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, revive, sendRound, setAim, step } from "./engine";
+import type { Bird, Game, GameEvent, Raider, RaiderId } from "./types";
+import { place, setAim } from "./birds";
+import { sendRound, step } from "./engine";
+import { newGame } from "./fresh";
 import { eggsOut, reekOn, toGo } from "./mischief";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { revive } from "./revive";
 import { kindsIn, queueFor, roundPay, toughness } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import type { Bird, Game, GameEvent, Raider, RaiderId } from "./types";
 import { ROUNDS, YARDS, pathOf } from "./yards";
 
 const END = pathOf(0).length;

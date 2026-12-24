@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ABILITIES, useAbility } from "./abilities";
-import { isFlying, isUnder, newGame, place, revive, sell, sellPrice, sendRound, setAim, spotFor, step, upgrade } from "./engine";
+import type { Bird, FlockId, Game, Raider, RaiderId, Up } from "./types";
+import { ABILITIES } from "./abilities";
+import { place, sell, sellPrice, setAim, spotFor, upgrade } from "./birds";
+import { sendRound, step } from "./engine";
 import { FLOCK, FLOCK_ORDER } from "./flock";
+import { newGame } from "./fresh";
 import { inDark } from "./ground";
 import { reekOn } from "./mischief";
 import { RAIDERS } from "./raiders";
+import { revive } from "./revive";
 import { HZ } from "./rounds";
 import { warnings } from "./scout";
-import { feetOf } from "./sorties";
+import { feetOf, isFlying, isUnder } from "./state";
+import { useAbility } from "./tricks";
 import { pathOf } from "./yards";
-import type { Bird, FlockId, Game, Raider, RaiderId, Up } from "./types";
 
 // The two who go to the raiders: Mabel the goose, on foot, and Olive the owl, from the air.
 

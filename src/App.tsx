@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game } from "./game/types";
-import { newGame } from "./game/engine";
+import { newGame } from "./game/fresh";
 import { setMusicOn, startMusic } from "./audio/music";
 import { play, setMuted, unlockAudio } from "./audio/sounds";
 import { GameScreen } from "./ui/GameScreen";

@@ -1,12 +1,13 @@
 import type { Aim, Bird, Game } from "../game/types";
-import { sellPrice } from "../game/engine";
+import { sellPrice } from "../game/birds";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
 import { friendOf } from "../game/friends";
 import { isBuried } from "../game/frost";
 import { DARK } from "../game/ground";
-import { hayOf, stepCost } from "../game/market";
-import { isUp } from "../game/river";
+import { stepCost } from "../game/market";
 import { isOn } from "../game/overlap";
+import { hayOf } from "../game/perks";
+import { isUp } from "../game/river";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";

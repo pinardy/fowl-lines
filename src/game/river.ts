@@ -1,9 +1,8 @@
-import type { Bird, Cart, Game, Path, Raider, Spot } from "./types";
-import { spotFor, restat } from "./engine";
+import type { Bird, Cart, Game, Path, Raider } from "./types";
 import { FLOCK } from "./flock";
 import { latestRound, roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
-import { STEP, YARDS, faceAt, layPath, nearestOn, pathsOf } from "./yards";
+import { STEP, YARDS, layPath, nearestOn, pathsOf } from "./yards";
 
 // A river, and the rain that brings it up. Which rounds it rains in never changes, so everybody can see it coming, and
 // nothing about it is written down: the water is up for as long as a round it rains in is out.
@@ -79,27 +78,6 @@ export const onBank = (map: number, b: Pick<Bird, "kind" | "x" | "y">): boolean 
 export function wetShare(map: number, b: Pick<Bird, "kind" | "x" | "y">): number {
   if (FLOCK[b.kind].ground === "water") return isAfloat(map, b.x, b.y) ? 1 + PADDLE : 1;
   return onBank(map, b) ? 1 - SOAKED : 1;
-}
-
-/** Whether a bird can be picked up and put down somewhere dry: only from the bank, and only between rounds. */
-export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && onBank(g.map, b);
-
-/** Where a bird on the bank would go if she were put down here, and why not if she cannot. */
-export function moveSpot(g: Game, b: Bird, x: number, y: number): Spot {
-  // She is not in her own way, nor one too many of her kind.
-  const spot = spotFor({ ...g, towers: g.towers.filter((t) => t !== b) }, b.kind, x, y);
-  return spot.ok && inFlood(g.map, spot.x, spot.y) ? { ...spot, ok: false, why: "That floods too" } : spot;
-}
-
-/** Moves a bird off the bank, nest and all if she has one, with everything she has, for nothing. She is not sold, so "For keeps" has nothing against it. */
-export function move(g: Game, id: number, x: number, y: number): boolean {
-  const b = g.towers.find((t) => t.id === id);
-  if (!b || !canMove(g, b)) return false;
-  const spot = moveSpot(g, b, x, y);
-  if (!spot.ok) return false;
-  Object.assign(b, { x: spot.x, y: spot.y, lane: spot.lane, d: spot.d, face: faceAt(g.map, spot), out: null });
-  restat(g);
-  return true;
 }
 
 /** Birds who will be standing in the water if they are still there in the next round. */

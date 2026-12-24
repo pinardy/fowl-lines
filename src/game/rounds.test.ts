@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
+import type { FlockId, Game, Raider, RaiderId } from "./types";
+import { place, sell } from "./birds";
 import { ROOM, loadOf } from "./cart";
-import { newGame, place, revive, sell, sendEarly, sendRound, statsAt, step } from "./engine";
+import { sendEarly, sendRound, step } from "./engine";
 import { statsOf } from "./flock";
+import { newGame } from "./fresh";
 import { DARK, inDark } from "./ground";
-import { heading } from "./mischief";
 import { earlyCorn, isOn, shareLeft } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { statsAt } from "./restat";
+import { revive } from "./revive";
 import { HZ, kindsIn, queueFor, roundPay } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import { HEAD_START, cartLane, moonPace, setPieceOf, type SetPieceId } from "./setpieces";
-import type { FlockId, Game, Raider, RaiderId } from "./types";
+import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
+import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
 
 const MAPS = YARDS.map((_, map) => map);

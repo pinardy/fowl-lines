@@ -1,0 +1,121 @@
+import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { BUCKET_HP, RAIDERS } from "./raiders";
+import { HZ, toughness } from "./rounds";
+import { YARDS, pathOf, pointAt } from "./yards";
+
+// How everything is when it is new: a game, a bird and a raider. Something added to a bird or a raider in types.ts has
+// to be given a value here, and then old saved games have it as well (see revive.ts).
+
+/** `seed` is what makes one game's market days different from the next one's. */
+export function newGame(map: number, rules: readonly RuleId[] = [], seed: number = 1): Game {
+  const yard = YARDS[map];
+  return {
+    map,
+    tick: 0,
+    corn: yard.corn,
+    eggs: yard.eggs,
+    round: 0,
+    phase: "build",
+    onward: false,
+    towers: [],
+    raiders: [],
+    fallen: [],
+    shots: [],
+    queue: [],
+    nextId: 1,
+    seed,
+    seenOff: 0,
+    sent: 0,
+    cart: null,
+    rules: [...rules],
+    eggsLost: 0,
+    goldie: false,
+    peak: 0,
+    hurried: 0,
+    watched: true,
+    medals: [],
+    perks: [],
+    owed: 0,
+    offer: [],
+    had: [],
+    braziers: [],
+    events: [],
+  };
+}
+
+/** What every bird starts with. Whatever is missing from one in an old saved game is filled in from here too. */
+export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "spent" | "s"> = {
+  lane: 0,
+  d: 0,
+  aim: "first",
+  cd: 20,
+  act: 999,
+  age: 0,
+  hp: 1,
+  stunUntil: 0,
+  left: 0,
+  rest: 0,
+  power: 0,
+  mark: 0,
+  streak: 0,
+  used: 0,
+  friend: 0,
+  encore: 0,
+  out: null,
+  tally: 0,
+};
+
+/** The same for a raider. */
+export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp" | "max" | "wait" | "stride"> = {
+  lane: 0,
+  d: 0,
+  face: -1,
+  bucket: 0,
+  bucketMax: 0,
+  slow: 0,
+  slowUntil: 0,
+  sting: 0,
+  stunUntil: 0,
+  shownUntil: 0,
+  spookUntil: 0,
+  swarm: 0,
+  burnUntil: 0,
+  burn: 0,
+  lit: false,
+  flash: 0,
+  bite: -1,
+  windup: 0,
+  dash: 0,
+  v: 0,
+  loot: 0,
+  shoved: 0,
+  bird: null,
+  risen: false,
+};
+
+/** Brings a raider out on to its path, at the hedge if it does not say. */
+export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
+  const tough = toughness(round);
+  const hp = Math.round(RAIDERS[kind].hp * tough);
+  const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
+  const { x, y } = pointAt(pathOf(g.map, lane), d);
+  const id = g.nextId++;
+  const r: Raider = {
+    ...NEW_RAIDER,
+    id,
+    kind,
+    round,
+    lane,
+    d,
+    x,
+    y,
+    hp,
+    max: hp,
+    bucket,
+    bucketMax: bucket,
+    wait: kind === "reynard" ? 5 * HZ : 3 * HZ,
+    stride: ((id + 1) * 1.7) % 6,
+  };
+  g.raiders.push(r);
+  return r;
+}

@@ -1,5 +1,6 @@
-import type { Brazier, Game, Mud, PathPoint, Point, Pond } from "../game/types";
-import { BRAZIER, brazierSpot, isWinter, meltedFrom, underfoot } from "../game/frost";
+import type { Brazier, Game, Mud, Point, Pond } from "../game/types";
+import { brazierSpot } from "../game/braziers";
+import { BRAZIER, isWinter, meltedFrom, underfoot } from "../game/frost";
 import { BALE } from "../game/ground";
 import { isOn } from "../game/overlap";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pathsOf, pointAt } from "../game/yards";
@@ -29,20 +30,19 @@ const EARTH: readonly (readonly [fill: string, wide: number])[] = [
   ["#a08a74", PATH_HALF * 0.9],
 ];
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** Runs a line down the middle of a stretch of path, for stroking. */
 function traceStretch(ctx: Ctx, map: number, m: Mud, inset: number = 0) {
   ctx.beginPath();
   for (let d = m.from + inset; d <= m.to - inset; d += 4) {
-    pointAt(pathOf(map, m.lane), d, at);
+    const at = pointAt(pathOf(map, m.lane), d);
     ctx.lineTo(at.x, at.y);
   }
 }
 
 /** A thing on the path, `off` to one side of the middle of it, turned the way the path goes. */
 function onStretch(ctx: Ctx, map: number, lane: number, d: number, off: number, rx: number, ry: number, fill: string) {
-  pointAt(pathOf(map, lane), d, at);
+  const at = pointAt(pathOf(map, lane), d);
   oval(ctx, at.x - at.dy * off, at.y + at.dx * off, rx, ry, fill, Math.atan2(at.dy, at.dx));
 }
 
@@ -62,7 +62,7 @@ function paintIce(ctx: Ctx, map: number, m: Mud, rnd: () => number) {
   }
   const half = PATH_HALF - 6;
   const place = (d: number, off: number): [number, number] => {
-    pointAt(pathOf(map, m.lane), d, at);
+    const at = pointAt(pathOf(map, m.lane), d);
     return [at.x - at.dy * off, at.y + at.dx * off];
   };
   // Cracks, wandering across.
@@ -104,7 +104,7 @@ function paintHeaps(ctx: Ctx, map: number, lane: number, heaps: readonly Heap[])
     [-3, 0.88, WHITE],
   ] as const)
     for (const [d, off, r] of heaps) {
-      pointAt(pathOf(map, lane), d, at);
+      const at = pointAt(pathOf(map, lane), d);
       oval(ctx, at.x - at.dy * off, at.y + at.dx * off + dy, r * 1.25 * size, r * 0.8 * size, fill);
     }
 }
@@ -124,7 +124,7 @@ function paintDrift(ctx: Ctx, map: number, m: Mud, rnd: () => number) {
   ctx.lineWidth = 2.2;
   ctx.lineCap = "round";
   for (let d = m.from + 18; d < m.to - 14; d += 17) {
-    pointAt(pathOf(map, m.lane), d, at);
+    const at = pointAt(pathOf(map, m.lane), d);
     const off = (rnd() - 0.5) * PATH_HALF * 1.1;
     const x = at.x - at.dy * off;
     const y = at.y + at.dx * off;

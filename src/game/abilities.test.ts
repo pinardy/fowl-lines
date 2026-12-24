@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ABILITIES, heldBack, tricksIn, useAbility, useKind } from "./abilities";
-import { isFlying, isUnder, newGame, place, revive, sendRound, step, upgrade } from "./engine";
-import { FLOCK, FLOCK_ORDER, STEPS, canUpgrade, statsOf } from "./flock";
-import { HZ } from "./rounds";
 import type { Bird, FlockId, Game, Raider, RaiderId, Up } from "./types";
+import { ABILITIES, heldBack, tricksIn } from "./abilities";
+import { place, upgrade } from "./birds";
+import { sendRound, step } from "./engine";
+import { FLOCK, FLOCK_ORDER, STEPS, canUpgrade, statsOf } from "./flock";
+import { newGame } from "./fresh";
+import { revive } from "./revive";
+import { HZ } from "./rounds";
+import { isFlying, isUnder } from "./state";
+import { useAbility, useKind } from "./tricks";
 
 // Tricks, and the third step of a rosette.
 

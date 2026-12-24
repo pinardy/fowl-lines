@@ -1,0 +1,43 @@
+import type { Brazier, Game, Point } from "./types";
+import { spotFor } from "./birds";
+import { SELL_BACK } from "./flock";
+import { BRAZIER, isWinter, meltedFrom } from "./frost";
+import { baleNear } from "./ground";
+import { restat } from "./restat";
+
+// Putting a brazier down, and taking it up again. What it does while it stands is in frost.ts.
+
+/** Whether a brazier can be put down at a place, and if not, why. */
+export function brazierSpot(g: Game, x: number, y: number): Point & { ok: boolean; why: string } {
+  const no = (why: string) => ({ x, y, ok: false, why });
+  if (!isWinter(g.map)) return no("Only in winter");
+  if (g.braziers.length >= BRAZIER.most) return no(`${BRAZIER.most} braziers is the most`);
+  if (baleNear(g.map, x, y)) return no("Too near the hay");
+  // Anywhere else that a hen could stand will do, however many hens the handicaps allow.
+  const { ok, why } = spotFor({ ...g, rules: [] }, "henrietta", x, y);
+  if (!ok) return no(why);
+  return meltedFrom(g.map, { x, y }).length ? { x, y, ok, why } : no("Nothing to melt here");
+}
+
+/** Puts a brazier down, if it can go there and there is corn for it. */
+export function putBrazier(g: Game, x: number, y: number): Brazier | null {
+  if (g.phase === "lost" || g.corn < BRAZIER.cost || !brazierSpot(g, x, y).ok) return null;
+  const z: Brazier = { id: g.nextId++, x, y };
+  g.corn -= BRAZIER.cost;
+  g.braziers.push(z);
+  // There is a perk for standing near one.
+  restat(g);
+  return z;
+}
+
+/** What is paid back for taking one up. */
+export const EMBERS = Math.floor(BRAZIER.cost * SELL_BACK);
+
+/** Takes a brazier up again. The ice is back at once. Under "For keeps" it stays where it is, like everybody else. */
+export function takeUp(g: Game, id: number): boolean {
+  if (g.rules.includes("keeps") || !g.braziers.some((z) => z.id === id)) return false;
+  g.braziers = g.braziers.filter((z) => z.id !== id);
+  g.corn += EMBERS;
+  restat(g);
+  return true;
+}

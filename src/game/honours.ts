@@ -1,5 +1,5 @@
 import type { FlockId, Game, MedalId, RuleId } from "./types";
-import { everyBird } from "./raccoon";
+import { everyBird } from "./state";
 import { ROUNDS } from "./yards";
 
 // Reasons to come back: the medals a yard can be won with, and the handicaps it can be played under.

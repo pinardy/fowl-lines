@@ -1,4 +1,4 @@
-import type { Mud, Path, PathPoint, Point } from "../game/types";
+import type { Mud, Path, Point } from "../game/types";
 import { BALE } from "../game/ground";
 import { PATH_HALF, pointAt } from "../game/yards";
 import { STRAW, STRAW_DEEP } from "../palette";
@@ -8,12 +8,11 @@ import { fillRound, oval } from "./things";
 
 type Ctx = CanvasRenderingContext2D;
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** A stretch of mud, ragged at the edges, with water standing in it. Kept to the path. */
 export function paintMud(ctx: Ctx, path: Path, mud: Mud, rnd: () => number) {
   const blob = (d: number, off: number, rx: number, ry: number, fill: string) => {
-    pointAt(path, d, at);
+    const at = pointAt(path, d);
     oval(ctx, at.x - at.dy * off, at.y + at.dx * off, rx, ry, fill, Math.atan2(at.dy, at.dx));
   };
   // Twice over: a damp edge, then the mud itself.

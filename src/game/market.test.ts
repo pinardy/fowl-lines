@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { tricksIn, useAbility } from "./abilities";
-import { hurt, isFlying, newGame, pickTarget, place, playOn, restat, revive, sell, sellPrice, sendEarly, sendRound, spotFor, statsAt, step, upgrade } from "./engine";
-import { FLOCK, FLOCK_ORDER, SHELLY_DIG, statsOf } from "./flock";
-import { FRIENDSHIPS, FRIEND_REACH, friendOf, friendsFor, friendship } from "./friends";
-import { ELBOWS, PERKS, birdCost, drawOffer, has, isMarketRound, openMarket, perkOf, stepCost, takePerk } from "./market";
-import { earlyCorn } from "./overlap";
-import { BRAZIER, EMBERS, putBrazier, takeUp } from "./frost";
-import { CONSOLATION } from "./raccoon";
-import { inFlood, move, moveSpot } from "./river";
-import { RAIDERS } from "./raiders";
-import { HZ } from "./rounds";
 import type { Bird, FlockId, Game, PerkId, Raider, RaiderId, Up } from "./types";
+import { tricksIn } from "./abilities";
+import { pickTarget } from "./aim";
+import { move, moveSpot, place, sell, sellPrice, spotFor, upgrade } from "./birds";
+import { hurt } from "./blows";
+import { EMBERS, putBrazier, takeUp } from "./braziers";
+import { playOn, sendEarly, sendRound, step } from "./engine";
+import { FLOCK, FLOCK_ORDER, SHELLY_DIG, statsOf } from "./flock";
+import { newGame } from "./fresh";
+import { FRIENDSHIPS, FRIEND_REACH, friendOf, friendsFor, friendship } from "./friends";
+import { BRAZIER } from "./frost";
+import { birdCost, drawOffer, isMarketRound, openMarket, stepCost, takePerk } from "./market";
+import { earlyCorn } from "./overlap";
+import { ELBOWS, PERKS, perkOf } from "./perks";
+import { CONSOLATION } from "./raccoon";
+import { RAIDERS } from "./raiders";
+import { restat, statsAt } from "./restat";
+import { revive } from "./revive";
+import { inFlood } from "./river";
+import { HZ } from "./rounds";
+import { has, isFlying } from "./state";
+import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, pathOf } from "./yards";
 
 // Market day, and best friends.

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, revive, sell, sendRound, spotFor, statsAt, step, upgrade } from "./engine";
+import type { FlockId, Game, Raider, RaiderId } from "./types";
+import { place, sell, spotFor, upgrade } from "./birds";
+import { sendRound, step } from "./engine";
 import { FLOCK, statsOf } from "./flock";
+import { newGame } from "./fresh";
 import { BALE, BOSS_MUD, DARK, HAY, MUD, inDark, liftOf, onBale } from "./ground";
 import { RAIDERS } from "./raiders";
+import { statsAt } from "./restat";
+import { revive } from "./revive";
 import { HZ, queueFor } from "./rounds";
-import type { FlockId, Game, PathPoint, Raider, RaiderId } from "./types";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, ROUNDS, YARDS, nearestLane, nearestOn, pathOf, pathsOf, pointAt } from "./yards";
 
 const NIGHT = YARDS.findIndex((yard) => yard.time === "night");
@@ -219,7 +223,6 @@ describe("mud", () => {
 
 describe("a yard with two paths", () => {
   const paths = pathsOf(GAPS);
-  const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
   it("stays where it is in the list, as do the rest, so that what was kept about them still fits", () => {
     expect(YARDS.map((yard) => yard.name)).toEqual(["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps", "Old Orchard", "The Ford", "Winter Yard"]);
@@ -232,7 +235,7 @@ describe("a yard with two paths", () => {
       expect(path.ys[path.n - 1]).toBeCloseTo(door[1], -1);
       const other = paths.find((p) => p !== path)!;
       for (let d = 0; d <= path.length - 110; d += 4) {
-        pointAt(path, d, at);
+        const at = pointAt(path, d);
         // Wide enough apart that the paths themselves do not touch.
         expect(nearestOn(other, at.x, at.y).gap).toBeGreaterThanOrEqual(PATH_HALF * 2 - 1);
       }
@@ -242,7 +245,7 @@ describe("a yard with two paths", () => {
   it("gives Tom and Shelly the path they are put on", () => {
     paths.forEach((path, lane) => {
       for (let d = 160; d < path.length - 115; d += 20) {
-        pointAt(path, d, at);
+        const at = pointAt(path, d);
         if (at.y < BOUNDS.y0) continue;
         const spot = spotFor(newGame(GAPS), "tom", at.x, at.y);
         expect(spot).toMatchObject({ ok: true, lane });
@@ -250,7 +253,7 @@ describe("a yard with two paths", () => {
       }
     });
     const g = rich(GAPS);
-    pointAt(paths[0], 400, at);
+    const at = pointAt(paths[0], 400);
     const tom = put(g, "tom", at.x, at.y);
     const r = lone(g, "fox", 1, 400);
     for (let i = 0; i < 120; i++) step(g);

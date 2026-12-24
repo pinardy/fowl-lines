@@ -1,8 +1,8 @@
-import type { Fallen, Game, PathPoint, Raider } from "./types";
-import { spawn } from "./engine";
+import type { Fallen, Game, Raider } from "./types";
+import { spawn } from "./fresh";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
-import { pathOf, pointAt } from "./yards";
+import { faceAlong, pathOf, pointAt } from "./yards";
 
 // The rat king, who bangs on a tin lid until those who have been seen off get up and have another go. Wherever a raider
 // is seen off, it sits down for a while and sees stars. That is only drawn while there is a rat king to get it up again.
@@ -30,17 +30,14 @@ export function sitDown(g: Game, r: Raider) {
 export const inEarshot = (g: Game, king: Raider): Fallen[] =>
   g.fallen.filter((f) => f.until > g.tick && Math.hypot(f.x - king.x, f.y - king.y) <= HEARD).slice(-WAKES);
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
-
 /** Gets one up from where it fell. Its bucket, its egg and its piglets are gone already, and so is the corn it was worth. */
 function getUp(g: Game, f: Fallen) {
-  pointAt(pathOf(g.map, f.lane), f.d, at);
   const r = spawn(g, { kind: f.kind, round: f.round, lane: f.lane }, f.d);
   r.risen = true;
   r.hp = Math.max(1, Math.round(r.max * HALF_WELL));
   r.bucket = r.bucketMax = 0;
   r.stunUntil = g.tick + FINDS_FEET;
-  if (Math.abs(at.dx) > 0.35) r.face = at.dx > 0 ? 1 : -1;
+  r.face = faceAlong(pointAt(pathOf(g.map, f.lane), f.d), 1, r.face);
 }
 
 /** Has every rat king see to his lid, and those who have sat long enough go home. Done before anybody moves. */

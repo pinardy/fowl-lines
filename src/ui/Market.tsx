@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import type { Game, PerkId } from "../game/types";
-import { perkOf } from "../game/market";
+import { perkOf } from "../game/perks";
 
 // The stall on market day, and the things that have been bought there.
 

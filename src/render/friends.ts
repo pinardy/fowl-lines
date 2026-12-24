@@ -1,8 +1,9 @@
-import type { Bird, FlockId, Game, PathPoint, Spot } from "../game/types";
+import type { Bird, FlockId, Game, Spot } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { friendOf, friendsFor } from "../game/friends";
 import { liftOf } from "../game/ground";
-import { backDoor, has, isAlone, isWarm } from "../game/market";
+import { backDoor, isAlone, isWarm } from "../game/perks";
+import { has } from "../game/state";
 import { PATH_HALF, YARDS, pathOf, pointAt } from "../game/yards";
 import { CREAM, STRAW } from "../palette";
 
@@ -93,7 +94,6 @@ export function drawFlame(ctx: Ctx, x: number, y: number, z: number, tick: numbe
   }
 }
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 /** A corn-coloured line over each path where raiders begin to pay double, for whoever has the back door. */
 export function drawBackDoor(ctx: Ctx, g: Game) {
   if (!has(g, "door")) return;
@@ -103,7 +103,7 @@ export function drawBackDoor(ctx: Ctx, g: Game) {
   ctx.setLineDash([7, 7]);
   ctx.beginPath();
   YARDS[g.map].lanes.forEach((_, lane) => {
-    pointAt(pathOf(g.map, lane), backDoor(g.map, lane), at);
+    const at = pointAt(pathOf(g.map, lane), backDoor(g.map, lane));
     ctx.moveTo(at.x - at.dy * PATH_HALF, at.y + at.dx * PATH_HALF);
     ctx.lineTo(at.x + at.dy * PATH_HALF, at.y - at.dx * PATH_HALF);
   });

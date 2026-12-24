@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, revive, sell, sendEarly, sendRound, spotFor, step } from "./engine";
+import type { FlockId, Game, Mud, Raider, RaiderId } from "./types";
+import { place, sell, spotFor } from "./birds";
+import { EMBERS, brazierSpot, putBrazier, takeUp } from "./braziers";
+import { sendEarly, sendRound, step } from "./engine";
 import { FLOCK, SELL_BACK, SHELLY_DIG } from "./flock";
-import { BOSS_SLIDE, BOSS_SLUSH, BRAZIER, EMBERS, SLIDE, SLUSH, brazierSpot, isBuried, isWinter, meltedFrom, putBrazier, takeUp, underfoot } from "./frost";
+import { newGame } from "./fresh";
+import { BOSS_SLIDE, BOSS_SLUSH, BRAZIER, SLIDE, SLUSH, isBuried, isWinter, meltedFrom, underfoot } from "./frost";
 import { medalsFor } from "./honours";
 import { RAIDERS } from "./raiders";
+import { revive } from "./revive";
 import { HZ } from "./rounds";
-import type { FlockId, Game, Mud, PathPoint, Raider, RaiderId } from "./types";
 import { BIRD_ROOM, BOUNDS, YARDS, pathOf, pathsOf, pointAt } from "./yards";
 
 const WINTER = YARDS.findIndex((yard) => yard.name === "Winter Yard");
@@ -15,10 +19,9 @@ const [DRIFT] = [...snow].sort((a, b) => b.to - b.from - (a.to - a.from));
 const mid = (m: Mud) => (m.from + m.to) / 2;
 const rich = (map: number = WINTER): Game => ({ ...newGame(map), corn: 99999 });
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 /** The first place a brazier can go that melts the path at `d`. */
 function hearthFor(g: Game, lane: number, d: number) {
-  pointAt(pathOf(g.map, lane), d, at);
+  const at = pointAt(pathOf(g.map, lane), d);
   const { x, y } = at;
   for (let far = 42; far < BRAZIER.reach; far += 6)
     for (let a = 0; a < Math.PI * 2; a += 0.2) {
@@ -77,7 +80,7 @@ describe("ice", () => {
   it("still lets a raider be stunned, or stopped by Tom", () => {
     expect(on("fox", { stunUntil: 99999 })).toBeCloseTo(0);
     const g = rich();
-    pointAt(pathOf(WINTER), mid(ICY), at);
+    const at = pointAt(pathOf(WINTER), mid(ICY));
     const tom = place(g, "tom", at.x, at.y)!;
     const r = lone(g, "fox", tom.d - 60);
     for (let i = 0; i < 3 * HZ; i++) step(g);
@@ -93,7 +96,7 @@ describe("a brazier", () => {
     expect(underfoot(g, ICY.lane, mid(ICY))).toBe("slush");
     const path = pathOf(WINTER, ICY.lane);
     for (let d = ICY.from; d <= ICY.to; d += 4) {
-      pointAt(path, d, at);
+      const at = pointAt(path, d);
       expect(underfoot(g, ICY.lane, d)).toBe(Math.hypot(at.x - z.x, at.y - z.y) <= BRAZIER.reach ? "slush" : "ice");
     }
     expect(pace({ ...structuredClone(g) }, "fox", mid(ICY))).toBeCloseTo(1 - SLUSH);
@@ -188,7 +191,7 @@ describe("a brazier", () => {
     const g = rich();
     const [pond] = YARDS[WINTER].ponds;
     expect(brazierSpot(g, pond.x, pond.y).ok).toBe(false);
-    pointAt(pathOf(WINTER), mid(ICY), at);
+    const at = pointAt(pathOf(WINTER), mid(ICY));
     expect(brazierSpot(g, at.x, at.y)).toMatchObject({ ok: false, why: "Not on the path" });
     expect(brazierSpot(g, 20, 300).ok).toBe(false);
     for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 9)
@@ -202,7 +205,7 @@ describe("a brazier", () => {
 
 describe("Shelly in the snow", () => {
   function dig(g: Game, d: number) {
-    pointAt(pathOf(WINTER, DRIFT.lane), d, at);
+    const at = pointAt(pathOf(WINTER, DRIFT.lane), d);
     const b = place(g, "shelly", at.x, at.y)!;
     b.age = SHELLY_DIG * HZ;
     return b;
@@ -256,10 +259,10 @@ describe("a yard in winter", () => {
         expect(m.from).toBeGreaterThan(150);
         expect(m.to).toBeGreaterThan(m.from + 40);
         expect(m.to).toBeLessThan(path.length - 110);
-        pointAt(path, m.from, at);
+        const at = pointAt(path, m.from);
         const { dx, dy } = at;
         for (let d = m.from; d <= m.to; d += 4) {
-          pointAt(path, d, at);
+          const at = pointAt(path, d);
           expect(at.dx * dx + at.dy * dy).toBeGreaterThan(0.99);
         }
         for (const other of [...all, ...yard.mud]) if (other !== m && other.lane === m.lane) expect(other.to < m.from || other.from > m.to).toBe(true);

@@ -1,23 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { useAbility } from "./abilities";
-import { canAim, newGame, pickTarget, place, revive, sell, sendEarly, sendRound, spotFor, statsAt, step, throwAt, upgrade } from "./engine";
+import type { Bird, FlockId, Game, Raider, RaiderId, RuleId } from "./types";
+import { canAim, pickTarget } from "./aim";
+import { canMove, move, moveSpot, place, sell, spotFor, upgrade } from "./birds";
+import { sendEarly, sendRound, step } from "./engine";
 import { FLOCK } from "./flock";
-import { MUD, BOSS_MUD } from "./ground";
+import { newGame } from "./fresh";
+import { BOSS_MUD, MUD } from "./ground";
 import { roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
-import { BOSS_WADE, PADDLE, RAIN_EVERY, SOAKED, WADE, atRisk, canMove, fordsOf, inFlood, isAfloat, isUp, isWading, move, moveSpot, onBank, rainsIn, rainsNext, riverOf, wetShare } from "./river";
+import { statsAt } from "./restat";
+import { revive } from "./revive";
+import { BOSS_WADE, PADDLE, RAIN_EVERY, SOAKED, WADE, atRisk, fordsOf, inFlood, isAfloat, isUp, isWading, onBank, rainsIn, rainsNext, riverOf, wetShare } from "./river";
 import { HZ } from "./rounds";
 import { setPieceOf } from "./setpieces";
+import { throwAt } from "./shots";
 import { nightFlight } from "./sorties";
 import { canSee, inTree, isClear, needsSight, outlook, stopAt, treeAhead } from "./trees";
-import type { Bird, FlockId, Game, PathPoint, Raider, RaiderId, RuleId } from "./types";
+import { useAbility } from "./tricks";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, ROUNDS, YARDS, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 import { CROWN } from "../render/trees";
 
 const ORCHARD = YARDS.findIndex((yard) => yard.trees);
 const FORD = YARDS.findIndex((yard) => yard.river);
 const rich = (map: number, rules: RuleId[] = []): Game => ({ ...newGame(map, rules), corn: 999999 });
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 const copy = (g: Game): Game => JSON.parse(JSON.stringify(g));
 
 function put(g: Game, kind: FlockId, x: number, y: number): Bird {
@@ -35,7 +40,7 @@ function standing(g: Game, ...them: [RaiderId, number][]): Raider[] {
   const fresh = g.raiders.slice(had);
   fresh.forEach((r, i) => {
     r.d = them[i][1];
-    pointAt(pathOf(g.map), r.d, at);
+    const at = pointAt(pathOf(g.map), r.d);
     Object.assign(r, { x: at.x, y: at.y, v: 0, hp: 9999, max: 9999, stunUntil: g.tick + 99999 });
   });
   return fresh;
@@ -46,7 +51,7 @@ function reachable(g: Game, b: Bird) {
   const path = pathOf(g.map);
   const out: { d: number; seen: boolean }[] = [];
   for (let d = 0; d < path.length; d += 4) {
-    pointAt(path, d, at);
+    const at = pointAt(path, d);
     if (Math.hypot(at.x - b.x, at.y - b.y) < b.s.range - 1) out.push({ d, seen: isClear(g.map, b, at) });
   }
   return out;
@@ -135,7 +140,7 @@ describe("the trees of an orchard", () => {
     expect(JSON.stringify(b)).toBe(before);
     b.y = 220;
     b.x = 880;
-    pointAt(pathOf(ORCHARD), hidden.d, at);
+    const at = pointAt(pathOf(ORCHARD), hidden.d);
     expect(canSee(ORCHARD, b, hidden)).toBe(isClear(ORCHARD, b, at));
   });
 
@@ -204,7 +209,7 @@ describe("the trees of an orchard", () => {
   it("are not skipped through by a stone", () => {
     // There is nowhere in this yard for one to try, so a tree is planted in the middle of the path to see.
     const [a, c] = [700, 780];
-    pointAt(pathOf(ORCHARD), (a + c) / 2, at);
+    const at = pointAt(pathOf(ORCHARD), (a + c) / 2);
     const planted = { x: at.x, y: at.y, r: 12 };
     for (const tree of [false, true]) {
       const g = rich(ORCHARD);
@@ -373,7 +378,7 @@ describe("a river", () => {
     expect(spotFor(g, "puddles", mid.x, mid.y).ok).toBe(true);
     expect(spotFor(g, "henrietta", mid.x, mid.y)).toMatchObject({ ok: false, why: "Only Puddles goes on water" });
     expect(spotFor(g, "puddles", ...BANK).ok).toBe(false);
-    pointAt(path, wadeAt, at);
+    const at = pointAt(path, wadeAt);
     expect(isAfloat(FORD, course.xs[60], course.ys[60])).toBe(true);
     for (let i = 0; i < course.n; i++) {
       const spot = spotFor(g, "puddles", course.xs[i], course.ys[i]);
@@ -475,7 +480,7 @@ describe("a river", () => {
       const nest = after(WET - 1);
       const mabel = put(nest, "goose", ...BANK);
       const far = put(nest, "goose", ...DRY);
-      pointAt(path, wadeAt, at);
+      const at = pointAt(path, wadeAt);
       far.out = { x: at.x, y: at.y, z: 0, t: 0, prey: 0, held: false, brood: [], hit: [], lane: -1, d: 0 };
       expect(wetShare(FORD, mabel)).toBeCloseTo(1 - SOAKED);
       expect(wetShare(FORD, far)).toBe(1);
@@ -587,7 +592,7 @@ describe("a river", () => {
       const puddles = put(wet, "puddles", course.xs[60], course.ys[60]);
       expect(onBank(FORD, puddles)).toBe(false);
       expect(canMove(wet, puddles)).toBe(false);
-      pointAt(path, wadeAt, at);
+      const at = pointAt(path, wadeAt);
       expect(canMove(wet, put(wet, "tom", at.x, at.y))).toBe(false);
     });
 

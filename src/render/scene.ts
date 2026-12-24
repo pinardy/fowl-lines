@@ -1,14 +1,16 @@
-import type { Bird, Brazier, Breed, Cart, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
-import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
+import type { Bird, Brazier, Breed, Cart, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import { SWAT_REACH } from "../game/bosses";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { BRAZIER, isBuried } from "../game/frost";
 import { isDim, liftOf, lightOf, onBale } from "../game/ground";
-import { honeyFlies } from "../game/market";
 import { reekOn } from "../game/mischief";
 import { isOn } from "../game/overlap";
-import { POST } from "../game/sorties";
+import { honeyFlies } from "../game/perks";
 import { RAIDERS } from "../game/raiders";
+import { statsAt } from "../game/restat";
 import { HZ } from "../game/rounds";
+import { POST } from "../game/sorties";
+import { isFlying, isUnder } from "../game/state";
 import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
@@ -257,7 +259,6 @@ function drawGoer(ctx: Ctx, g: Game, b: Bird, view: View) {
   if (reekOn(g, b)) drawWhiff(ctx, { ...b, x: at.x, y: at.y }, view.tick);
 }
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** A mole on its way: a line of thrown-up earth, and a mound that heaves. */
 function drawUnder(ctx: Ctx, g: Game, r: Raider, tick: number, k: number) {
@@ -265,7 +266,7 @@ function drawUnder(ctx: Ctx, g: Game, r: Raider, tick: number, k: number) {
   ctx.fillStyle = "#7a5233";
   ctx.beginPath();
   for (let i = 4; i >= 1; i--) {
-    pointAt(path, Math.max(0, r.d - 6 - i * 10), at);
+    const at = pointAt(path, Math.max(0, r.d - 6 - i * 10));
     ctx.moveTo(at.x + 6 - i * 0.7, at.y);
     ctx.ellipse(at.x, at.y, 6 - i * 0.7, 3.4 - i * 0.4, 0, 0, TURN);
   }
