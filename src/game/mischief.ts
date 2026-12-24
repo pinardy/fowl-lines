@@ -3,6 +3,7 @@ import { FLOCK } from "./flock";
 import { spawn } from "./fresh";
 import { carryOff } from "./raccoon";
 import { RAIDERS } from "./raiders";
+import { flyOff } from "./rook";
 import { feetOf } from "./state";
 import { pathOf } from "./yards";
 
@@ -27,6 +28,7 @@ export function grab(g: Game, r: Raider): boolean {
 export function flee(g: Game, r: Raider, gone: number) {
   r.hp = 0;
   if (r.bird) return carryOff(g, r);
+  if (r.beak) return flyOff(g, r);
   g.events.push({ t: "fled", x: r.x, y: r.y, eggs: gone });
 }
 

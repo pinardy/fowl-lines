@@ -141,6 +141,24 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
         p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
         break;
+      case "curled":
+        p.shards(e.x, e.y - 14, ["#e4c79c", "#7d5a3d"], 5, 2.2);
+        break;
+      case "tipped":
+        p.dust(e.x, e.y, soil, 8);
+        p.stars(e.x, e.y - 18, STRAW, 4);
+        break;
+      case "pinched":
+        p.word(176, Math.min(HEIGHT - 30, e.y - 46), `-${e.n}`, STRAW, 22);
+        p.shards(e.x, e.y - 20, [STRAW, "#c99a2a"], 5, 2.4);
+        break;
+      case "repaid":
+        p.word(e.x, e.y - 58, `+${e.n}`, STRAW, 19);
+        p.shards(e.x, e.y - 24, [STRAW, "#c99a2a"], 6, 2.6);
+        break;
+      case "flown":
+        p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);
         p.spark(e.x, e.y - 24, 10);

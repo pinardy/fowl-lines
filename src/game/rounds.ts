@@ -69,8 +69,8 @@ const SCRIPT: Group[][] = [
     ["fox", 30, 0.3, 8],
   ],
   [
-    ["badger", 8, 1.8],
-    ["skunk", 4, 2.5, 2],
+    ["badger", 7, 2],
+    ["hedgehog", 5, 2, 2],
     ["hawk", 10, 1, 3],
     ["magpie", 13, 0.4, 10],
   ],
@@ -94,7 +94,8 @@ const SCRIPT: Group[][] = [
   ],
   [
     ["mole", 20, 0.5],
-    ["magpie", 24, 0.35, 4],
+    ["rook", 6, 1.4, 2],
+    ["magpie", 14, 0.5, 4],
     ["wolf", 6, 2.2, 8],
   ],
   [
@@ -105,7 +106,8 @@ const SCRIPT: Group[][] = [
   ],
   [
     ["wolf", 10, 1.4],
-    ["weasel", 40, 0.25, 4],
+    ["hedgehog", 6, 1.8, 2],
+    ["weasel", 32, 0.3, 4],
     ["raccoon", 3, 3, 5],
   ],
   [
@@ -122,7 +124,8 @@ const SCRIPT: Group[][] = [
   [
     ["wolf", 16, 0.9],
     ["skunk", 6, 2, 2],
-    ["magpie", 36, 0.25, 3],
+    ["rook", 7, 1.2, 2],
+    ["magpie", 24, 0.35, 3],
     ["badger", 7, 1.6, 10],
   ],
   [
@@ -131,10 +134,11 @@ const SCRIPT: Group[][] = [
     ["hawk", 18, 0.6, 8],
   ],
   [
-    ["badger", 11, 1.6],
+    ["badger", 9, 1.9],
     ["sow", 4, 4, 1],
+    ["hedgehog", 7, 2, 3],
     ["ratking", 2, 8, 6],
-    ["mole", 26, 0.5, 5],
+    ["mole", 20, 0.65, 5],
   ],
   [
     ["wolf", 19, 0.9],
@@ -145,7 +149,8 @@ const SCRIPT: Group[][] = [
   [
     ["hawk", 34, 0.4],
     ["skunk", 6, 2, 1],
-    ["magpie", 40, 0.22, 3],
+    ["rook", 9, 1, 2],
+    ["magpie", 26, 0.32, 3],
     ["wolf", 12, 1.1, 10],
   ],
   [
@@ -178,6 +183,8 @@ function beyond(round: number): Group[] {
   else if (past % 5 === 2) groups.push(["skunk", 11 + past * 2, 1, 1]);
   else if (past % 5 === 4) groups.push(["raccoon", 4 + past, 1.5, 3]);
   else groups.push(["ratking", 1 + Math.floor(past / 5), 6, 6]);
+  if (past % 3 === 1) groups.push(["hedgehog", 8 + past, 1.2, 2]);
+  else if (past % 3 === 2) groups.push(["rook", 8 + past, 0.8, 2]);
   if (past % 2 === 0) groups.push(["reynard", 1 + Math.floor(past / 4), 6, 4]);
   if (past % 5 === 0) groups.push(["bruin", Math.floor(past / 5), 14, 2]);
   return groups;

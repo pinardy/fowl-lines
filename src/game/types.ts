@@ -33,7 +33,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon" | "hedgehog" | "rook";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -168,6 +168,10 @@ export interface RaiderDef {
   boss?: boolean;
   /** Runs off with what it takes, back the way it came. */
   thief?: boolean;
+  /** Rolls up into a ball when it is hurt (see hedgehog.ts). */
+  curls?: boolean;
+  /** Takes corn, and no eggs, and flies off with it (see rook.ts). */
+  robs?: boolean;
   /** Birds this near it throw slower, by this share. */
   reek?: { reach: number; slower: number };
   /** What bursts out when it is seen off. That kind never comes any other way. */
@@ -363,6 +367,12 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
+  /** A hedgehog: rolled up until this tick, belly up until this one, and how many times he has rolled up so far. */
+  curlUntil: number;
+  overUntil: number;
+  curls: number;
+  /** Corn a rook has in her beak and is making for the hedge with. */
+  beak: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -451,6 +461,10 @@ export type GameEvent =
   | { t: "held"; n: number; bonus: number }
   /** Two birds have become friends, halfway between them, and one has had something to eat from the other. */
   | { t: "friends" | "fed"; x: number; y: number }
+  /** A hedgehog has rolled up, or been knocked over on to his back. */
+  | { t: "curled" | "tipped"; x: number; y: number }
+  /** A rook has helped herself to corn, or it is back in the store, or she has got away with it. */
+  | { t: "pinched" | "repaid" | "flown"; x: number; y: number; n: number }
   /** There is something on the stall to pick from. */
   | { t: "market" }
   | { t: "dash" | "won" | "lost" };

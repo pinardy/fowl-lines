@@ -1,6 +1,7 @@
 import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { mixHex } from "./chicken";
+import { hedgehog, rook } from "./hedgehog-rook";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
 
@@ -34,6 +35,9 @@ export interface RaiderPose {
   look?: -1 | 0 | 1;
   /** How far a magpie has bobbed up or down, if that is not to come from the tick. */
   bob?: number;
+  /** A hedgehog: how far he has got with rolling up, and with being knocked over, from 0 to 1. */
+  curl?: number;
+  over?: number;
 }
 
 /** Standing still, for a picture of one. */
@@ -57,6 +61,8 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   piglet: { z: 1.7, nose: 18, top: 19 },
   raccoon: { z: 2.2, nose: 22, top: 25 },
   ratking: { z: 2.3, nose: 19, top: 45 },
+  hedgehog: { z: 2.3, nose: 21, top: 23 },
+  rook: { z: 2.15, nose: 21, top: 17 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -732,6 +738,8 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   piglet,
   raccoon,
   ratking,
+  hedgehog,
+  rook,
 };
 
 /**

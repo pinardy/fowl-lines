@@ -75,6 +75,12 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  hedgehog: {
+    text: "Curls up when he is hurt, and throws bounce off. Duke's boots, Rusty's crow and blasts tip him over.",
+    bring: ["duke", "rusty", "pepper"],
+    ahead: 1,
+  },
+  rook: { text: "Flies off with your corn, and leaves the eggs. See her off before the hedge to get it back.", bring: ["dot", "owl", "ziggy"], ahead: 1 },
 };
 
 /** Who to bring for a kind of raider. For some, anybody will do. */

@@ -1,5 +1,6 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
 import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
+import { CURLED_FOR, OVER_FOR } from "../game/hedgehog";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { isFlying, isUnder } from "../game/state";
@@ -145,6 +146,9 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
 /** Which rosette a bird wears, if she has earned one, and whether it is the best of its colour. */
 export const rankOf = (b: Bird): Rank => (b.up[0] >= STEPS ? 3 : b.up[1] >= STEPS ? 4 : b.up[0] >= PINNED ? 1 : b.up[1] >= PINNED ? 2 : 0);
 
+/** From 0 to 1 as something begins, and back again as it ends, given the ticks that are left of it. */
+const along = (left: number, all: number): number => (left <= 0 ? 0 : Math.min(1, (all - left + 1) / 9, left / 10));
+
 export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
   const long = r.kind === "reynard" ? 54 : 72;
   return {
@@ -156,12 +160,14 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     bucket: r.bucketMax ? r.bucket / r.bucketMax : 0,
     tick: tick + r.id * 7,
     under: isUnder(g, r),
-    loot: r.loot > 0,
+    loot: r.loot > 0 || r.beak > 0,
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
     dash: r.dash > 0,
     look: 0,
     bird: r.bird?.kind,
+    curl: along(r.curlUntil - g.tick, CURLED_FOR),
+    over: along(r.overUntil - g.tick, OVER_FOR),
   };
 }
 

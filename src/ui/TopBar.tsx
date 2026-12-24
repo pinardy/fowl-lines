@@ -7,9 +7,10 @@ import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { ROUNDS, YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
 import { BrazierButton, type Held } from "./Brazier";
+import { CornChip } from "./CornChip";
 import { Edges, Eggs } from "./Eggs";
 import { Rest } from "./Freeze";
-import { Corn, Icon } from "./Icons";
+import { Icon } from "./Icons";
 import { MarketCorner } from "./Market";
 import { roundName } from "./Sheets";
 import type { Change, Store } from "./store";
@@ -20,6 +21,8 @@ interface Props {
   onStore: Change;
   /** An egg has just gone. */
   alarm: Alarm | null;
+  /** Not 0 when a rook has just been at the corn. */
+  robbed: number;
   /** The brazier is in hand. */
   lit: boolean;
   onPress(kind: Held, e: PointerEvent): void;
@@ -31,7 +34,7 @@ interface Props {
 }
 
 /** Along the top of the yard: the counters, whatever is special about just now, and the buttons for the music, the sound and a rest. */
-export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
+export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
   const winter = isWinter(g.map);
   const music = store.music && !store.muted;
   return (
@@ -39,9 +42,7 @@ export function TopBar({ g, store, onStore, alarm, lit, onPress, frozen, onMarke
       <Edges alarm={alarm} />
       <div className={`hud${winter && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
         <Eggs eggs={g.eggs} alarm={alarm} />
-        <div className="chip" title="Corn to spend">
-          <Corn /> <b>{g.corn}</b>
-        </div>
+        <CornChip corn={g.corn} robbed={robbed} />
         <div className="chip round" title={YARDS[g.map].name}>
           {"Round "}
           <b>{roundName(g)}</b>
