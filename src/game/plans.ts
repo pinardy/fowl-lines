@@ -227,8 +227,46 @@ const THE_BARN: Plan = {
   boss: "queenie",
 };
 
+/** So many times over, `wait` seconds apart: a string of little ones, and then something big behind them. */
+const parade = (little: RaiderId, some: number, big: RaiderId, few: number, times: number, wait: number, after: number = 0): Group[] =>
+  Array.from({ length: times }, (_, i): Group[] => [[little, some, CLOSE, after + i * wait], [big, few, 1.1, after + i * wait + some * CLOSE + 1.4]]).flat();
+
+/** Crossroads: big ones and little ones by turns, or there would be nothing to swing the gate for. */
+const CROSSROADS: Plan = {
+  own: {
+    3: [["weasel", 4, 1.4], ["fox", 10, 0.8, 5]],
+    4: [["fox", 8, 0.6], ["weasel", 7, 0.9, 5], ["fox", 6, 0.6, 12]],
+    5: parade("fox", 7, "bucket", 2, 2, 9),
+    6: [["magpie", 7, 1], ["fox", 14, 0.5, 5]],
+    7: parade("fox", 8, "badger", 1, 2, 10),
+    8: [["weasel", 8, 0.7], ["fox", 16, 0.5, 4], ["bucket", 4, 1.4, 9]],
+    9: [["mole", 4, 2], ["weasel", 12, 0.5, 5]],
+    10: [["rook", 3, 2.4], ...parade("fox", 9, "badger", 1, 4, 7)],
+    11: [["stoat", 4, 2], ...parade("magpie", 8, "bucket", 4, 2, 8, 3)],
+    12: [["hawk", 5, 1.6], ...parade("weasel", 9, "badger", 2, 2, 9, 2)],
+    13: [["sow", 1, 1, 4], ["fox", 20, 0.35], ["bucket", 8, 0.9, 9]],
+    14: parade("fox", 11, "wolf", 2, 3, 8),
+    15: [["skunk", 3, 3, 2], ...parade("weasel", 9, "badger", 2, 3, 8)],
+    16: [...parade("fox", 12, "badger", 2, 3, 8), ["hawk", 6, 1.2, 8]],
+    17: [["raccoon", 2, 6, 3], ...parade("weasel", 13, "bucket", 5, 3, 8)],
+    18: [["ratking", 1, 1, 9], ...parade("fox", 14, "wolf", 2, 4, 7)],
+    // Everybody there is, one lot after another.
+    24: [
+      ...parade("weasel", 15, "wolf", 4, 2, 24),
+      ...parade("magpie", 15, "badger", 4, 2, 24, 8),
+      ...parade("fox", 18, "sow", 1, 2, 24, 16),
+    ],
+    28: [...parade("magpie", 18, "wolf", 5, 3, 10), ["hawk", 20, 0.6, 5]],
+    30: [["fox", 16, 0.4], ["billhook", 1, 1, 4], ...parade("weasel", 14, "wolf", 5, 3, 11, 12), ["hawk", 14, 0.9, 16], ["badger", 12, 1.2, 28]],
+  },
+  swap: { mole: ["fox", 1], badger: ["badger", 0.8], hawk: ["hawk", 0.8] },
+  share: 1,
+  bosses: 0.7,
+  boss: "billhook",
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS];
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

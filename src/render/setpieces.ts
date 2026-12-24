@@ -1,5 +1,6 @@
 import type { Cart, Game, RaiderId } from "../game/types";
 import { latestRound } from "../game/overlap";
+import { waysIn } from "../game/fork";
 import { queueFor } from "../game/rounds";
 import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
@@ -141,7 +142,7 @@ const FACES = 3;
 /** Between rounds in a yard with more than one way in, a board across each gap with who is about to come through it. */
 export function drawGaps(ctx: Ctx, g: Game) {
   const { lanes } = YARDS[g.map];
-  if (g.phase !== "build" || lanes.length < 2) return;
+  if (g.phase !== "build" || waysIn(g.map) < 2) return;
   const round = latestRound(g) + 1;
   const key = `${g.map}:${round}`;
   if (behind.key !== key) {

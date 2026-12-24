@@ -1,4 +1,5 @@
 import type { Raider } from "./types";
+import { waysIn } from "./fork";
 import { ROUNDS, YARDS } from "./yards";
 
 // Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
@@ -27,6 +28,8 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 11: "moon", 19: "cart", 22: "fog", 27: "moon" },
   // No weather indoors, but the lanterns can go out.
   { 11: "lamps", 17: "cart", 22: "lamps", 27: "cart" },
+  // Which way the cart goes is up to the gate as well.
+  { 8: "cart", 16: "cart", 19: "fog", 23: "moon", 27: "cart" },
 ];
 
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */
@@ -48,4 +51,4 @@ export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">): number
 /** Seconds the cart has to itself before the round comes after it. */
 export const HEAD_START = 7;
 /** Which path the cart takes: in a yard with two, the one the quick ones have. */
-export const cartLane = (map: number, round: number): number => (YARDS[map].loft === undefined ? ((round >> 1) + 1) % YARDS[map].lanes.length : 0);
+export const cartLane = (map: number, round: number): number => (YARDS[map].loft === undefined ? ((round >> 1) + 1) % waysIn(map) : 0);

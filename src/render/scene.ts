@@ -24,6 +24,7 @@ import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./f
 import { drawPaddling, drawRoute, isWet } from "./heron";
 import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
+import { drawWayOpen, gateThings } from "./gate";
 import { drawBaleRing } from "./ground";
 import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
@@ -519,6 +520,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   drawBackDoor(ctx, g);
   drawRoute(ctx, g);
   drawLamps(ctx, g, tick);
+  drawWayOpen(ctx, g, tick);
   if (ghost && FLOCK[ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
       if (!g.towers.some((b) => onBale(g.map, b) && Math.hypot(b.x - bale.x, b.y - bale.y) < 40)) drawBaleRing(ctx, bale, tick);
@@ -560,6 +562,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       if (z.id === view.selected) drawHearthRing(ctx, z);
       drawBrazier(ctx, z, tick);
     });
+  things.push(...gateThings(ctx, g, view.now));
   const { cart } = g;
   if (cart)
     add(cart.y - 1, () => {

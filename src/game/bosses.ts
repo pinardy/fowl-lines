@@ -5,6 +5,7 @@ import { moth, mothPace } from "./moth";
 import { queenie } from "./queenie";
 import { beaver } from "./beaver";
 import { boar } from "./boar";
+import { billhook } from "./billhook";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
@@ -65,6 +66,7 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   boar,
   beaver,
   whitewolf,
+  billhook,
 };
 
 /** Knocked out of whatever he was about to do. He has to work himself up to it all over again. */

@@ -3,7 +3,9 @@ import { hurt, shove, show } from "./blows";
 import { charge } from "./boar";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
+import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
+import { leanOn, tickGate } from "./gate";
 import { mudShare } from "./ground";
 import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
@@ -58,8 +60,8 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
   const under = isUnder(g, r);
   const reach = 16 + RAIDERS[r.kind].girth * 0.4;
   return toms.filter((b) => {
-    const gap = (b.d - r.d) * heading(r);
-    return b.hp > 0 && (!under || b.power > 0) && b.lane === r.lane && gap >= -6 && gap <= reach;
+    const gap = between(g.map, r, b) * heading(r);
+    return b.hp > 0 && (!under || b.power > 0) && gap >= -6 && gap <= reach;
   }).pop();
 }
 
@@ -106,6 +108,7 @@ function arrive(g: Game, r: Raider) {
 }
 
 export function moveRaiders(g: Game) {
+  tickGate(g);
   const toms = g.towers.filter((b) => b.kind === "tom");
   const grips = gripsOn(g);
   const up = isUp(g);
@@ -127,7 +130,9 @@ export function moveRaiders(g: Game) {
       v = Math.min(v, crawl);
       nibble(g, r);
     } else r.bite = -1;
+    const was = r.d;
     walk(g, r, v);
+    leanOn(g, r, was);
     charge(g, r);
     comeDown(g, r);
     if (snatch(g, r)) restat(g);

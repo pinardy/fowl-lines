@@ -1,6 +1,7 @@
 import type { Bird, Game, Outing, Point, Raider } from "./types";
 import { canAim, canHit, isOutOfBounds, pickTarget } from "./aim";
 import { hurt, shove, show } from "./blows";
+import { isAlong } from "./fork";
 import { liftOf } from "./ground";
 import { heightOf, knockOff } from "./loft";
 import { isCurled } from "./hedgehog";
@@ -203,7 +204,7 @@ export function runOwl(g: Game, b: Bird, pace: number) {
 
 /** The night flight: to the henhouse end of the path with the most raiders on it, then all the way up it to the hedge. */
 export function nightFlight(g: Game, b: Bird): boolean {
-  const crowd = pathsOf(g.map).map((_, lane) => g.raiders.filter((r) => r.lane === lane && canHit(g, b, r)).length);
+  const crowd = pathsOf(g.map).map((_, lane) => g.raiders.filter((r) => isAlong(g.map, lane, r) && canHit(g, b, r)).length);
   const most = Math.max(...crowd);
   if (!most) return false;
   const lane = crowd.indexOf(most);

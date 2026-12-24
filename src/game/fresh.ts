@@ -1,5 +1,6 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
 import { findTwin } from "./lynx";
+import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, toughness } from "./rounds";
 import { YARDS, pathOf, pointAt } from "./yards";
@@ -42,6 +43,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     braziers: [],
     dam: 0,
     glaze: [],
+    gate: freshGate(map),
     events: [],
   };
 }

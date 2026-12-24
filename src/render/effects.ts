@@ -205,6 +205,21 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "flown":
         p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
+      case "swing":
+        p.dust(e.x + 60, e.y, soil, 4);
+        break;
+      case "worn":
+        p.word(e.x, e.y - 58, "Worn out", "#f6a08e", 22);
+        p.dust(e.x + 60, e.y, soil, 9);
+        break;
+      case "rested":
+        p.ring(e.x, e.y - 8, 44, CREAM);
+        break;
+      case "butt":
+        p.word(e.x, e.y - 58, "Stuck!", "#f6a08e", 24);
+        p.shards(e.x + 62, e.y - 14, [CREAM, "#94643a"], 12, 3.4);
+        p.thump(e.x + 62, e.y, 44, soil);
+        break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);
         p.spark(e.x, e.y - 24, 10);

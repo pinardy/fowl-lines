@@ -10,6 +10,7 @@ There are eight yards of thirty rounds, each with its own raiders:
 | Mill Pond | Medium. Mostly flyers |
 | Old Orchard | Medium. Trees get in the way of throws |
 | The Ford | Medium. The river floods every fourth round |
+| Crossroads | Medium. A gate sends raiders the long way or the short way, until it wears out |
 | Winter Yard | Hard. Raiders slide on ice, and braziers melt it |
 | The Barn | Medium. Some raiders go along the beams, out of reach of half the flock |
 | Short Cut | Hard |

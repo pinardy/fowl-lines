@@ -1,4 +1,5 @@
 import type { Cart, Game, Raider } from "./types";
+import { between } from "./fork";
 import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
 import { cartShare } from "./river";
@@ -58,7 +59,7 @@ export function rollCart(g: Game, onFoot: (r: Raider) => boolean): readonly Raid
   const { cart } = g;
   if (!cart) return [];
   const hungry = g.raiders.filter((r) => isHungry(r, onFoot));
-  const thieves = hungry.filter((r) => r.lane === cart.lane && r.d - cart.d >= placeAt(r) && r.d - cart.d <= BESIDE).slice(0, ROOM);
+  const thieves = hungry.filter((r) => between(g.map, cart, r) >= placeAt(r) && between(g.map, cart, r) <= BESIDE).slice(0, ROOM);
   const quiet = !hungry.length && !g.queue.length;
   cart.v = (ROLL / HZ) * (thieves.length ? DRAG : quiet ? HURRY : 1) * cartShare(g, cart);
   cart.d += cart.v;

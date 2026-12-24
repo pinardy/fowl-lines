@@ -4,6 +4,7 @@ import { place, sell } from "./birds";
 import { ROOM, loadOf } from "./cart";
 import { sendEarly, sendRound, step } from "./engine";
 import { statsOf } from "./flock";
+import { waysIn } from "./fork";
 import { newGame } from "./fresh";
 import { DARK, inDark } from "./ground";
 import { earlyCorn, headsLeft, isOn, shareLeft } from "./overlap";
@@ -215,7 +216,7 @@ describe("a full moon", () => {
       expect(wolves.length).toBeGreaterThanOrEqual(4);
       expect(wolves.length * RAIDERS.wolf.hp).toBeGreaterThan(queue.length * RAIDERS.fox.hp);
       expect(wolves.some((c, i) => i > 0 && c.at - wolves[i - 1].at < HZ / 2)).toBe(true);
-      expect(new Set(wolves.map((c) => c.lane)).size).toBe(YARDS[map].lanes.length);
+      expect(new Set(wolves.map((c) => c.lane)).size).toBe(waysIn(map));
     }
   });
 

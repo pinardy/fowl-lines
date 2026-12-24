@@ -260,6 +260,18 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 34,
     blurb: "The last boss. Freezes the path behind him, so others slide.",
   },
+  billhook: {
+    id: "billhook",
+    name: "Billhook",
+    hp: 1600,
+    speed: 21,
+    corn: 500,
+    eggs: 99,
+    bite: 130,
+    boss: true,
+    girth: 33,
+    blurb: "The last boss at Crossroads. Butts the gate the other way.",
+  },
 };
 
 /** In the order they are met. */
@@ -289,6 +301,7 @@ export const RAIDER_ORDER: readonly RaiderId[] = [
   "boar",
   "beaver",
   "whitewolf",
+  "billhook",
 ];
 
 /** How much a bucket takes before it falls off, in the first rounds. */
