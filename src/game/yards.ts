@@ -75,7 +75,7 @@ export const YARDS: readonly Yard[] = [
     corn: 360,
     eggs: 20,
     blurb: "The quick way to the henhouse, after dark. Bring a lantern.",
-    tip: "It is dark out here: chickens reach 25% less far, unless they stand in Dot's lantern light.",
+    tip: "Chickens see less far in the dark, unless they stand in Dot's lantern light.",
     lanes: [
       [
         [1070, 380],

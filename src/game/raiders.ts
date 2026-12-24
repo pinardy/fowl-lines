@@ -4,7 +4,7 @@ import type { RaiderDef, RaiderId } from "./types";
 
 export const RAIDERS: Record<RaiderId, RaiderDef> = {
   fox: { id: "fox", name: "Fox", hp: 4, speed: 50, corn: 4, eggs: 1, bite: 4, girth: 17, blurb: "The ordinary sort. Plenty of them." },
-  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, blurb: "Not much to it, but twice as quick as a fox." },
+  weasel: { id: "weasel", name: "Weasel", hp: 3, speed: 92, corn: 5, eggs: 1, bite: 3, girth: 15, blurb: "Twice as quick as a fox." },
   bucket: {
     id: "bucket",
     name: "Bucket fox",
@@ -14,7 +14,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     eggs: 2,
     bite: 4,
     girth: 17,
-    blurb: "A fox with a bucket on. Eggs ring off the bucket until it falls off; quills go through it, and a boot knocks it flying.",
+    blurb: "Eggs only hit the bucket. Quills go through it, and boots knock it off.",
   },
   magpie: {
     id: "magpie",
@@ -26,7 +26,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 2,
     flies: true,
     girth: 14,
-    blurb: "Flies, and fast. Honey and boots cannot reach it.",
+    blurb: "Flies fast. Honey and boots can't reach it.",
   },
   stoat: {
     id: "stoat",
@@ -38,7 +38,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 4,
     thief: true,
     girth: 16,
-    blurb: "The egg thief. Takes an egg and runs back to the hedge with it. See it off on the way and you get the egg back.",
+    blurb: "Steals an egg and runs for the hedge. See it off to get the egg back.",
   },
   mole: {
     id: "mole",
@@ -50,7 +50,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 5,
     digs: true,
     girth: 16,
-    blurb: "Tunnels. Nothing can aim at it until Dot's lantern or Rusty's crow shows it. Shelly and Pepper get it anyway.",
+    blurb: "Tunnels out of sight. Dot's lantern or Rusty's crow shows it.",
   },
   hawk: {
     id: "hawk",
@@ -62,9 +62,9 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 6,
     flies: true,
     girth: 17,
-    blurb: "Flies, and takes some stopping. Dot's clods do it four times the harm.",
+    blurb: "Flies, and is tough. Dot's clods hurt it most.",
   },
-  badger: { id: "badger", name: "Badger", hp: 30, speed: 32, corn: 18, eggs: 3, bite: 10, girth: 20, blurb: "Slow, and very hard to put off." },
+  badger: { id: "badger", name: "Badger", hp: 30, speed: 32, corn: 18, eggs: 3, bite: 10, girth: 20, blurb: "Slow, but hard to put off." },
   skunk: {
     id: "skunk",
     name: "Skunk",
@@ -75,9 +75,9 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 4,
     reek: { reach: 105, slower: 0.4 },
     girth: 17,
-    blurb: "Chickens near it throw and crow 40% slower until it has gone by. Two skunks smell no worse than one.",
+    blurb: "Chickens near it throw 40% slower.",
   },
-  wolf: { id: "wolf", name: "Wolf", hp: 46, speed: 58, corn: 25, eggs: 4, bite: 14, girth: 22, blurb: "As tough as a badger and quicker than a fox." },
+  wolf: { id: "wolf", name: "Wolf", hp: 46, speed: 58, corn: 25, eggs: 4, bite: 14, girth: 22, blurb: "Tough as a badger, and quicker than a fox." },
   sow: {
     id: "sow",
     name: "Sow",
@@ -88,7 +88,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 10,
     litter: { kind: "piglet", count: 5 },
     girth: 23,
-    blurb: "Slower than a badger and twice as tough. When she is seen off, five piglets burst out from behind her.",
+    blurb: "Slow and very tough. Bursts into five piglets.",
   },
   piglet: {
     id: "piglet",
@@ -99,7 +99,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     eggs: 1,
     bite: 2,
     girth: 13,
-    blurb: "Never comes without its mother. Small, quick, and always one of five.",
+    blurb: "Small and quick. Always comes in fives.",
   },
   reynard: {
     id: "reynard",
@@ -111,7 +111,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 40,
     boss: true,
     girth: 28,
-    blurb: "An old fox who has been in more henhouses than you have. Crouches, then runs. Honey will not hold him when he does.",
+    blurb: "A boss. Crouches, then runs. Honey won't hold him then, but Tom will.",
   },
   bruin: {
     id: "bruin",
@@ -123,7 +123,7 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     bite: 150,
     boss: true,
     girth: 34,
-    blurb: "The bear. Swats the birds nearest the path, and they see stars for a while. If he gets in, that is the end of the eggs.",
+    blurb: "The last boss. Stuns chickens near him, and takes every egg.",
   },
 };
 
