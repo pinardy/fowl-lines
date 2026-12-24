@@ -1,6 +1,6 @@
 import type { Path, PathPoint, Yard } from "./types";
 
-// The three yards, and the path through each of them.
+// The four yards, and the paths through each of them.
 
 /** The size of a yard, in units. */
 export const WIDTH = 1040;
@@ -37,6 +37,12 @@ export const YARDS: readonly Yard[] = [
       { x: 540, y: 150, rx: 78, ry: 40 },
       { x: 740, y: 470, rx: 44, ry: 60 },
     ],
+    bales: [
+      { x: 740, y: 350 },
+      { x: 540, y: 400 },
+      { x: 340, y: 480 },
+    ],
+    mud: [{ lane: 0, from: 1420, to: 1600 }],
   },
   {
     name: "Mill Pond",
@@ -56,14 +62,20 @@ export const YARDS: readonly Yard[] = [
       ],
     ],
     ponds: [{ x: 525, y: 440, rx: 170, ry: 110 }],
+    bales: [
+      { x: 732, y: 556 },
+      { x: 332, y: 268 },
+    ],
+    mud: [{ lane: 0, from: 1330, to: 1500 }],
   },
   {
     name: "Short Cut",
     grade: "Hard",
     time: "night",
-    corn: 340,
+    corn: 360,
     eggs: 20,
-    blurb: "The quick way to the henhouse, after dark.",
+    blurb: "The quick way to the henhouse, after dark. Bring a lantern.",
+    tip: "It is dark out here: chickens reach 25% less far, unless they stand in Dot's lantern light.",
     lanes: [
       [
         [1070, 380],
@@ -75,6 +87,55 @@ export const YARDS: readonly Yard[] = [
       ],
     ],
     ponds: [{ x: 570, y: 420, rx: 62, ry: 48 }],
+    bales: [
+      { x: 636, y: 284 },
+      { x: 332, y: 448 },
+    ],
+    mud: [{ lane: 0, from: 930, to: 1080 }],
+  },
+  {
+    name: "Two Gaps",
+    grade: "Hard",
+    time: "dusk",
+    corn: 400,
+    eggs: 20,
+    blurb: "Two gaps in the hedge, and one henhouse. Mind both.",
+    tip: "Raiders come both ways here, turn and turn about. A chicken in the middle can reach both paths.",
+    lanes: [
+      [
+        [1070, 170],
+        [620, 170],
+        [620, 320],
+        [330, 320],
+        [330, 170],
+        [120, 170],
+        [120, 400],
+        [40, 400],
+      ],
+      [
+        [1070, 640],
+        [780, 640],
+        [780, 470],
+        [480, 470],
+        [480, 640],
+        [120, 640],
+        [120, 400],
+        [40, 400],
+      ],
+    ],
+    ponds: [
+      { x: 300, y: 490, rx: 92, ry: 50 },
+      { x: 800, y: 320, rx: 66, ry: 46 },
+    ],
+    bales: [
+      { x: 550, y: 397 },
+      { x: 702, y: 246 },
+      { x: 400, y: 560 },
+    ],
+    mud: [
+      { lane: 0, from: 1015, to: 1145 },
+      { lane: 1, from: 560, to: 710 },
+    ],
   },
 ];
 

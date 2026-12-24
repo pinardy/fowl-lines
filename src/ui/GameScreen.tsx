@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent
 import type { Aim, FlockId, Game } from "../game/types";
 import { place, playOn, sell, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { inDark, liftOf, onBale } from "../game/ground";
 import { eggsOut, toGo } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
 import { kindsIn } from "../game/rounds";
@@ -379,8 +380,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     let best = Infinity;
     // The nearest bird under the pointer, or nobody, which puts the panel away.
     for (const b of game.current.towers) {
-      if (Math.abs(at.x - b.x) > 26 || at.y < b.y - 60 || at.y > b.y + 16) continue;
-      const dist = Math.hypot(at.x - b.x, at.y - (b.y - 20));
+      // One on a bale stands higher, and the bale counts as part of her.
+      const lift = liftOf(game.current.map, b);
+      if (Math.abs(at.x - b.x) > 26 || at.y < b.y - lift - 60 || at.y > b.y + 16) continue;
+      const dist = Math.hypot(at.x - b.x, at.y - (b.y - lift - 20));
       if (dist < best) {
         best = dist;
         found = b.id;
@@ -485,7 +488,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     const def = FLOCK[told];
     const where = def.ground === "path" ? "on the path" : def.ground === "water" ? "on the pond" : "on the grass";
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
-  } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = "Pick a chicken on the right, then put her down beside the path.";
+  } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = `Pick a chicken on the right, then put her down beside the path. ${yard.tip ?? ""}`;
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
   else if (busy && eggsOut(g))
     hint = g.eggs > 0 ? "A stoat has an egg. See it off before it gets back to the hedge." : "A stoat has your last egg! If it gets back to the hedge, that is the end.";
@@ -558,7 +561,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {hint && !sheet && <div className="hint">{hint}</div>}
       <aside className={`side${chosen ? " picked" : ""}`}>
         {chosen ? (
-          <BirdPanel t={chosen} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
+          <BirdPanel t={chosen} dark={inDark(g, chosen)} hay={onBale(g.map, chosen)} corn={g.corn} onClose={() => setSelected(0)} onUpgrade={buyUpgrade} onAim={changeAim} onSell={sellBird} />
         ) : (
           <Shop afford={affordable(g.corn)} placing={placing} onPress={pressCard} onHover={setHovered} />
         )}

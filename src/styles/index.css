@@ -1497,3 +1497,52 @@ button:focus-visible {
 .phone .map-best {
   font-size: 20px;
 }
+
+/* Yards: four cards to a row on the title, and what the ground does for a bird, on her panel. */
+.maps {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-block: auto;
+}
+
+.thumb {
+  width: 100% !important;
+  height: auto !important;
+}
+
+.footing {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--straw);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.footing.dark {
+  background: #26304f;
+  color: var(--cream);
+}
+
+.phone .thumb {
+  height: auto !important;
+}
+
+.phone .map-name {
+  gap: 8px;
+  font-size: 26px;
+  white-space: nowrap;
+}
+
+.phone .grade {
+  padding: 1px 9px;
+}
+
+.phone .footing {
+  flex-wrap: wrap;
+  font-size: 19px;
+  line-height: 1.1;
+}

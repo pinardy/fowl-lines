@@ -9,8 +9,11 @@ import { pathOf } from "./yards";
 /** Which way along the path a raider is going: 1 for the henhouse, -1 for the hedge, with an egg. */
 export const heading = (r: Raider): 1 | -1 => (r.loot > 0 ? -1 : 1);
 
-/** How far a raider has got with what it is doing, for birds who aim at the first or the last. A thief starts again when it turns for home. */
-export const progress = (g: Game, r: Raider): number => (r.loot > 0 ? pathOf(g.map, r.lane).length - r.d : r.d);
+/**
+ * How near a raider is to what it is after, for birds who aim at the first or the last: the henhouse, or the hedge for a thief.
+ * It is counted back from 0 on getting there, because one path can be longer than another.
+ */
+export const progress = (g: Game, r: Raider): number => (r.loot > 0 ? -r.d : r.d - pathOf(g.map, r.lane).length);
 
 /** Where a raider ends up when it is pushed back the way it came. For a thief, that is back towards the henhouse. */
 export const pushedBack = (g: Game, r: Raider, far: number): number => Math.max(0, Math.min(pathOf(g.map, r.lane).length, r.d - far * heading(r)));

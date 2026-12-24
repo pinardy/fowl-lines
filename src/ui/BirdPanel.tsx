@@ -1,6 +1,7 @@
 import type { Aim, Bird } from "../game/types";
 import { sellPrice } from "../game/engine";
 import { FLOCK, canUpgrade } from "../game/flock";
+import { DARK, HAY } from "../game/ground";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 
@@ -9,6 +10,9 @@ const AIM_NAMES: Record<Aim, string> = { first: "First", last: "Last", strong: "
 
 interface Props {
   t: Bird;
+  /** Out of the light in a night yard, and up on a bale. */
+  dark: boolean;
+  hay: boolean;
   corn: number;
   onClose(): void;
   onUpgrade(id: number, path: number): void;
@@ -17,9 +21,10 @@ interface Props {
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her two rosettes, and selling her. */
-export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props) {
+export function BirdPanel({ t, dark, hay, corn, onClose, onUpgrade, onAim, onSell }: Props) {
   const def = FLOCK[t.kind];
   const price = sellPrice(t);
+  const share = Math.round(((hay ? 1 + HAY : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
   return (
     <div className="panel">
       <div className="panel-head">
@@ -38,6 +43,12 @@ export function BirdPanel({ t, corn, onClose, onUpgrade, onAim, onSell }: Props)
           <Icon name="close" size={18} />
         </button>
       </div>
+      {t.s.range > 0 && (dark || hay) && (
+        <div className={`footing${dark ? " dark" : ""}`}>
+          {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
+          <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
+        </div>
+      )}
       {def.shot && (
         <div className="aims" role="group" aria-label="Aims at">
           {AIMS.map((aim) => (

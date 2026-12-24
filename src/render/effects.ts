@@ -7,7 +7,7 @@ import type { Particles } from "./particles";
 
 // What each thing that happens looks like.
 
-/** Where the path meets the henhouse. */
+/** Where the path meets the henhouse. A yard's paths all end at the same door. */
 const doorY = (map: number): number => pathOf(map).ys[pathOf(map).n - 1];
 const SOIL: Record<Daylight, string> = { day: "#7a5233", dusk: "#7a5233", night: "#4a3d52" };
 
