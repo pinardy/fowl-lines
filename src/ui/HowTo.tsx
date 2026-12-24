@@ -66,6 +66,15 @@ export function HowTo({ onClose }: { onClose(): void }) {
                 </p>
               </div>
               <div>
+                <RaiderPicture kind="stoat" w={44} h={34} />
+                <p>
+                  <b>Get the egg back.</b>
+                  {
+                    " A stoat takes an egg and runs back up the path with it. See it off before the hedge and the egg is yours again. A skunk slows down every chicken near it, and a sow leaves five piglets behind her."
+                  }
+                </p>
+              </div>
+              <div>
                 <span className="keys">Space</span>
                 <p>
                   <b>Send them</b>

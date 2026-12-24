@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent
 import type { Aim, FlockId, Game } from "../game/types";
 import { place, playOn, sell, sendRound, setAim, spotFor, step, upgrade, newGame } from "../game/engine";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { eggsOut, toGo } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
 import { kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
@@ -127,6 +128,18 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             case "in":
               sound("crack");
               break;
+            case "grab":
+              sound("yip");
+              break;
+            case "saved":
+              sound("cheep");
+              break;
+            case "fled":
+              sound("crack");
+              break;
+            case "burst":
+              sound("dizzy");
+              break;
             case "boom":
               sound(e.big ? "bigBoom" : "boom");
               break;
@@ -245,7 +258,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       const chosen = g.towers.find((b) => b.id === now.current.selected);
       // React is told when something it shows has changed; the counts, no more often than it takes to read them.
       const state = `${g.eggs}|${g.round}|${g.phase}|${chosen ? `${chosen.up}${chosen.aim}` : now.current.selected ? "gone" : ""}`;
-      const counts = `${g.corn}|${g.queue.length + g.raiders.length}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
+      const counts = `${g.corn}|${toGo(g)}|${chosen ? `${Math.ceil(chosen.hp)}|${chosen.tally}` : ""}`;
       if (state !== shown || (counts !== shownCounts && time - countedAt >= COUNTS_EVERY)) {
         shown = state;
         shownCounts = counts;
@@ -474,6 +487,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     hint = `${def.name}: ${def.tip}${placing ? ` Put ${def.breed === "rooster" ? "him" : "her"} ${where}.` : ""}`;
   } else if (g.round === 0 && g.phase === "build" && !g.towers.length) hint = "Pick a chicken on the right, then put her down beside the path.";
   else if (g.round === 0 && g.phase === "build") hint = "Press Send them when you are ready. Tap a chicken to upgrade her.";
+  else if (busy && eggsOut(g))
+    hint = g.eggs > 0 ? "A stoat has an egg. See it off before it gets back to the hedge." : "A stoat has your last egg! If it gets back to the hedge, that is the end.";
   return (
     <div className="game">
       <canvas
@@ -550,7 +565,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <Send
           round={g.round}
           phase={g.phase}
-          left={g.queue.length + g.raiders.length}
+          left={toGo(g)}
           speed={speed}
           auto={auto}
           onSend={send}

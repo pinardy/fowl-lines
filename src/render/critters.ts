@@ -1,5 +1,5 @@
 import type { RaiderId } from "../game/types";
-import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { mixHex } from "./chicken";
 import { oval } from "./things";
 
@@ -21,7 +21,7 @@ export interface RaiderPose {
   tick: number;
   /** A mole still tunnelling: only the earth it pushes up shows. */
   under?: boolean;
-  /** A magpie with something in its beak, and one on its way out (drawn facing the other way). */
+  /** A thief with an egg in its mouth, and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
   /** Bruin: 0 to 1 through drawing a paw back. Reynard: 0 to 1 through a crouch. */
@@ -48,6 +48,10 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   mole: { z: 2.1, nose: 20, top: 15 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
+  stoat: { z: 2.15, nose: 23, top: 24 },
+  skunk: { z: 2.15, nose: 21, top: 34 },
+  sow: { z: 2.9, nose: 25, top: 24 },
+  piglet: { z: 1.7, nose: 18, top: 19 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -538,6 +542,174 @@ function bruin(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
   ctx.restore();
 }
 
+/** A stoat: longer in the back and neck than a weasel, white all down the front, and a black brush of a tail tip. */
+function stoat(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const arch = Math.sin(p.stride) * 1.8;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const coat = c("#96431f");
+  const bib = c("#f6e2bd");
+  legs(ctx, [-10, 7], -5, 5, p.stride, c("#f6e2bd"), c("#6a2d15"), 2.3);
+  // The tail: out behind, and as black at the end as if it had been dipped.
+  ctx.strokeStyle = coat;
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-12, -8);
+  ctx.quadraticCurveTo(-17, -8 - arch, -21, -14 + arch * 0.5);
+  ctx.stroke();
+  oval(ctx, -23.6, -17 + arch * 0.5, 5.6, 3.1, c("#17110f"), 0.75);
+  // A back that loops as it bounds, and a long neck held up.
+  oval(ctx, -2, -8.6 - Math.abs(arch) * 0.8, 13, 4.9, coat, 0.04);
+  oval(ctx, 0, -5.4 - Math.abs(arch) * 0.5, 9, 2, bib);
+  ctx.save();
+  ctx.translate(lunge * 3.4, lunge * 2);
+  oval(ctx, 9.6, -12, 4, 7, coat, 0.5);
+  oval(ctx, 11.4, -10.4, 2.8, 6.2, bib, 0.5);
+  oval(ctx, 10.6, -21.4, 2.3, 2.4, coat);
+  oval(ctx, 10.9, -21.2, 1.1, 1.2, c("#f0b79a"));
+  oval(ctx, 14.6, -17.4, 5.8, 4.4, coat, 0.1);
+  oval(ctx, 17.6, -15.8, 4.2, 2.5, bib, 0.15);
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 16.4, -14.6, 21.4, -15, 17, -12.6 + lunge);
+  if (p.loot) {
+    // The egg, held out in front where everybody can see whose it is.
+    oval(ctx, 23, -11.4, 5, 6.3, c("#7a4a26"), 0.25);
+    oval(ctx, 23, -11.4, 4.2, 5.5, c(CREAM), 0.25);
+    oval(ctx, 23.8, -8.8, 2.7, 2.3, c(CREAM_DEEP), 0.25);
+  }
+  oval(ctx, 21.4, -17, 1.4, 1.3, INK);
+  oval(ctx, 15.8, -18.8, 1.2, 1.2, INK);
+  ctx.restore();
+}
+
+/** A skunk: black, with two white stripes that run into a tail bigger than the rest of it. */
+function skunk(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 0.8;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const coat = c("#27222b");
+  const stripe = c("#fbf6ea");
+  legs(ctx, [-7, 7], -5, 5, p.stride, c("#1b171e"), c("#0f0d11"), 2.8);
+  // The tail, up over its back like a feather duster.
+  ctx.save();
+  ctx.translate(-10, -10);
+  ctx.rotate(run * 0.05);
+  ctx.fillStyle = coat;
+  ctx.beginPath();
+  ctx.moveTo(4, 2);
+  ctx.bezierCurveTo(-10, 4, -18, -6, -15, -16);
+  ctx.bezierCurveTo(-12, -26, 0, -28, 5, -21);
+  ctx.bezierCurveTo(9, -14, 0, -12, -1, -7);
+  ctx.bezierCurveTo(-1, -4, 1, -2, 4, 2);
+  ctx.fill();
+  // White up the back of it and over the top, coming to a point where it curls.
+  ctx.fillStyle = stripe;
+  ctx.beginPath();
+  ctx.moveTo(1, 0);
+  ctx.bezierCurveTo(-9, 0, -14, -7, -12, -15);
+  ctx.bezierCurveTo(-10, -22, -2, -24, 2.6, -19);
+  ctx.bezierCurveTo(-3, -19.6, -6.4, -15, -5.4, -9);
+  ctx.bezierCurveTo(-4.6, -5, -2, -2, 1, 0);
+  ctx.fill();
+  ctx.restore();
+  oval(ctx, 0, -9 + run * 0.2, 12, 6.6, coat);
+  // The stripe along its back, from the crown to the root of the tail.
+  ctx.strokeStyle = stripe;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-9.5, -11.4 + run * 0.2);
+  ctx.quadraticCurveTo(0, -16.4 + run * 0.2, 8.6, -13.6 + run * 0.2);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(lunge * 3, lunge * 1.4 + run * 0.2);
+  oval(ctx, 9.4, -15.4, 2.2, 2, coat);
+  oval(ctx, 13, -10, 6.4, 4.8, coat);
+  oval(ctx, 17.6, -8.4, 3.4, 2.4, coat);
+  // A white blaze down the nose.
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(10.6, -14);
+  ctx.quadraticCurveTo(15.4, -13.6, 18.6, -10);
+  ctx.stroke();
+  if (lunge > 0.3) tri(ctx, c("#b5392c"), 14.4, -6.6, 19.6, -7, 15.4, -4.6 + lunge);
+  oval(ctx, 20.6, -8.8, 1.5, 1.3, c("#e8a6a0"));
+  oval(ctx, 14.4, -9.8, 1.4, 1.4, c("#fbf6ea"));
+  oval(ctx, 14.7, -9.7, 0.8, 0.9, INK);
+  ctx.restore();
+}
+
+/** What a sow and a piglet have in common: a flat pink snout with two holes in it, at the end of a round pink face. */
+function snout(ctx: Ctx, x: number, y: number, r: number, c: (hex: string) => string) {
+  oval(ctx, x, y, r * 0.72, r, c("#d9707a"));
+  oval(ctx, x + r * 0.12, y - r * 0.36, r * 0.2, r * 0.24, c("#7d2a3a"));
+  oval(ctx, x + r * 0.12, y + r * 0.36, r * 0.2, r * 0.24, c("#7d2a3a"));
+}
+
+/** A tail with one turn in it. */
+function curl(ctx: Ctx, x: number, y: number, r: number, width: number, color: string) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x - r * 1.2, y + r * 0.4, x - r * 1.5, y - r * 0.8);
+  ctx.arc(x - r * 2.1, y - r * 0.9, r * 0.62, 0, Math.PI * 1.6);
+  ctx.stroke();
+}
+
+/** The sow: a barrel on four short legs, ears over her eyes, mud to the elbows. */
+function sow(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride) * 0.7;
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const skin = c("#eda3a0");
+  const shade = c("#d98488");
+  legs(ctx, [-10, 7], -6, 6, p.stride, c("#c9737a"), c("#a4565f"), 4);
+  curl(ctx, -15.6, -14, 3, 1.7, shade);
+  oval(ctx, -1, -13 + run * 0.2, 16.5, 9.8, skin);
+  // Her underside, with the piglets' dinner along it.
+  oval(ctx, 0, -6.6 + run * 0.2, 13, 3.8, shade);
+  for (const x of [-7, -2.6, 1.8, 6.2]) oval(ctx, x, -3.2 + run * 0.2, 1.1, 1.5, shade);
+  // Patches.
+  oval(ctx, -7, -18 + run * 0.2, 6, 3.6, c("#5e4650"), -0.25);
+  oval(ctx, 3.4, -20.6 + run * 0.2, 3.2, 1.8, c("#5e4650"), 0.2);
+  ctx.save();
+  ctx.translate(lunge * 3.6, lunge * 1.6 + run * 0.2);
+  oval(ctx, 13.6, -13.4, 8, 7.4, skin);
+  oval(ctx, 19, -11, 4.6, 4.2, skin);
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 15, -7.6, 21.6, -7.6, 16.4, -4.6 + lunge);
+  snout(ctx, 23, -11.4, 3.7, c);
+  oval(ctx, 17.4, -15.4, 1.2, 1.2, INK);
+  // One ear up behind, and one flopped forward.
+  tri(ctx, shade, 12.4, -19, 16.6, -25, 17.4, -18);
+  ctx.fillStyle = c("#c9737a");
+  ctx.beginPath();
+  ctx.moveTo(7, -20.4);
+  ctx.quadraticCurveTo(14, -23.4, 15.6, -13.4);
+  ctx.quadraticCurveTo(9.4, -13.6, 7, -20.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+/** A piglet: mostly head, going flat out, ears back. */
+function piglet(ctx: Ctx, p: RaiderPose, c: (hex: string) => string) {
+  const run = Math.sin(p.stride);
+  const lunge = p.bite >= 0 ? Math.sin(p.bite * Math.PI) : 0;
+  const skin = c("#f7b7b2");
+  legs(ctx, [-6, 4.4], -4.4, 4.6, p.stride, c("#d9828a"), c("#b8636d"), 2.8);
+  curl(ctx, -9.4, -9.6, 2.3, 1.5, c("#d9828a"));
+  oval(ctx, -1.4, -8.4 - Math.abs(run) * 0.8, 9.4, 6.2, skin, -0.06);
+  oval(ctx, -4, -11.6 - Math.abs(run) * 0.8, 3.4, 2.1, c("#8a5f63"), -0.2);
+  ctx.save();
+  ctx.translate(lunge * 2.6, lunge - run * 0.5);
+  tri(ctx, c("#d9828a"), 8, -14.6, 10.4, -20, 12.4, -14);
+  oval(ctx, 8.6, -10.4, 6.4, 5.9, skin);
+  if (lunge > 0.3) tri(ctx, c("#7d2a22"), 9.4, -6.4, 14.6, -6.6, 10.4, -4 + lunge);
+  snout(ctx, 14.8, -9.4, 3, c);
+  oval(ctx, 11, -12, 1.2, 1.2, INK);
+  tri(ctx, c("#e08d92"), 3, -14, 4.4, -19.6, 8.4, -15);
+  ctx.restore();
+}
+
 const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => string) => void> = {
   fox,
   bucket: fox,
@@ -549,6 +721,10 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   mole,
   reynard,
   bruin,
+  stoat,
+  skunk,
+  sow,
+  piglet,
 };
 
 /**
@@ -563,7 +739,7 @@ export function drawRaider(ctx: Ctx, kind: RaiderId, p: RaiderPose) {
     oval(ctx, nose * z, 1, nose * z * 0.8, 5, "rgba(240,184,64,0.75)");
     oval(ctx, nose * z * 0.7, 2, nose * z * 0.3, 2.4, "rgba(255,226,140,0.8)");
   }
-  // Walking left, towards the henhouse; a magpie on its way out is the only thing that faces the other way.
+  // Walking left, towards the henhouse; a stoat on its way out with an egg faces the other way.
   ctx.scale(p.away ? z : -z, z);
   ctx.translate(-nose, 0);
   DRAW[kind](ctx, kind === "bucket" ? p : { ...p, bucket: 0 }, p.flash ? white : (hex) => hex);

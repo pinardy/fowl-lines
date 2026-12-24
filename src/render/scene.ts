@@ -1,6 +1,7 @@
 import type { Bird, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
 import { SWAT_REACH, isFlying, isUnder } from "../game/engine";
 import { FLOCK, SHELLY_DIG, statsOf } from "../game/flock";
+import { reekOn } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { WIDTH, pathOf, pointAt } from "../game/yards";
@@ -10,6 +11,7 @@ import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { lampGlow, type Backdrop } from "./field";
 import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
+import { drawHaze, drawWhiff } from "./reek";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
@@ -152,6 +154,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
       const a = view.tick * 0.12 + (i * Math.PI * 2) / 3;
       drawStar(ctx, b.x + Math.cos(a) * 15, b.y - 58 * def.size + Math.sin(a) * 5, 4.5, STRAW);
     }
+  if (reekOn(g, b)) drawWhiff(ctx, b, view.tick);
   if (b.kind === "tom" && b.hp < b.s.hp) drawBar(ctx, b.x, b.y - 78, 40, b.hp / b.s.hp, LEAF);
   if (b.id === view.selected) {
     ctx.strokeStyle = CREAM;
@@ -208,6 +211,11 @@ const RAIDER_BOX: Partial<Record<RaiderId, Box>> = {
   wolf: { left: 27, right: 28, up: 32, down: 2 },
   magpie: { left: 29, right: 18, up: 44, down: -11 },
   mole: { left: 18, right: 23, up: 17, down: 5 },
+  // With room in front for the egg.
+  stoat: { left: 32, right: 30, up: 26, down: 3 },
+  skunk: { left: 28, right: 24, up: 37, down: 3 },
+  sow: { left: 27, right: 28, up: 27, down: 4 },
+  piglet: { left: 18, right: 19, up: 22, down: 3 },
 };
 
 /** The kept picture of a raider, or null if it is doing something that has none. `shift` is half a pixel or nothing. */
@@ -218,7 +226,7 @@ function raiderSprite(r: Raider, pose: RaiderPose, shift: number): Sprite | null
   const flyer = kind === "hawk" || kind === "magpie";
   const frame = kind === "hawk" ? frameAt(pose.tick * 0.12, GLIDES) : frameAt(kind === "magpie" ? pose.tick * 0.5 : pose.stride, STRIDES);
   const bucket = kind === "bucket" && pose.bucket > 0 ? Math.max(1, Math.round(pose.bucket * 8)) : 0;
-  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + bucket) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
+  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + (pose.loot ? 1 : bucket)) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
   const had = findSprite(key);
   if (had) return had;
   const z = SIZE[kind].z * RAIDER_SCALE;
@@ -376,6 +384,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.arc(r.x, r.y, SWAT_REACH, 0, Math.PI * 2);
     ctx.stroke();
   }
+  for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, view.tick, k);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
   const things: { y: number; t?: Bird; r?: Raider }[] = [];
   for (const b of g.towers) things.push({ y: b.y, t: b });

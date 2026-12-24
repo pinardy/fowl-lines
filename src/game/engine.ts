@@ -1,5 +1,6 @@
 import type { Aim, Bird, Coming, FlockId, Game, PathPoint, Raider, Shot, Spot, Stats } from "./types";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
+import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, reekOn } from "./mischief";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
 import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane, pathOf, pointAt } from "./yards";
@@ -56,7 +57,7 @@ export function revive(kept: Game): Game {
   const g: Game = { ...newGame(kept.map), ...kept, events: [] };
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
-  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0 }, r));
+  g.raiders = kept.raiders.map((r) => fill<Raider>({ round, lane: 0, loot: 0 }, r));
   g.towers = kept.towers.map((b) => fill<Bird>({ lane: 0 }, b));
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
   restat(g);
@@ -231,7 +232,7 @@ export const isFlying = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].flies
 /** How high up to aim. */
 const middleOf = (g: Game, r: Raider): number => RAIDERS[r.kind].girth * 0.6 + (isFlying(g, r) ? 30 : 0);
 
-function spawn(g: Game, { kind, round, lane }: Coming) {
+function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0) {
   const def = RAIDERS[kind];
   const tough = toughness(round);
   const hp = Math.round(def.hp * tough);
@@ -241,7 +242,7 @@ function spawn(g: Game, { kind, round, lane }: Coming) {
     kind,
     round,
     lane,
-    d: 0,
+    d,
     x: 0,
     y: 0,
     face: -1,
@@ -262,12 +263,21 @@ function spawn(g: Game, { kind, round, lane }: Coming) {
     dash: 0,
     stride: (g.nextId * 1.7) % 6,
     v: 0,
+    loot: 0,
   };
   const start: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
-  pointAt(pathOf(g.map, lane), 0, start);
+  pointAt(pathOf(g.map, lane), d, start);
   r.x = start.x;
   r.y = start.y;
   g.raiders.push(r);
+}
+
+/** Lets a sow's piglets out where she stood. Only done between ticks, when nothing is going through the raiders. */
+function bringLitter(g: Game, r: Raider) {
+  const spots = litterOf(g, r);
+  if (!spots.length) return;
+  for (const d of spots) spawn(g, { kind: RAIDERS[r.kind].litter!.kind, round: r.round, lane: r.lane }, d);
+  g.events.push({ t: "burst", x: r.x, y: r.y });
 }
 
 interface Blow {
@@ -295,6 +305,7 @@ function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     g.seenOff++;
     const by = how.from ? g.towers.find((b) => b.id === how.from) : undefined;
     if (by) by.tally++;
+    recover(g, r, MAX_EGGS);
     g.events.push({ t: "off", x: r.x, y: r.y, kind: r.kind, corn: def.corn });
   }
 }
@@ -329,6 +340,7 @@ function moveRaiders(g: Game) {
     if (r.hp <= 0) continue;
     const def = RAIDERS[r.kind];
     const path = pathOf(g.map, r.lane);
+    const way = heading(r);
     if (r.flash > 0) r.flash--;
     if (r.sting > 0 && r.slowUntil > g.tick && (g.tick + r.id) % HZ === 0) hurt(g, r, r.sting, { through: true });
     if (r.hp <= 0) continue;
@@ -372,7 +384,7 @@ function moveRaiders(g: Game) {
     let inWay: Bird | null = null;
     if (!isUnder(g, r))
       for (const b of toms) {
-        const gap = b.d - r.d;
+        const gap = (b.d - r.d) * way;
         if (b.hp > 0 && b.lane === r.lane && gap >= -6 && gap <= 16 + def.girth * 0.4) inWay = b;
       }
     if (inWay) {
@@ -388,17 +400,20 @@ function moveRaiders(g: Game) {
         }
       }
     } else r.bite = -1;
-    r.v = v;
-    r.d += v;
+    r.v = v * way;
+    r.d += r.v;
     r.stride += v * 0.3;
     pointAt(path, r.d, at);
     r.x = at.x;
     r.y = at.y;
-    if (Math.abs(at.dx) > 0.35) r.face = at.dx > 0 ? 1 : -1;
-    if (r.d >= path.length) {
+    if (Math.abs(at.dx) > 0.35) r.face = at.dx * way > 0 ? 1 : -1;
+    if (way < 0) {
+      if (r.d <= 0) flee(g, r);
+    } else if (r.d >= path.length && !grab(g, r)) {
       r.hp = 0;
-      g.eggs = Math.max(0, g.eggs - def.eggs);
-      g.events.push({ t: "in", kind: r.kind, eggs: def.eggs });
+      const eggs = Math.min(g.eggs, def.eggs);
+      g.eggs -= eggs;
+      g.events.push({ t: "in", kind: r.kind, eggs });
     }
   }
 }
@@ -418,7 +433,8 @@ function pickTarget(g: Game, b: Bird): Raider | null {
     if (dx > range || dx < -range || dy > range || dy < -range || !canAim(g, b.kind, r)) continue;
     const dist = Math.hypot(dx, dy);
     if (dist > range) continue;
-    let score = b.aim === "first" ? r.d : b.aim === "last" ? -r.d : b.aim === "close" ? -dist : (r.hp + r.bucket) * 10000 + r.d;
+    const far = progress(g, r);
+    let score = b.aim === "first" ? far : b.aim === "last" ? -far : b.aim === "close" ? -dist : (r.hp + r.bucket) * 10000 + far;
     // Clover would sooner have one with no honey on it yet.
     if (b.kind === "clover" && r.slowUntil - g.tick < 30) score += 1000000000;
     if (score > top) {
@@ -508,6 +524,8 @@ function runBirds(g: Game) {
       continue;
     }
     if (b.stunUntil > g.tick) continue;
+    // How much of a tick it is to her, with a skunk about.
+    const pace = 1 - reekOn(g, b);
     switch (b.kind) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ) break;
@@ -534,13 +552,13 @@ function runBirds(g: Game) {
         g.events.push({ t: "corn", x: b.x, y: b.y, n: s.corn });
         break;
       case "rusty": {
-        if (--b.cd > 0) break;
+        if ((b.cd -= pace) > 0) break;
         b.cd = 0;
         const near = g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= s.range);
         if (!near.length) break;
         for (const r of near) {
           const boss = RAIDERS[r.kind].boss;
-          if (r.dash <= 0) r.d = Math.max(0, r.d - s.knock * (boss ? 0.25 : 1));
+          if (r.dash <= 0) r.d = pushedBack(g, r, s.knock * (boss ? 0.25 : 1));
           stun(g, r, s.stun);
           r.shownUntil = Math.max(r.shownUntil, g.tick + Math.round(s.ground * HZ));
           if (s.dmg) hurt(g, r, s.dmg, { through: true, from: b.id });
@@ -551,7 +569,7 @@ function runBirds(g: Game) {
         break;
       }
       default: {
-        if (!FLOCK[b.kind].shot || --b.cd > 0) break;
+        if (!FLOCK[b.kind].shot || (b.cd -= pace) > 0) break;
         b.cd = 0;
         const target = pickTarget(g, b);
         if (target) throwAt(g, b, target);
@@ -657,8 +675,13 @@ export function step(g: Game) {
   moveRaiders(g);
   runBirds(g);
   moveShots(g);
-  if (g.raiders.some((r) => r.hp <= 0)) g.raiders = g.raiders.filter((r) => r.hp > 0);
-  if (g.eggs <= 0) {
+  if (g.raiders.some((r) => r.hp <= 0)) {
+    const done = g.raiders.filter((r) => r.hp <= 0);
+    g.raiders = g.raiders.filter((r) => r.hp > 0);
+    for (const r of done) bringLitter(g, r);
+  }
+  // The last egg is not lost while the thief who has it can still be caught.
+  if (g.eggs <= 0 && !eggsOut(g)) {
     g.phase = "lost";
     g.events.push({ t: "lost" });
     return;

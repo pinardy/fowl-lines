@@ -34,7 +34,7 @@ export interface ChickenDef {
 }
 
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper";
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
 export type Ground = "grass" | "path" | "water";
@@ -126,6 +126,12 @@ export interface RaiderDef {
   flies?: boolean;
   digs?: boolean;
   boss?: boolean;
+  /** Runs off with what it takes, back the way it came. */
+  thief?: boolean;
+  /** Birds this near it throw slower, by this share. */
+  reek?: { reach: number; slower: number };
+  /** What bursts out when it is seen off. That kind never comes any other way. */
+  litter?: { kind: RaiderId; count: number };
   girth: number;
   blurb: string;
 }
@@ -223,8 +229,10 @@ export interface Raider extends Point {
   windup: number;
   dash: number;
   stride: number;
-  /** How far it moved this tick. */
+  /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
+  /** Eggs it has taken from the henhouse and is running for the hedge with. */
+  loot: number;
 }
 
 /** A shot thrown high, from one place to another. */
@@ -261,6 +269,8 @@ export type GameEvent =
   | { t: "clang" | "up" | "lay" | "bite"; x: number; y: number }
   | { t: "off"; x: number; y: number; kind: RaiderId; corn: number }
   | { t: "in"; kind: RaiderId; eggs: number }
+  | { t: "grab" | "saved" | "fled"; x: number; y: number; eggs: number }
+  | { t: "burst"; x: number; y: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
   | { t: "corn"; x: number; y: number; n: number }

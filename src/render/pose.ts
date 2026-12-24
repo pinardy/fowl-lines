@@ -152,6 +152,7 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     bucket: r.bucketMax ? r.bucket / r.bucketMax : 0,
     tick: tick + r.id * 7,
     under: isUnder(g, r),
+    loot: r.loot > 0,
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
     dash: r.dash > 0,

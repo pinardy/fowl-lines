@@ -1,7 +1,7 @@
 import type { Daylight, Game, GameEvent } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
-import { HEIGHT, YARDS, pathOf } from "../game/yards";
+import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import type { Particles } from "./particles";
 
@@ -69,7 +69,22 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 20, 34, STRAW);
         break;
       case "in":
-        p.word(100, Math.min(HEIGHT - 30, doorY(g.map) - 46), `-${e.eggs}`, "#f6a08e", 24);
+        if (e.eggs) p.word(100, Math.min(HEIGHT - 30, doorY(g.map) - 46), `-${e.eggs}`, "#f6a08e", 24);
+        break;
+      case "grab":
+        p.word(100, Math.min(HEIGHT - 30, e.y - 46), `-${e.eggs}`, "#f6a08e", 24);
+        p.dust(e.x, e.y, "#e9d9b8", 6);
+        break;
+      case "saved":
+        p.word(e.x, e.y - 50, e.eggs === 1 ? "+1 egg" : `+${e.eggs} eggs`, CREAM, 19);
+        p.ring(e.x, e.y - 12, 34, CREAM);
+        break;
+      case "fled":
+        p.word(WIDTH - 90, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        break;
+      case "burst":
+        p.dust(e.x, e.y, soil, 12);
+        p.ring(e.x, e.y - 12, 44, "#f7b7b2");
         break;
     }
 }
