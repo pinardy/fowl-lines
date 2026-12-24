@@ -17,6 +17,8 @@ interface Plan {
   share: number;
   /** The same for Reynard, and never fewer than one of him or of Bruin. All of them, if it does not say. */
   bosses?: number;
+  /** Who comes last here, in place of Bruin: a boss of the yard's own. */
+  boss?: RaiderId;
   /** Kinds who come in packs, and how many to a pack. */
   packs?: Partial<Record<RaiderId, number>>;
   /** Sends the quick ones down one path and the slow ones down the other. */
@@ -220,13 +222,17 @@ function parted(groups: Group[], round: number): Group[] {
   });
 }
 
+/** Puts a yard's own boss wherever Bruin would have been. */
+const crowned = (groups: readonly Group[], boss?: RaiderId): readonly Group[] =>
+  boss ? groups.map((group): Group => (group[0] === "bruin" ? [boss, group[1], group[2], group[3], group[4]] : group)) : groups;
+
 /** What comes in a round of a yard, given what the script has for that round. */
 export function planFor(map: number, round: number, script: readonly Group[]): readonly Group[] {
   const plan = PLANS[map];
   if (!plan) return script;
-  if (plan.own[round]) return plan.own[round];
+  if (plan.own[round]) return crowned(plan.own[round], plan.boss);
   if (round <= SAME_UNTIL) return script;
-  const groups = script.flatMap((group) => recast(plan, group));
+  const groups = crowned(script, plan.boss).flatMap((group) => recast(plan, group));
   return plan.split ? parted(groups, round) : groups;
 }
 
