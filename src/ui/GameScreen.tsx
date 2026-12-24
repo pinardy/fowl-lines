@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Bird, FlockId, Game, GameEvent, MedalId, PerkId } from "../game/types";
 import { ABILITIES, heldBack, tricksIn } from "../game/abilities";
-import { canMove, sell, setAim, upgrade } from "../game/birds";
-import { canLight, takeUp } from "../game/braziers";
+import { canMove, setAim, upgrade } from "../game/birds";
+import { canLight } from "../game/braziers";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newGame } from "../game/fresh";
 import { inDark, onBale } from "../game/ground";
@@ -34,15 +34,14 @@ import { Shop, affordable, crowded } from "./Shop";
 import { copyGame, freshSeed, live, record, type Change, type Store } from "./store";
 import { Banner, TopBar, type Calling } from "./TopBar";
 import { Tricks } from "./Tricks";
+import { UndoButton, useUndo } from "./Undo";
 import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
 import { useLatest } from "./useLatest";
 import { TOP_SPEED, useLoop } from "./useLoop";
+import { ARMED, TOO_SOON } from "./useTwice";
 
-/** Sending a round early takes two taps: how long the first one lasts, how soon is too soon for the second, and the
-    wait after a round before the N key will send another, all in milliseconds. */
-const ARMED = 3000;
-const TOO_SOON = 300;
+/** The wait after a round before the N key will send another, in milliseconds. */
 const KEY_WAIT = 600;
 /** How long the banner stays up, and how long a round waits before it sends itself. */
 const BANNER = 2200;
@@ -101,6 +100,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   const now = useLatest({ auto, sheet, store, onStore, read });
   const g = game.current;
+  const { gone, sellAny, undo } = useUndo(g);
 
   const { placing, moving, pointer, hold, pickUp, pressCard, onYard } = useHand({
     game,
@@ -220,9 +220,18 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const toggleAuto = useCallback(() => setAuto((a) => !a), []);
 
   const sellBird = (id: number) => {
-    if (!sell(g, id) && !takeUp(g, id)) return;
+    if (!sellAny(id)) return;
     sound("crate");
     setSelected(0);
+    redraw();
+  };
+  const undoSale = () => {
+    const back = undo();
+    if (!back) return;
+    sound("pick");
+    particles.current.dust(back.x, back.y, "#e9d9b8", 7);
+    // With her panel open again, as it was, unless something else has been picked or taken in hand since.
+    if (!selected && !placing) setSelected(back.id);
     redraw();
   };
   // Whether it was done or not, there is something to say: if she was ready, that there was nobody in reach.
@@ -281,6 +290,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     },
     onFaster: faster,
     onSell: () => selected && sellBird(selected),
+    onUndo: undoSale,
     onBrazier: () => canLight(g) && hold(placing === FIRE ? null : FIRE),
     onCard: (kind) => canBuy(g, kind) && hold(placing === kind ? null : kind),
     onTrick: (kind) => ABILITIES[kind] && busy && doKind(kind),
@@ -313,6 +323,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {hint && <div className={`hint${tricks.length ? " raised" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
+      {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
       <aside className={`side${chosen || fire ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel

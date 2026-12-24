@@ -14,6 +14,8 @@ interface Keys {
   onNext(): void;
   onFaster(): void;
   onSell(): void;
+  /** Ctrl or Cmd and Z. */
+  onUndo(): void;
   onBrazier(): void;
   onCard(kind: FlockId): void;
   onTrick(kind: FlockId): void;
@@ -23,9 +25,13 @@ export function useKeys(keys: Keys) {
   const latest = useLatest(keys);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       const does = latest.current;
       const key = e.key.toLowerCase();
+      if (key === "z" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !e.repeat && !does.sheet) {
+        e.preventDefault();
+        return does.onUndo();
+      }
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (key === "escape") return does.onEscape();
       if (does.sheet) return;
       if (key === " " || key === "enter") {

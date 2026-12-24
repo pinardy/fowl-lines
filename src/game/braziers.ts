@@ -36,11 +36,34 @@ export function putBrazier(g: Game, x: number, y: number): Brazier | null {
 /** What is paid back for taking one up. */
 export const EMBERS = Math.floor(BRAZIER.cost * SELL_BACK);
 
-/** Takes a brazier up again. The ice is back at once. Under "For keeps" it stays where it is, like everybody else. */
-export function takeUp(g: Game, id: number): boolean {
-  if (g.rules.includes("keeps") || !g.braziers.some((z) => z.id === id)) return false;
-  g.braziers = g.braziers.filter((z) => z.id !== id);
+/** A brazier that has just been taken up, what was paid back for it, and the game it was in. Like `Sold`, for undoing it. */
+export interface Doused {
+  fire: Brazier;
+  paid: number;
+  from: Game;
+}
+
+/** Takes a brazier up again, and says which it was. The ice is back at once. Under "For keeps" it stays where it is, like everybody else. */
+export function douse(g: Game, id: number): Doused | null {
+  const fire = g.braziers.find((z) => z.id === id);
+  if (!fire || g.rules.includes("keeps")) return null;
+  g.braziers = g.braziers.filter((z) => z !== fire);
   g.corn += EMBERS;
+  restat(g);
+  return { fire, paid: EMBERS, from: g };
+}
+
+export const takeUp = (g: Game, id: number): boolean => douse(g, id) !== null;
+
+/** Whether taking a brazier up can still be undone, which goes by the same as a sale does. */
+export const canRelight = (g: Game, { fire, paid, from }: Doused): boolean =>
+  from === g && (g.phase === "build" || g.phase === "wave") && g.corn >= paid && !g.braziers.includes(fire) && brazierSpot(g, fire.x, fire.y).ok;
+
+/** Puts it back where it was, for what was paid for it. */
+export function relight(g: Game, doused: Doused): boolean {
+  if (!canRelight(g, doused)) return false;
+  g.corn -= doused.paid;
+  g.braziers = [...g.braziers, doused.fire].sort((a, b) => a.id - b.id);
   restat(g);
   return true;
 }

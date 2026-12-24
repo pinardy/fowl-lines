@@ -82,6 +82,15 @@ export function makeFriends(g: Game) {
   });
 }
 
+/** Gives a bird who is back after all the friend she had, if she is still there, whoever that one has taken up with meanwhile. `restat` sees to the rest. */
+export function reunite(g: Game, b: Bird) {
+  const friend = birdOf(g, b.friend);
+  if (!friend || Math.hypot(b.x - friend.x, b.y - friend.y) > FRIEND_REACH * friendSpan(g)) return;
+  const other = birdOf(g, friend.friend);
+  if (other) other.friend = 0;
+  friend.friend = b.id;
+}
+
 /** A bird's friend, and what they are to each other. */
 export function friendOf(g: Game, b: Bird): { bird: Bird; says: string } | null {
   const bird = birdOf(g, b.friend);

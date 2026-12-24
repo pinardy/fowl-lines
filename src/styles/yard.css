@@ -468,6 +468,59 @@
   bottom: 104px;
 }
 
+/* Over the place somebody has just been sold from. The margins put its middle there. */
+.undo {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px #14080273;
+  font-size: 16px;
+  line-height: 1;
+  animation: undo-pop 0.18s ease-out;
+}
+
+/* How long there is left to tap it. */
+.undo > svg:first-child {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--barn);
+  stroke-width: 6;
+}
+
+.undo circle {
+  stroke-dasharray: 1;
+  animation: run-out var(--time) linear both;
+}
+
+@keyframes undo-pop {
+  0% {
+    transform: scale(0.5);
+  }
+}
+
+@keyframes run-out {
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+.phone .undo {
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  font-size: 23px;
+}
+
 /* The row of tricks. They shrink to fit once there are more than ten. */
 .tricks {
   position: absolute;
