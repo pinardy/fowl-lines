@@ -22,6 +22,8 @@ type Ctx = CanvasRenderingContext2D;
 export interface View {
   /** Pixels to a unit. */
   k: number;
+  /** How much bigger than usual to write, on a small screen. */
+  words: number;
   tick: number;
   /** The bird whose panel is open, or 0. */
   selected: number;
@@ -402,7 +404,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", 5.2, shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
-  view.particles.draw(ctx);
+  view.particles.draw(ctx, view.words);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
@@ -416,6 +418,6 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.scale(BIRD_SCALE * def.size, BIRD_SCALE * def.size);
     drawChicken(ctx, def, idlePose(view.tick, 1), spot.ok ? undefined : flashPalette(def));
     ctx.restore();
-    if (!spot.ok && spot.why) text(ctx, spot.why, Math.max(150, Math.min(WIDTH - 150, spot.x)), Math.max(40, spot.y - 70), 17, CREAM, "center", 600, 2);
+    if (!spot.ok && spot.why) text(ctx, spot.why, Math.max(150 * view.words, Math.min(WIDTH - 150 * view.words, spot.x)), Math.max(40, spot.y - 70), 17 * view.words, CREAM, "center", 600, 2);
   }
 }
