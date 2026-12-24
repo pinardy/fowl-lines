@@ -9,6 +9,7 @@ import { atRisk, rainsNext } from "../game/river";
 import { warnings } from "../game/scout";
 import { YARDS } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
+import { STRAWMAN } from "./Scarecrow";
 
 // The one line of help along the bottom of the yard: whatever matters most just now.
 
@@ -38,6 +39,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
 
 export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
+  if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;

@@ -9,6 +9,7 @@ import { honeyFlies } from "../game/perks";
 import { RAIDERS } from "../game/raiders";
 import { statsAt } from "../game/restat";
 import { HZ } from "../game/rounds";
+import { NOTICED } from "../game/scarecrow";
 import { POST } from "../game/sorties";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { needsSight } from "../game/trees";
@@ -24,6 +25,7 @@ import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
+import { HIM, drawHim, drawStartled, drawStops, type StrawGhost } from "./scarecrow";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
 import { drawArrows, drawTrying } from "./steps";
 import { drawOutlook, drawTree } from "./trees";
@@ -56,6 +58,8 @@ interface View {
   moving?: Bird;
   /** The same for a brazier. */
   fire?: FireGhost | null;
+  /** And for the scarecrow. */
+  straw?: StrawGhost | null;
   /** Whether to mark whoever could have a next step. */
   marks: boolean;
   /** Like `tick`, but it goes on while the yard is stopped. */
@@ -406,6 +410,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
     );
   }
   if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.55 - (pose.flying ? 30 * z * RAIDER_SCALE : 0), 9, view.tick + r.id * 5);
+  if (r.balk > g.tick) drawStartled(ctx, g, r, top);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
 }
 
@@ -481,6 +486,13 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
     drawMelt(ctx, g.map, hearth, tick);
     drawReach(ctx, hearth.x, hearth.y, BRAZIER.reach, !fire || fire.ok, tick);
   }
+  const { straw } = view;
+  const him = straw?.show ? straw : straw || view.selected === HIM ? g.scarecrow : null;
+  if (him) {
+    const ok = !straw?.show || straw.ok;
+    drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
+    if (ok) drawStops(ctx, g, him);
+  }
   if (ghost?.show) {
     const { kind, spot } = ghost;
     const { reach } = reachOf(g, kind, spot, view.moving);
@@ -526,6 +538,14 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     add(z.y, () => {
       if (z.id === view.selected) drawHearthRing(ctx, z);
       drawBrazier(ctx, z, tick);
+    });
+  const him = g.scarecrow;
+  if (him)
+    add(him.y, () => {
+      if (view.selected === HIM) drawHearthRing(ctx, him);
+      if (view.straw?.show) ctx.globalAlpha = 0.35;
+      drawHim(ctx, g, him, tick);
+      ctx.globalAlpha = 1;
     });
   const { cart } = g;
   if (cart)
@@ -588,6 +608,13 @@ function drawInHand(ctx: Ctx, g: Game, view: View, said: ReturnType<typeof drawH
     drawBrazier(ctx, fire, tick);
     ctx.globalAlpha = 1;
     if (fire.why) say(fire.why, fire.x, fire.y - 62);
+  }
+  const { straw } = view;
+  if (straw?.show) {
+    ctx.globalAlpha = straw.ok ? 0.85 : 0.5;
+    drawHim(ctx, g, straw, tick);
+    ctx.globalAlpha = 1;
+    if (straw.why) say(straw.why, straw.x, straw.y - 88);
   }
 }
 

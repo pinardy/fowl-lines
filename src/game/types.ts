@@ -238,6 +238,8 @@ export interface Yard {
   river?: River;
   /** Only in a yard where it is winter. */
   frost?: Frost;
+  /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
+  scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -317,6 +319,14 @@ export interface Brazier extends Point {
   id: number;
 }
 
+/** The scarecrow, who is part of the yard and nobody's bird (see scarecrow.ts). */
+export interface Scarecrow extends Point {
+  /** Where he stood for the last round to be held, and for how many of them he has stood there, or as good as. */
+  wasX: number;
+  wasY: number;
+  rounds: number;
+}
+
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
@@ -363,6 +373,8 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
+  /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
+  balk: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -522,6 +534,8 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** The scarecrow, in any yard with room for him. */
+  scarecrow: Scarecrow | null;
   events: GameEvent[];
 }
 

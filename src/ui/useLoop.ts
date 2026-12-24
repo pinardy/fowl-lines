@@ -15,9 +15,11 @@ import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
 import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
+import { strawGhost } from "../render/scarecrow";
 import { clearSprites } from "../render/sprites";
 import { fireGhost } from "../render/winter";
 import { FIRE, type Held } from "./Brazier";
+import { STRAWMAN } from "./Scarecrow";
 import { isSmall, useFit } from "./stage";
 import { useLatest } from "./useLatest";
 
@@ -136,9 +138,10 @@ export function useLoop(given: Given) {
         backdrop,
         k,
         words: isSmall(fit.current) ? 1.4 : 1,
-        ghost: placing && placing !== FIRE ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
+        ghost: placing && placing !== FIRE && placing !== STRAWMAN ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        straw: placing === STRAWMAN ? strawGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.
         marks: (g.phase === "build" || frozen) && !sheet && !placing,
         now: awake,

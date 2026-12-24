@@ -6,9 +6,10 @@ import { liftOf } from "./ground";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
+import { placeOf } from "./scarecrow";
 import { isFlying, isUnder } from "./state";
 import { isClear, stopAt } from "./trees";
-import { HEIGHT, WIDTH, pathOf, pointAt } from "./yards";
+import { HEIGHT, WIDTH } from "./yards";
 
 // Whatever is thrown: how it leaves, how it flies, and what it does when it lands.
 
@@ -27,11 +28,10 @@ const beakOf = (g: Game, b: Bird) => ({ x: b.x + b.face * 9, y: b.y - liftOf(g.m
 /** Which way to throw to hit a raider by the time the shot gets there, and the same along the ground, where the trees are.
     A throw at what flies goes over them, so for that there is none. */
 function aimFrom(g: Game, b: Bird, from: Point, r: Raider, v: number): { angle: number; low: number | null } {
-  const path = pathOf(g.map, r.lane);
   const up = middleOf(g, r);
   let to: Point = r;
   // Aim at where it will be by then. Twice round is near enough.
-  for (let i = 0; i < 2; i++) to = pointAt(path, r.d + r.v * (Math.hypot(to.x - from.x, to.y - up - from.y) / v));
+  for (let i = 0; i < 2; i++) to = placeOf(g, r, r.d + r.v * (Math.hypot(to.x - from.x, to.y - up - from.y) / v));
   return { angle: Math.atan2(to.y - up - from.y, to.x - from.x), low: isFlying(g, r) ? null : Math.atan2(to.y - b.y, to.x - b.x) };
 }
 
@@ -44,7 +44,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   b.cd = Math.max(2, Math.round(HZ / s.rate));
   g.events.push({ t: "throw", kind: def.shot! });
   if (def.shot === "boot") {
-    const to = pointAt(pathOf(g.map, r.lane), r.d + r.v * LOB_TIME);
+    const to = placeOf(g, r, r.d + r.v * LOB_TIME);
     g.shots.push({
       id: g.nextId++,
       kind: "boot",
@@ -166,7 +166,7 @@ function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
   });
   if (!next) return false;
   shot.skips--;
-  const to = pointAt(pathOf(g.map, next.lane), next.d + next.v * BOUNCE_TIME);
+  const to = placeOf(g, next, next.d + next.v * BOUNCE_TIME);
   shot.lob = { sx: tx, sy: ty - 12, tx: to.x, ty: to.y, t: 0, T: BOUNCE_TIME };
   return true;
 }

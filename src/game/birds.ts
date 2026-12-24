@@ -9,18 +9,20 @@ import { birdCost, costAgain, stepCost } from "./market";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
+import { strawNear } from "./scarecrow";
 import { birdOf, carried, everyBird, has } from "./state";
 import { inTree } from "./trees";
 import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, nearestLane, pathOf, pointAt } from "./yards";
 
 // What the player does with the birds: puts them down, sells them, buys them rosettes, and moves them out of the wet.
 
-/** What is in the way of a bird just here: somebody else, a place kept for somebody, or a brazier. Nothing is "". Those on the path are only in each other's way. */
+/** What is in the way of a bird just here: somebody else, a place kept for somebody, the scarecrow, or a brazier. Nothing is "". Those on the path are only in each other's way. */
 function inTheWay(g: Game, kind: FlockId, x: number, y: number): string {
   if (FLOCK[kind].ground === "path") return g.towers.some((b) => FLOCK[b.kind].ground === "path" && Math.hypot(b.x - x, b.y - y) < 40) ? "Somebody is there already" : "";
   const nest = carried(g).find((b) => Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2);
   if (nest) return `That is ${FLOCK[nest.kind].name}'s place`;
   if (g.towers.some((b) => FLOCK[b.kind].ground !== "path" && Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2)) return "Somebody is there already";
+  if (strawNear(g, x, y)) return "The scarecrow is there";
   return warmNear(g, x, y) ? "Too near the brazier" : "";
 }
 

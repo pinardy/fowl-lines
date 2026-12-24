@@ -33,6 +33,7 @@ export const YARDS: readonly Yard[] = [
         [40, 260],
       ],
     ],
+    scarecrow: { x: 776, y: 232 },
     ponds: [
       { x: 540, y: 150, rx: 78, ry: 40 },
       { x: 740, y: 470, rx: 44, ry: 60 },
@@ -61,6 +62,7 @@ export const YARDS: readonly Yard[] = [
         [40, 620],
       ],
     ],
+    scarecrow: { x: 868, y: 500 },
     ponds: [{ x: 525, y: 440, rx: 170, ry: 110 }],
     bales: [
       { x: 732, y: 556 },
@@ -86,6 +88,7 @@ export const YARDS: readonly Yard[] = [
         [40, 540],
       ],
     ],
+    scarecrow: { x: 850, y: 446 },
     ponds: [{ x: 570, y: 420, rx: 62, ry: 48 }],
     bales: [
       { x: 636, y: 284 },
@@ -124,6 +127,7 @@ export const YARDS: readonly Yard[] = [
         [40, 400],
       ],
     ],
+    scarecrow: { x: 888, y: 262 },
     ponds: [
       { x: 575, y: 192, rx: 92, ry: 46 },
       { x: 475, y: 595, rx: 84, ry: 44 },
@@ -160,6 +164,7 @@ export const YARDS: readonly Yard[] = [
         [40, 560],
       ],
     ],
+    scarecrow: { x: 918, y: 520 },
     ponds: [{ x: 550, y: 400, rx: 46, ry: 50 }],
     bales: [
       { x: 750, y: 400 },
@@ -204,6 +209,7 @@ export const YARDS: readonly Yard[] = [
         [40, 430],
       ],
     ],
+    scarecrow: { x: 860, y: 258 },
     ponds: [],
     bales: [
       { x: 720, y: 330 },
@@ -244,6 +250,7 @@ export const YARDS: readonly Yard[] = [
       ],
     ],
     // Not frozen over: Puddles has seen to that.
+    scarecrow: { x: 872, y: 588 },
     ponds: [
       { x: 690, y: 440, rx: 84, ry: 52 },
     ],

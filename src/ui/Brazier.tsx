@@ -3,13 +3,14 @@ import type { FlockId } from "../game/types";
 import { EMBERS } from "../game/braziers";
 import { BRAZIER } from "../game/frost";
 import { Corn, Icon } from "./Icons";
+import type { STRAWMAN } from "./Scarecrow";
 
 // The brazier, for a winter yard: the button it is taken from, and what is shown when one is tapped.
 
 /** What a brazier goes by where a bird would go by her name. */
 export const FIRE = "brazier";
 /** Whatever is in hand, about to be put down. */
-export type Held = FlockId | typeof FIRE;
+export type Held = FlockId | typeof FIRE | typeof STRAWMAN;
 
 /** Coals in an iron basket. */
 function Coals({ size }: { size: number }) {

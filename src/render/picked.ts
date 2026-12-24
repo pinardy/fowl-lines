@@ -1,6 +1,6 @@
 import type { Game, Point, Raider } from "../game/types";
+import { placeOf } from "../game/scarecrow";
 import { isFlying, isUnder } from "../game/state";
-import { pathOf, pointAt } from "../game/yards";
 import { CREAM, INK } from "../palette";
 import { SIZE, raiderHeight } from "./critters";
 import { RAIDER_SCALE } from "./pose";
@@ -46,7 +46,7 @@ export function raiderAt(g: Game, at: Point, ago: number = 0): Raider | undefine
     let found: Raider | undefined;
     let best = Infinity;
     for (const r of seen) {
-      const dist = miss(g, r, back ? pointAt(pathOf(g.map, r.lane), Math.max(0, r.d - r.v * back)) : r, at);
+      const dist = miss(g, r, back ? placeOf(g, r, Math.max(0, r.d - r.v * back)) : r, at);
       if (dist < best) {
         best = dist;
         found = r;

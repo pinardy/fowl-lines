@@ -1,6 +1,7 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, toughness } from "./rounds";
+import { newScarecrow } from "./scarecrow";
 import { YARDS, pathOf, pointAt } from "./yards";
 
 // How everything is when it is new: a game, a bird and a raider. Something added to a bird or a raider in types.ts has
@@ -39,6 +40,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     offer: [],
     had: [],
     braziers: [],
+    scarecrow: newScarecrow(map),
     events: [],
   };
 }
@@ -91,6 +93,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   shoved: 0,
   bird: null,
   risen: false,
+  balk: 0,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

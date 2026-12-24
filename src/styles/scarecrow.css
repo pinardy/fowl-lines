@@ -1,0 +1,45 @@
+/* What is shown when the scarecrow is tapped. The rest of it is a panel like any other. */
+.panel.scarecrow .mugshot canvas {
+  width: 104px;
+  height: 108px;
+}
+
+.panel.scarecrow .blurb {
+  font-size: 17px;
+}
+
+.panel.scarecrow .shift {
+  height: 52px;
+  border-radius: 26px;
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.panel.scarecrow .shift:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+.panel.scarecrow .not-sold {
+  margin-top: 0;
+}
+
+.phone .panel.scarecrow .blurb {
+  font-size: 25px;
+}
+
+.phone .panel.scarecrow .shift {
+  height: 80px;
+  border-radius: 24px;
+  font-size: 30px;
+}
+
+.phone .panel.scarecrow .not-sold {
+  height: auto;
+  padding: 10px 8px;
+  font-size: 23px;
+  line-height: 1.15;
+}

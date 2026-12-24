@@ -14,7 +14,7 @@ There are seven yards of thirty rounds, each with its own raiders:
 | Short Cut | Hard |
 | Two Gaps | Hard. Two ways in |
 
-Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends.
+Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends. Each yard has a scarecrow, who can be moved between rounds.
 
 ## Running it
 
@@ -35,7 +35,7 @@ npm run build      # typechecks, then writes dist/
 
 | Folder | What is in it |
 | --- | --- |
-| `src/game` | The rules, with no drawing or sound. `flock.ts`, `raiders.ts`, `yards.ts`, `rounds.ts` and `plans.ts` are the numbers to tune. `engine.ts` moves a game on a tick, and says at the top how the rest fit together: `march.ts` is the raiders' turn and `turns.ts` the birds', `blows.ts` and `shots.ts` are what is done to a raider, and `birds.ts`, `braziers.ts` and `market.ts` are what the player does. A new field for a bird or a raider gets its starting value in `fresh.ts`, which old saved games are mended from too. Most of the odd ones have a file to themselves: `bosses.ts`, `mischief.ts` (the stoat, the skunk and the sow), `raccoon.ts`, `ratking.ts`, `sorties.ts` (the goose and the owl), `trees.ts`, `river.ts`, `frost.ts`. `testing.ts` is what the tests share |
+| `src/game` | The rules, with no drawing or sound. `flock.ts`, `raiders.ts`, `yards.ts`, `rounds.ts` and `plans.ts` are the numbers to tune. `engine.ts` moves a game on a tick, and says at the top how the rest fit together: `march.ts` is the raiders' turn and `turns.ts` the birds', `blows.ts` and `shots.ts` are what is done to a raider, and `birds.ts`, `braziers.ts`, `moving.ts` (the scarecrow) and `market.ts` are what the player does. A new field for a bird or a raider gets its starting value in `fresh.ts`, which old saved games are mended from too. Most of the odd ones have a file to themselves: `bosses.ts`, `mischief.ts` (the stoat, the skunk and the sow), `raccoon.ts`, `ratking.ts`, `sorties.ts` (the goose and the owl), `scarecrow.ts`, `trees.ts`, `river.ts`, `frost.ts`. `testing.ts` is what the tests share |
 | `src/render` | Drawing on the canvas. `scene.ts` draws a frame, `field.ts` and `winter.ts` paint the yards from what is in `scenery.ts`, and `sprites.ts` keeps poses that have been drawn |
 | `src/audio` | Sound effects, and the music: `tunes.ts` is what is played, `instruments.ts` is who plays it |
 | `src/ui` | The React side: the title, the shop, the panels and `GameScreen.tsx`, which puts a yard being played together from `useLoop.ts`, `useHand.ts` (what is being put down), `useKeys.ts`, `Freeze.tsx` (stopping the yard), `Undo.tsx`, `hints.ts` and `noises.ts` (what sounds like what). `seats.ts` says where the trick buttons go |

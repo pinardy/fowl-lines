@@ -3,6 +3,7 @@ import { PLAIN } from "./flock";
 import { NEW_BIRD, NEW_RAIDER, newGame } from "./fresh";
 import { isRule } from "./honours";
 import { mendMarket, openMarket } from "./market";
+import { findHimRoom } from "./moving";
 import { restat } from "./restat";
 
 const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
@@ -22,6 +23,7 @@ export function revive(kept: Game): Game {
   for (const r of g.raiders) if (r.bird) r.bird = wake(r.bird);
   g.towers = kept.towers.map(wake);
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
+  if (kept.scarecrow === undefined) findHimRoom(g);
   mendMarket(g);
   restat(g);
   openMarket(g);

@@ -14,6 +14,7 @@ import { tickKings } from "./ratking";
 import { restat } from "./restat";
 import { isUp, rainsIn } from "./river";
 import { HZ, queueFor, roundPay } from "./rounds";
+import { getUsedToHim } from "./scarecrow";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
 import { everyBird } from "./state";
@@ -27,7 +28,7 @@ import { ROUNDS } from "./yards";
 // Every file here only asks things of the ones below it, never the other way about. From the bottom: the tables (flock,
 // raiders, yards, plans, rounds), what is asked about a game (state, ground, frost, river, perks), what is done to a
 // raider (blows, aim, shots, sorties, abilities), `restat`, whose turn it is (march, turns, tricks), and this. What the
-// player does is in birds, braziers and market.
+// player does is in birds, braziers, moving (the scarecrow) and market.
 
 /** Starts the next round, when the last one is over. */
 export function sendRound(g: Game): boolean {
@@ -148,6 +149,7 @@ function settle(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     perkPay(g);
+    getUsedToHim(g);
     if (isMarketRound(g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
   }
