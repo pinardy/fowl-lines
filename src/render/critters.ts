@@ -1,8 +1,11 @@
 import type { FlockId, RaiderId } from "../game/types";
 import { CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { beaver } from "./beaver";
+import { boar } from "./boar";
 import { mixHex } from "./chicken";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
+import { whitewolf } from "./whitewolf";
 
 // The raiders: flat ovals, no outlines, stick legs, a dot of an eye.
 
@@ -51,6 +54,9 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   mole: { z: 2.1, nose: 20, top: 15 },
   reynard: { z: 3.05, nose: 28, top: 32 },
   bruin: { z: 4.1, nose: 23, top: 30 },
+  boar: { z: 3.9, nose: 26, top: 34 },
+  beaver: { z: 4, nose: 23, top: 33 },
+  whitewolf: { z: 3.8, nose: 26, top: 36 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
   sow: { z: 2.9, nose: 25, top: 24 },
@@ -726,6 +732,9 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   mole,
   reynard,
   bruin,
+  boar,
+  beaver,
+  whitewolf,
   stoat,
   skunk,
   sow,

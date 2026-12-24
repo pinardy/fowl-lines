@@ -1,6 +1,6 @@
 import type { Bird, Cart, Game, Path, Raider } from "../game/types";
 import { FLOCK } from "../game/flock";
-import { atRisk, fordsOf, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
+import { atRisk, damNext, fordsOf, isRaining, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
 import { isFlying, isUnder } from "../game/state";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import type { Backdrop } from "./field";
@@ -157,22 +157,22 @@ export function paintFord(ctx: Ctx, map: number, rnd: () => number) {
 }
 
 /** How far up the water is, from 0 to 1, moved on to this tick. It comes and goes gently, but a yard that is opened in a flood is flooded. */
-function tideAt(g: Game, backdrop: Backdrop, tick: number): number {
-  const to = isUp(g) ? 1 : 0;
-  const had = backdrop.tide ?? { level: to, tick };
+function tideAt(g: Game, backdrop: Backdrop, tick: number, what: "tide" | "rain" = "tide"): number {
+  const to = (what === "tide" ? isUp(g) : isRaining(g)) ? 1 : 0;
+  const had = backdrop[what] ?? { level: to, tick };
   const by = Math.abs(tick - had.tick) / RISING;
   const level = had.level < to ? Math.min(to, had.level + by) : Math.max(to, had.level - by);
-  backdrop.tide = { level, tick };
+  backdrop[what] = { level, tick };
   return level;
 }
 
-/** What goes on the ground, under everybody: the flood, or the mark that says where it is about to be. Returns how far up it is. */
+/** What goes on the ground, under everybody: the flood, or the mark that says where it is about to be, `moving` if that matters just now. Returns how far up it is. */
 export function drawRiver(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number, moving: boolean): number {
   const course = riverOf(g.map);
   const { river } = YARDS[g.map];
   if (!course || !river) return 0;
   const level = tideAt(g, backdrop, tick);
-  const due = rainsNext(g) || moving;
+  const due = rainsNext(g) || damNext(g) || moving;
   if (!level && !due) return 0;
   ctx.save();
   clipGround(ctx);
@@ -200,7 +200,7 @@ export function drawRiver(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number, m
       ctx.quadraticCurveTo(x + Math.sin(i + tick * 0.05) * 3, y + 7, x, y + 9 + (i % 4) * 3);
     }
     ctx.stroke();
-    if (level > 0.5) {
+    if (level > 0.5 && isRaining(g)) {
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       for (let i = 0; i < 18; i++) {
@@ -232,8 +232,9 @@ export function drawRiver(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number, m
   return level;
 }
 
-/** The rain, over everything in the yard. */
-export function drawRain(ctx: Ctx, level: number, tick: number) {
+/** The rain, over everything in the yard. There is none if it is only a beaver who has brought the river up. */
+export function drawRain(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number) {
+  const level = YARDS[g.map].river ? tideAt(g, backdrop, tick, "rain") : 0;
   if (!level) return;
   ctx.fillStyle = `rgba(32,38,84,${0.15 * level})`;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);

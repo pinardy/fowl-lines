@@ -90,6 +90,28 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y, e.r, BARN, 0, 20);
         p.thump(e.x, e.y, 40, soil);
         break;
+      case "shed":
+        p.thump(e.x, e.y, 30, soil);
+        p.apples(e.x, e.y, e.r, 26);
+        p.shards(e.x, e.y - 40, ["#439350", "#79c06c", "#2f7a43"], 12, 3);
+        break;
+      case "paw":
+        p.dust(e.x, e.y, soil, 6);
+        break;
+      case "gnaw":
+        p.shards(e.x, e.y - 20, ["#e0bd86", "#b98a54"], 8, 2.6);
+        break;
+      case "dam":
+        p.drops(e.x, e.y, "#cfe8f2", 14);
+        p.ring(e.x, e.y, 60, "#cfe8f2");
+        break;
+      case "howl":
+        for (const size of [50, 80, 110]) p.ring(e.x, e.y - 60, size, "#e6f7fc", 0, 10 + size / 4);
+        break;
+      case "freeze":
+        p.ring(e.x, e.y, 90, "#e6f7fc", 0, 20);
+        p.stars(e.x, e.y - 10, "#ffffff", 14);
+        break;
       case "up":
         p.stars(e.x, e.y - 30, STRAW, 10);
         p.ring(e.x, e.y - 20, 34, STRAW);

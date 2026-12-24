@@ -1,6 +1,7 @@
 import type { Bird, Game, Raider } from "./types";
 import { hurt, shove, show } from "./blows";
-import { BOSS_TURNS } from "./bosses";
+import { stray } from "./boar";
+import { BOSS_DAZED, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
 import { frostShare, isSliding } from "./frost";
 import { mudShare } from "./ground";
@@ -35,7 +36,7 @@ function smart(g: Game, r: Raider) {
 
 /** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
 function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
-  if (r.stunUntil > g.tick || r.windup > 0) return 0;
+  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0) return 0;
   const { speed, flies } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
   let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r);
@@ -60,7 +61,7 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.windup > 0) return;
+  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;
@@ -109,7 +110,7 @@ export function moveRaiders(g: Game) {
     if (r.flash > 0) r.flash--;
     smart(g, r);
     if (r.hp <= 0) continue;
-    if (r.stunUntil <= g.tick) BOSS_TURNS[r.kind]?.(g, r);
+    (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
     if (tom) {
@@ -120,6 +121,7 @@ export function moveRaiders(g: Game) {
       nibble(g, r);
     } else r.bite = -1;
     walk(g, r, v);
+    stray(g, r);
     if (snatch(g, r)) restat(g);
     else arrive(g, r);
   }

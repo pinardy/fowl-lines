@@ -1,7 +1,7 @@
 import type { Brazier, Game, Point } from "./types";
 import { spotFor } from "./birds";
 import { SELL_BACK } from "./flock";
-import { BRAZIER, isWinter, meltedFrom } from "./frost";
+import { BRAZIER, isWinter, meltedFrom, newIceNear } from "./frost";
 import { baleNear } from "./ground";
 import { restat } from "./restat";
 
@@ -19,7 +19,7 @@ export function brazierSpot(g: Game, x: number, y: number): Point & { ok: boolea
   // Anywhere else that a hen could stand will do, however many hens the handicaps allow.
   const { ok, why } = spotFor({ ...g, rules: [] }, "henrietta", x, y);
   if (!ok) return no(why);
-  return meltedFrom(g.map, { x, y }).length ? { x, y, ok, why } : no("Nothing to melt here");
+  return meltedFrom(g.map, { x, y }).length || newIceNear(g, x, y) ? { x, y, ok, why } : no("Nothing to melt here");
 }
 
 /** Puts a brazier down, if it can go there and there is corn for it. */

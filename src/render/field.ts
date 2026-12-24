@@ -202,6 +202,9 @@ export interface Backdrop {
   key: string;
   /** How far up the river is, and when that was so: see river.ts. */
   tide?: { level: number; tick: number };
+  /** The same for the rain, which is not all that brings it up, and for a beaver's dam: see marks.ts. */
+  rain?: { level: number; tick: number };
+  dam?: { level: number; tick: number };
   /** The yard again with the lanterns' light on it: see `litYard` in scene.ts. */
   lit?: { c: HTMLCanvasElement; lamps: string };
   /** And as the braziers have left it, in winter: see `thawedYard` in winter.ts. */

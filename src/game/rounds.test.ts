@@ -64,11 +64,13 @@ describe("the rounds of each yard", () => {
     }
   });
 
-  it("have their bosses at the same places, and Bruin last", () => {
+  it("have their bosses at the same places, and the biggest last", () => {
     for (const map of MAPS) {
       expect(upTo(ROUNDS).filter((round) => isBoss(map, round))).toEqual([20, 25, 29, 30]);
-      expect(firstRound("bruin", map)).toBe(ROUNDS);
-      expect(kindsIn(map, ROUNDS + 5)).toContain("bruin");
+      // Not every yard has Bruin for its last.
+      const [last] = kindsIn(map, ROUNDS).filter((kind) => RAIDERS[kind].boss && kind !== "reynard");
+      expect(firstRound(last, map)).toBe(ROUNDS);
+      expect(kindsIn(map, ROUNDS + 5)).toContain(last);
     }
   });
 

@@ -137,6 +137,7 @@ const OLD_ORCHARD: Plan = {
   swap: { badger: ["skunk", 1.3], mole: ["stoat", 0.8], hawk: ["hawk", 0.7], wolf: ["wolf", 0.8], raccoon: ["raccoon", 1.3] },
   share: 1,
   bosses: 0.8,
+  boss: "boar",
 };
 
 /** The Ford: what does not mind getting its feet wet. Not many of them, in no hurry, and hard to turn round. */
@@ -163,6 +164,7 @@ const THE_FORD: Plan = {
   swap: { fox: ["bucket", 0.4], wolf: ["badger", 0.75], mole: ["badger", 0.25], hawk: ["hawk", 0.6], magpie: ["magpie", 0.6] },
   share: 1.05,
   bosses: 0.4,
+  boss: "beaver",
 };
 
 /** Winter Yard: hungry, and hunting together. The ground is too hard for moles. */
@@ -184,10 +186,13 @@ const WINTER_YARD: Plan = {
     16: [["sow", 1, 1], ...packs("wolf", 3, 2, 8, 4), ["magpie", 14, 0.5, 6]],
     // One pack after another, each bigger than the last.
     24: [...packs("wolf", 4, 1, 1), ...packs("wolf", 6, 1, 1, 9), ...packs("wolf", 9, 1, 1, 19), ...packs("fox", 16, 3, 9, 4)],
+    // The rest come after him in packs, on whatever he has frozen.
+    30: [["bruin", 1, 1], ["reynard", 2, 12, 6], ...packs("wolf", 5, 6, 8, 4), ["hawk", 13, 0.7, 10], ...packs("fox", 12, 4, 12, 20)],
   },
   swap: { mole: ["fox", 1.5], badger: ["wolf", 0.55], weasel: ["fox", 0.7], bucket: ["bucket", 0.7], hawk: ["hawk", 0.7] },
   share: 0.9,
   bosses: 0.8,
+  boss: "whitewolf",
   packs: { wolf: 4, fox: 9 },
 };
 

@@ -24,14 +24,16 @@ const BURN_FOR = 3;
 /** Where a bird's shots leave from. */
 const beakOf = (g: Game, b: Bird) => ({ x: b.x + b.face * 9, y: b.y - liftOf(g.map, b) - 32 * FLOCK[b.kind].size * (FLOCK[b.kind].breed === "chick" ? 0.6 : 1) });
 
+/** Where a raider will be in so many ticks, if nothing happens to it. A boar who is off the path is as well thrown at where he is. */
+const soon = (g: Game, r: Raider, ticks: number): Point => (r.astray ? r : pointAt(pathOf(g.map, r.lane), r.d + r.v * ticks));
+
 /** Which way to throw to hit a raider by the time the shot gets there, and the same along the ground, where the trees are.
     A throw at what flies goes over them, so for that there is none. */
 function aimFrom(g: Game, b: Bird, from: Point, r: Raider, v: number): { angle: number; low: number | null } {
-  const path = pathOf(g.map, r.lane);
   const up = middleOf(g, r);
   let to: Point = r;
   // Aim at where it will be by then. Twice round is near enough.
-  for (let i = 0; i < 2; i++) to = pointAt(path, r.d + r.v * (Math.hypot(to.x - from.x, to.y - up - from.y) / v));
+  for (let i = 0; i < 2; i++) to = soon(g, r, Math.hypot(to.x - from.x, to.y - up - from.y) / v);
   return { angle: Math.atan2(to.y - up - from.y, to.x - from.x), low: isFlying(g, r) ? null : Math.atan2(to.y - b.y, to.x - b.x) };
 }
 
@@ -44,7 +46,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   b.cd = Math.max(2, Math.round(HZ / s.rate));
   g.events.push({ t: "throw", kind: def.shot! });
   if (def.shot === "boot") {
-    const to = pointAt(pathOf(g.map, r.lane), r.d + r.v * LOB_TIME);
+    const to = soon(g, r, LOB_TIME);
     g.shots.push({
       id: g.nextId++,
       kind: "boot",
@@ -166,7 +168,7 @@ function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
   });
   if (!next) return false;
   shot.skips--;
-  const to = pointAt(pathOf(g.map, next.lane), next.d + next.v * BOUNCE_TIME);
+  const to = soon(g, next, BOUNCE_TIME);
   shot.lob = { sx: tx, sy: ty - 12, tx: to.x, ty: to.y, t: 0, T: BOUNCE_TIME };
   return true;
 }

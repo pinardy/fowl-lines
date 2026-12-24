@@ -75,6 +75,24 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  boar: {
+    text: "The last boss. He runs at apple trees, and the apples stun chickens near them. Keep clear, or stun him first.",
+    bring: ["ziggy", "duke", "rusty"],
+    ahead: 3,
+    grave: true,
+  },
+  beaver: {
+    text: "The last boss. She dams the river, and the marked bank floods. See her off first, or keep off the bank.",
+    bring: ["ziggy", "puddles", "duke"],
+    ahead: 3,
+    grave: true,
+  },
+  whitewolf: {
+    text: "The last boss. He freezes the path behind him, and the others slide in fast. Braziers melt it, and a stun stops his howl.",
+    bring: ["ziggy", "duke", "rusty"],
+    ahead: 3,
+    grave: true,
+  },
 };
 
 /** Who to bring for a kind of raider. For some, anybody will do. */

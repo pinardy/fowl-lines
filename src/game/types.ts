@@ -33,7 +33,7 @@ export interface ChickenDef {
   look: Look;
 }
 
-export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
+export type RaiderId = "fox" | "weasel" | "bucket" | "magpie" | "mole" | "hawk" | "badger" | "wolf" | "reynard" | "bruin" | "boar" | "beaver" | "whitewolf" | "stoat" | "skunk" | "sow" | "piglet" | "ratking" | "raccoon";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -166,6 +166,8 @@ export interface RaiderDef {
   flies?: boolean;
   digs?: boolean;
   boss?: boolean;
+  /** At home in the water: a flood does not slow it. */
+  swims?: boolean;
   /** Runs off with what it takes, back the way it came. */
   thief?: boolean;
   /** Birds this near it throw slower, by this share. */
@@ -197,6 +199,11 @@ export interface Mud {
   lane: number;
   from: number;
   to: number;
+}
+
+/** A stretch of path a white wolf has frozen, and the tick it thaws. */
+export interface Glaze extends Mud {
+  until: number;
 }
 
 /** A tree: the foot of its trunk, and how far from that its lower branches are in the way of a throw. */
@@ -352,6 +359,9 @@ export interface Raider extends Point {
   wait: number;
   windup: number;
   dash: number;
+  /** A boar: the tree he is after, or -1, and how far he is on his way from the path to it, from 0 to 1. */
+  goal: number;
+  astray: number;
   stride: number;
   /** How far along the path it moved this tick: less than nothing for one on its way back. */
   v: number;
@@ -439,6 +449,10 @@ export type GameEvent =
   | { t: "roused"; x: number; y: number; r: number; n: number }
   | { t: "boom"; x: number; y: number; r: number; big: boolean }
   | { t: "land" | "crow" | "swat"; x: number; y: number; r: number }
+  /** A boar has shaken a tree's apples down. */
+  | { t: "shed"; x: number; y: number; r: number }
+  /** The other last bosses, as each starts on its trick, and what comes of it. */
+  | { t: "paw" | "gnaw" | "dam" | "howl" | "freeze"; x: number; y: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
   | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
@@ -522,6 +536,9 @@ export interface Game {
   had: FlockId[];
   /** The braziers standing, in a winter yard. */
   braziers: Brazier[];
+  /** The tick a beaver's dam breaks, and what of the path a white wolf has frozen. */
+  dam: number;
+  glaze: Glaze[];
   events: GameEvent[];
 }
 

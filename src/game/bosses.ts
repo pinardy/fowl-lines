@@ -1,9 +1,13 @@
 import type { Game, Raider, RaiderId } from "./types";
+import { beaver } from "./beaver";
+import { boar } from "./boar";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
+import { whitewolf } from "./whitewolf";
 
-// What the two bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him.
+// What the bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him. The last bosses of
+// the other yards have a file each.
 
 /** Reynard: how long he crouches, how long he runs, and the wait between runs. */
 const CROUCH = Math.round(0.9 * HZ);
@@ -48,4 +52,21 @@ function bruin(g: Game, r: Raider) {
 }
 
 /** What each of them does with a tick, unless he is seeing stars. */
-export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = { reynard, bruin };
+export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = {
+  reynard,
+  bruin,
+  boar,
+  beaver,
+  whitewolf,
+};
+
+/** Knocked out of whatever he was about to do. He has to work himself up to it all over again. */
+function putOff(_: Game, r: Raider) {
+  r.windup = r.dash = 0;
+}
+
+/** And what becomes of each while he is. The rest only wait until their heads clear. */
+export const BOSS_DAZED: typeof BOSS_TURNS = {
+  boar: putOff,
+  whitewolf: putOff,
+};

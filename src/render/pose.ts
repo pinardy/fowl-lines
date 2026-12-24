@@ -1,5 +1,6 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
 import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
+import { BUILDS } from "../game/beaver";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { isFlying, isUnder } from "../game/state";
@@ -146,7 +147,7 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
 export const rankOf = (b: Bird): Rank => (b.up[0] >= STEPS ? 3 : b.up[1] >= STEPS ? 4 : b.up[0] >= PINNED ? 1 : b.up[1] >= PINNED ? 2 : 0);
 
 export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
-  const long = r.kind === "reynard" ? 54 : 72;
+  const long = r.kind === "reynard" ? 54 : r.kind === "beaver" ? BUILDS : 72;
   return {
     stride: r.stride,
     bite: r.bite >= 0 ? r.bite / 48 : -1,
