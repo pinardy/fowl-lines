@@ -2176,3 +2176,8 @@ button:focus-visible {
 .phone .next .piece {
   font-size: 22px;
 }
+
+/* The label says as much, and who is coming needs the room. */
+.phone:not(.roomy) .next.odd > span {
+  display: none;
+}

@@ -48,7 +48,7 @@ export const YARDS: readonly Yard[] = [
     name: "Mill Pond",
     grade: "Medium",
     time: "dusk",
-    corn: 320,
+    corn: 380,
     eggs: 20,
     blurb: "Three sides of a pond. Puddles has the run of the middle.",
     lanes: [

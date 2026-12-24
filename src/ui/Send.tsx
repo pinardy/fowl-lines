@@ -37,7 +37,7 @@ export const Send = memo(function Send({ map, round, last, phase, left, pay, ear
   const piece = ahead ? setPieceOf(map, last + 1) : null;
   return (
     <div className="send">
-      <div className="next">
+      <div className={`next${piece ? " odd" : ""}`}>
         <span>{ahead ? "Next" : "Now"}</span>
         {piece && <em className={`piece ${piece}`}>{SET_PIECES[piece].name}</em>}
         {[...new Set(kinds)].slice(0, piece ? 3 : 5).map((kind) => (
