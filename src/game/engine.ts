@@ -2,6 +2,7 @@ import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, R
 import { ABILITIES, tickAbilities } from "./abilities";
 import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
+import { frostShare, isBuried, isSliding, warmNear } from "./frost";
 import { SWIFT, halved, isFull, isRule, medalsFor } from "./honours";
 import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, reekOn } from "./mischief";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
@@ -65,6 +66,7 @@ export function newGame(map: number, rules: readonly RuleId[] = []): Game {
     hurried: 0,
     watched: true,
     medals: [],
+    braziers: [],
     events: [],
   };
 }
@@ -118,6 +120,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   }
   if (g.towers.some((b) => FLOCK[b.kind].ground !== "path" && Math.hypot(b.x - x, b.y - y) < BIRD_ROOM * 2))
     return { ...spot, why: "Somebody is there already" };
+  if (warmNear(g, x, y)) return { ...spot, why: "Too near the brazier" };
   return { ...spot, ok: true };
 }
 
@@ -520,12 +523,13 @@ function moveRaiders(g: Game) {
       }
     }
     // How far it gets this tick.
+    const onFoot = r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
     let v = (def.speed / HZ) * pace;
     if (r.dash > 0) v *= 4;
-    else if (r.slowUntil > g.tick) v *= 1 - r.slow;
+    else if (r.slowUntil > g.tick && !(onFoot && isSliding(g, r))) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
-    // Mud is only for those on foot, and does no more to a run than honey does.
-    if (r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r)) v *= mudShare(g.map, r);
+    // Mud and ice are only for those on foot, and do no more to a run than honey does.
+    if (onFoot) v *= mudShare(g.map, r) * frostShare(g, r);
     if (dizzy || r.windup > 0) v = 0;
     // A Tom just ahead stops it, unless it is going underneath him and he has not dug in.
     let inWay: Bird | null = null;
@@ -707,7 +711,7 @@ function runBirds(g: Game) {
     const pace = 1 - reekOn(g, b);
     switch (b.kind) {
       case "shelly":
-        if (b.age < SHELLY_DIG * HZ) break;
+        if (b.age < SHELLY_DIG * HZ || isBuried(g, b)) break;
         if (g.raiders.some((r) => r.hp > 0 && !isFlying(g, r) && r.lane === b.lane && Math.abs(r.d - b.d) < 15)) {
           blast(g, b.x, b.y, s.splash, s.dmg, { air: false, under: true, from: b.id });
           g.events.push({ t: "boom", x: b.x, y: b.y, r: s.splash, big: false });

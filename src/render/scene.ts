@@ -1,6 +1,7 @@
-import type { Bird, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import type { Bird, Brazier, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
 import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
+import { BRAZIER, isBuried } from "../game/frost";
 import { liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
 import { RAIDERS } from "../game/raiders";
@@ -17,6 +18,7 @@ import { drawHaze, drawWhiff } from "./reek";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
+import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
 
 // Draws the yard as it stands. Most of what moves is copied from pictures drawn once (see sprites.ts); the
@@ -36,6 +38,8 @@ export interface View {
   backdrop: Backdrop;
   /** The bird about to be put down. */
   ghost: { kind: FlockId; spot: Spot; show: boolean } | null;
+  /** The same for a brazier. */
+  fire?: FireGhost | null;
 }
 
 /** The ring that shows how far a bird reaches: cream, or red where she cannot go. */
@@ -56,6 +60,7 @@ function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick:
 /** How far a bird would reach from a spot, with the dark, the hay and her neighbours counted in, and what to say about it. */
 function reachOf(g: Game, kind: FlockId, spot: Spot): { reach: number; note: string } {
   const { s, dark } = statsAt(g, kind, spot);
+  if (isBuried(g, { kind, ...spot })) return { reach: s.splash, note: "Under snow she won't go off" };
   const hay = s.range > 0 && onBale(g.map, { kind, x: spot.x, y: spot.y });
   return { reach: s.range || s.splash || 0, note: hay ? (dark ? "On hay, but in the dark" : "On hay: reaches further") : dark ? "In the dark: shorter reach" : "" };
 }
@@ -152,7 +157,8 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
     if (shelly) ctx.translate(0, 5);
     const bitten = b.kind === "tom" && b.act < 4;
     drawChicken(ctx, def, poseOf(b, view.tick, g), bitten ? flashPalette(def) : undefined, rankOf(b));
-    if (shelly) drawMound(ctx, 0, -4, b.age >= SHELLY_DIG * HZ, view.tick);
+    if (shelly && isBuried(g, b)) drawBuried(ctx, 0, -4);
+    else if (shelly) drawMound(ctx, 0, -4, b.age >= SHELLY_DIG * HZ, view.tick);
     ctx.restore();
   }
   // Stars round her head.
@@ -338,7 +344,9 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
     if (b.kind === "dot") lamps += `${b.x},${b.y},${b.s.range},${lightOf(b)};`;
   }
   const night = YARDS[g.map].time === "night";
-  if (!lamps && !night) return backdrop.back;
+  const back = thawedYard(g, backdrop, k);
+  if (!lamps && !night) return back;
+  lamps += firesKey(g);
   if (!backdrop.lit) {
     const c = document.createElement("canvas");
     c.width = backdrop.back.width;
@@ -350,7 +358,7 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   lit.lamps = lamps;
   const ctx = lit.c.getContext("2d")!;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(backdrop.back, 0, 0);
+  ctx.drawImage(back, 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   if (night) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })));
   const glow = lampGlow(g.map);
@@ -383,6 +391,11 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     const reach = chosen.s.range || chosen.s.splash;
     if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, view.tick);
   }
+  const hearth = view.fire?.show ? view.fire : g.braziers.find((z) => z.id === view.selected);
+  if (hearth) {
+    drawMelt(ctx, g.map, hearth, view.tick);
+    drawReach(ctx, hearth.x, hearth.y, BRAZIER.reach, !view.fire || view.fire.ok, view.tick);
+  }
   let note = "";
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
@@ -404,7 +417,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, view.tick, k);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider }[] = [];
+  const things: { y: number; t?: Bird; r?: Raider; z?: Brazier }[] = [];
+  for (const z of g.braziers) things.push({ y: z.y, z });
   for (const b of g.towers) things.push({ y: b.y, t: b });
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
@@ -413,6 +427,10 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) {
     if (thing.t) drawBird(ctx, g, thing.t, view);
+    else if (thing.z) {
+      if (thing.z.id === view.selected) drawHearthRing(ctx, thing.z);
+      drawBrazier(ctx, thing.z, view.tick);
+    }
     else drawRaiderAt(ctx, g, thing.r!, view);
   }
   for (const b of g.towers) {
@@ -432,6 +450,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.restore();
   }
   view.particles.draw(ctx, view.words);
+  drawFlakes(ctx, g.map, view.tick);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
@@ -448,5 +467,12 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     ctx.restore();
     const says = spot.ok ? note : spot.why;
     if (says) text(ctx, says, Math.max(150 * view.words, Math.min(WIDTH - 150 * view.words, spot.x)), Math.max(40, spot.y - lift - 70), 17 * view.words, CREAM, "center", 600, 2);
+  }
+  if (view.fire?.show) {
+    const { x, y, ok, why } = view.fire;
+    ctx.globalAlpha = ok ? 0.85 : 0.5;
+    drawBrazier(ctx, view.fire, view.tick);
+    ctx.globalAlpha = 1;
+    if (why) text(ctx, why, Math.max(150 * view.words, Math.min(WIDTH - 150 * view.words, x)), Math.max(40, y - 62), 17 * view.words, CREAM, "center", 600, 2);
   }
 }

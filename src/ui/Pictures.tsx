@@ -66,16 +66,40 @@ export const RaiderPicture = memo(function RaiderPicture({ kind, w, h, className
   return <canvas ref={ref} className={className} style={{ width: w, height: h }} aria-hidden="true" />;
 });
 
-export function YardPicture({ map, w }: { map: number; w: number }) {
-  const h = Math.round((w * HEIGHT) / WIDTH);
-  const ref = usePicture(
-    w,
-    h,
-    (ctx) => {
-      ctx.scale(w / WIDTH, w / WIDTH);
-      paintYard(ctx, map);
-    },
-    [map],
-  );
-  return <canvas ref={ref} className="thumb" style={{ width: w, height: h }} aria-hidden="true" />;
+/** Yards waiting to be painted. One of them takes as long as a frame or more, so they are done one at a time and the page does not wait for them. */
+const waiting: (() => void)[] = [];
+let painting = false;
+function paintNext() {
+  waiting.shift()?.();
+  painting = waiting.length > 0;
+  if (painting) requestAnimationFrame(paintNext);
 }
+
+/** Pixels to a unit in a yard's picture, which is a good deal bigger than the others. */
+const YARD_SHARP = 2;
+
+/** `first` is for the one that matters most, which goes to the front of the queue. */
+export const YardPicture = memo(function YardPicture({ map, w, first }: { map: number; w: number; first?: boolean }) {
+  const h = Math.round((w * HEIGHT) / WIDTH);
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const paint = () => {
+      const canvas = ref.current;
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) return;
+      canvas.width = w * YARD_SHARP;
+      canvas.height = h * YARD_SHARP;
+      ctx.scale(canvas.width / WIDTH, canvas.width / WIDTH);
+      paintYard(ctx, map);
+    };
+    if (first) waiting.unshift(paint);
+    else waiting.push(paint);
+    if (!painting) requestAnimationFrame(paintNext);
+    painting = true;
+    return () => {
+      const i = waiting.indexOf(paint);
+      if (i >= 0) waiting.splice(i, 1);
+    };
+  }, [map, w, h, first]);
+  return <canvas ref={ref} width={w} height={h} aria-hidden="true" />;
+});

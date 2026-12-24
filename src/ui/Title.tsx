@@ -4,7 +4,7 @@ import { ROUNDS, YARDS } from "../game/yards";
 import { HowTo } from "./HowTo";
 import { Icon } from "./Icons";
 import { useInstallPrompt } from "./install";
-import { Handicaps, Pinned } from "./Medals";
+import { Handicaps, Medal, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
 import type { Store } from "./store";
 
@@ -17,11 +17,22 @@ interface Props {
   onMusic(): void;
 }
 
+/** How far a yard has been held. */
+const bestOf = ({ won, best }: Store, map: number): string =>
+  best[map] > ROUNDS ? `Held all ${ROUNDS} rounds, and on to ${best[map]}` : won[map] ? `Held all ${ROUNDS} rounds` : best[map] ? `Best: round ${best[map]} of ${ROUNDS}` : `${ROUNDS} rounds to hold`;
+
+/** The yard that was picked last, to come back to after a game. */
+let lately: number | undefined;
+
 export function Title({ store, onPlay, onCarryOn, onRules, onMute, onMusic }: Props) {
   const [how, setHow] = useState(false);
   const [picking, setPicking] = useState(false);
   const install = useInstallPrompt();
   const game = store.game;
+  // To begin with: the yard that was being played, or else the first one not held yet.
+  const [picked, setPicked] = useState(() => lately ?? game?.map ?? Math.max(0, store.won.indexOf(false)));
+  const pick = (map: number) => setPicked((lately = map));
+  const yard = YARDS[picked];
   return (
     <div className="title">
       <header>
@@ -45,22 +56,31 @@ export function Title({ store, onPlay, onCarryOn, onRules, onMute, onMusic }: Pr
           </button>
         </div>
       </header>
-      <div className="maps">
-        {YARDS.map((yard, i) => (
-          <button key={yard.name} className="map" onClick={() => onPlay(i)}>
-            <YardPicture map={i} w={352} />
-            <Pinned medals={store.medals[i]} ruled={store.ruled[i]} />
-            <span className="map-name">
-              <b>{yard.name}</b>
-              <em className={`grade ${yard.grade.toLowerCase()}`}>{yard.grade}</em>
-            </span>
-            <span className="map-blurb">{yard.blurb}</span>
-            <span className="map-best">
-              {store.won[i] ? `Held all ${ROUNDS} rounds` : store.best[i] ? `Best: round ${store.best[i]} of ${ROUNDS}` : `${ROUNDS} rounds`}
-              {store.best[i] > ROUNDS ? `, and on to ${store.best[i]}` : ""}
-            </span>
+      <div className="yards">
+        <div className="yard-list" role="group" aria-label="Yards">
+          {YARDS.map(({ name, grade }, i) => (
+            <button key={name} className={i === picked ? "on" : ""} onClick={() => pick(i)} aria-pressed={i === picked} aria-label={`${name}, ${grade}. ${bestOf(store, i)}.`}>
+              <YardPicture map={i} w={240} />
+              {store.won[i] ? <Medal id="held" size={34} /> : store.best[i] > 0 && <em>{store.best[i]}</em>}
+              <span>{name}</span>
+            </button>
+          ))}
+        </div>
+        <div className="yard-card" aria-live="polite">
+          <div className="yard-view">
+            <YardPicture map={picked} w={460} first />
+            {store.medals[picked].length > 0 && <Pinned medals={store.medals[picked]} ruled={store.ruled[picked]} />}
+          </div>
+          <h2>
+            {yard.name}
+            <em className={`grade ${yard.grade.toLowerCase()}`}>{yard.grade}</em>
+          </h2>
+          <p>{bestOf(store, picked)}</p>
+          <p className="yard-blurb">{yard.blurb}</p>
+          <button className="big" onClick={() => onPlay(picked)} aria-label={`Play ${yard.name}`}>
+            Play
           </button>
-        ))}
+        </div>
       </div>
       <footer>
         {game && (
