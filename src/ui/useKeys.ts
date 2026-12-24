@@ -1,0 +1,48 @@
+import { useEffect } from "react";
+import type { FlockId } from "../game/types";
+import { useLatest } from "./useLatest";
+import { CARD_KEYS, TRICK_KEYS } from "./Tricks";
+import { FLOCK_ORDER } from "../game/flock";
+
+/** What the keys do. The ones with a kind of bird to them are laid out like her card in the shop. */
+interface Keys {
+  /** Whether there is a sheet up, when only Escape does anything. */
+  sheet: boolean;
+  onEscape(): void;
+  /** Space or Enter. */
+  onGo(): void;
+  onNext(): void;
+  onFaster(): void;
+  onSell(): void;
+  onBrazier(): void;
+  onCard(kind: FlockId): void;
+  onTrick(kind: FlockId): void;
+}
+
+export function useKeys(keys: Keys) {
+  const latest = useLatest(keys);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const does = latest.current;
+      const key = e.key.toLowerCase();
+      if (key === "escape") return does.onEscape();
+      if (does.sheet) return;
+      if (key === " " || key === "enter") {
+        e.preventDefault();
+        does.onGo();
+      } else if (key === "n") does.onNext();
+      else if (key === "f") does.onFaster();
+      else if (key === "b") does.onBrazier();
+      else if (key === "delete" || key === "backspace") does.onSell();
+      else {
+        const trick = FLOCK_ORDER[TRICK_KEYS.indexOf(key)];
+        const card = FLOCK_ORDER[CARD_KEYS.indexOf(key)];
+        if (trick) does.onTrick(trick);
+        else if (card) does.onCard(card);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [latest]);
+}

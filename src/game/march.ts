@@ -1,0 +1,130 @@
+import type { Bird, Game, Raider } from "./types";
+import { hurt, shove, show } from "./blows";
+import { BOSS_TURNS } from "./bosses";
+import { nibble, rollCart } from "./cart";
+import { frostShare, isSliding } from "./frost";
+import { mudShare } from "./ground";
+import { SWIFT } from "./honours";
+import { flee, grab, loseEggs } from "./mischief";
+import { deepMud } from "./perks";
+import { LADEN, snatch } from "./raccoon";
+import { RAIDERS } from "./raiders";
+import { restat } from "./restat";
+import { isUp, wadeShare } from "./river";
+import { HZ } from "./rounds";
+import { moonPace } from "./setpieces";
+import { gripsOn } from "./sorties";
+import { heading, isFlying, isUnder } from "./state";
+import { faceAlong, pathOf, pointAt } from "./yards";
+
+// The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
+
+/** Ticks between a raider's bites. */
+const BITE_EVERY = 48;
+/** How many times faster Reynard runs than he walks. */
+const RUN = 4;
+/** The share of its speed that something shot down out of the air keeps. */
+const GROUNDED = 0.6;
+
+/** Whether what is on the path makes a difference to it: not in the air, underground, or at a run. */
+const onFoot = (g: Game, r: Raider): boolean => r.dash <= 0 && !isFlying(g, r) && !isUnder(g, r);
+
+/** What bees and burning do to it, once a second. */
+function smart(g: Game, r: Raider) {
+  if ((g.tick + r.id) % HZ) return;
+  if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true });
+  if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true });
+}
+
+/** How far it would get this tick with nobody in its way. `grip` is the share of its speed it has lost to a goose, and `up` is whether the river is. */
+function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
+  if (r.stunUntil > g.tick || r.windup > 0) return 0;
+  const { speed, flies } = RAIDERS[r.kind];
+  const walks = onFoot(g, r);
+  let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r);
+  if (r.dash > 0) v *= RUN;
+  else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
+  if (flies && r.shownUntil > g.tick) v *= GROUNDED;
+  if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
+  if (r.bird) v *= LADEN;
+  return r.dash > 0 ? v : v * (1 - grip);
+}
+
+/** The Tom just ahead of it, if there is one. It can go underneath him, unless he has dug in. */
+function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
+  const under = isUnder(g, r);
+  const reach = 16 + RAIDERS[r.kind].girth * 0.4;
+  return toms.filter((b) => {
+    const gap = (b.d - r.d) * heading(r);
+    return b.hp > 0 && (!under || b.power > 0) && b.lane === r.lane && gap >= -6 && gap <= reach;
+  }).pop();
+}
+
+/** Stopped by Tom, it bites him. */
+function bite(g: Game, r: Raider, tom: Bird) {
+  if (isUnder(g, r)) show(g, r, 1);
+  if (r.stunUntil > g.tick || r.windup > 0) return;
+  r.bite = r.bite < 0 ? 0 : r.bite + 1;
+  if (r.bite < BITE_EVERY) return;
+  r.bite = 0;
+  if (tom.power > 0) g.events.push({ t: "clang", x: tom.x, y: tom.y - 30 });
+  else {
+    tom.hp -= RAIDERS[r.kind].bite;
+    tom.act = 0;
+    g.events.push({ t: "bite", x: tom.x, y: tom.y - 30 });
+  }
+  if (tom.s.thorns) hurt(g, r, tom.s.thorns, { through: true, from: tom.id });
+  if (tom.s.knock) shove(g, r, tom.s.knock);
+}
+
+/** Moves it along its path. */
+function walk(g: Game, r: Raider, v: number) {
+  const way = heading(r);
+  r.v = v * way;
+  r.d += r.v;
+  r.stride += v * 0.3;
+  const at = pointAt(pathOf(g.map, r.lane), r.d);
+  r.x = at.x;
+  r.y = at.y;
+  r.face = faceAlong(at, way, r.face);
+}
+
+/** At one end of the path or the other: through the hedge with what it took, or into the henhouse. */
+function arrive(g: Game, r: Raider) {
+  if (heading(r) < 0) {
+    if (r.d > 0) return;
+    loseEggs(g, r.loot, true);
+    flee(g, r);
+  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r)) {
+    r.hp = 0;
+    const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
+    g.events.push({ t: "in", kind: r.kind, eggs });
+  }
+}
+
+export function moveRaiders(g: Game) {
+  const toms = g.towers.filter((b) => b.kind === "tom");
+  const grips = gripsOn(g);
+  const up = isUp(g);
+  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r));
+  const crawl = g.cart?.v ?? 0;
+  for (const r of g.raiders) {
+    if (r.hp <= 0) continue;
+    if (r.flash > 0) r.flash--;
+    smart(g, r);
+    if (r.hp <= 0) continue;
+    if (r.stunUntil <= g.tick) BOSS_TURNS[r.kind]?.(g, r);
+    let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
+    const tom = tomAhead(g, r, toms);
+    if (tom) {
+      v = 0;
+      bite(g, r, tom);
+    } else if (g.cart && v > 0 && thieves.includes(r)) {
+      v = Math.min(v, crawl);
+      nibble(g, r);
+    } else r.bite = -1;
+    walk(g, r, v);
+    if (snatch(g, r)) restat(g);
+    else arrive(g, r);
+  }
+}

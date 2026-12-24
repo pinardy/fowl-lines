@@ -1,6 +1,7 @@
 import type { PointerEvent } from "react";
 import type { FlockId } from "../game/types";
-import { BRAZIER, EMBERS } from "../game/frost";
+import { EMBERS } from "../game/braziers";
+import { BRAZIER } from "../game/frost";
 import { Corn, Icon } from "./Icons";
 
 // The brazier, for a winter yard: the button it is taken from, and what is shown when one is tapped.

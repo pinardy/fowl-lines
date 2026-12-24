@@ -1,18 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { hurt, newGame, place, revive, sell, sellPrice, sendEarly, sendRound, setAim, spotFor, stick, step, stun, upgrade } from "./engine";
-import { heldBack, tricksIn, useAbility } from "./abilities";
+import type { Bird, FlockId, Game, GameEvent, Raider, RaiderId } from "./types";
+import { heldBack, tricksIn } from "./abilities";
+import { place, sell, sellPrice, setAim, spotFor, upgrade } from "./birds";
+import { hurt, stick, stun } from "./blows";
+import { sendEarly, sendRound, step } from "./engine";
 import { SCRATCHES } from "./flock";
+import { newGame } from "./fresh";
 import { inDark } from "./ground";
 import { FEW, medalsFor } from "./honours";
-import { eggsOut, heading, progress, toGo } from "./mischief";
+import { eggsOut, toGo } from "./mischief";
 import { isAbout, shareLeft } from "./overlap";
-import { ARM, CONSOLATION, LADEN, NO_SNATCH, carried, cryFor } from "./raccoon";
+import { ARM, CONSOLATION, LADEN, NO_SNATCH, cryFor } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { BANG_EVERY, HALF_WELL, HEARD, LIFT_SPOON, MOST_FALLEN, SITS_FOR, WAKES } from "./ratking";
+import { revive } from "./revive";
 import { kindsIn, roundPay } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import type { Bird, FlockId, Game, GameEvent, Raider, RaiderId } from "./types";
+import { carried, heading, progress } from "./state";
+import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, nearestLane, pathOf, pointAt } from "./yards";
+import { copy as out, run, until } from "./testing";
 
 /** A round under way with nobody in it but these, each so far along a path. */
 function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number][]): Game {
@@ -26,28 +33,11 @@ function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number
   return g;
 }
 
-/** Runs a game on until something is so, and returns everything that happened on the way. */
-function until(g: Game, done: () => boolean, most: number = 60 * 200): GameEvent[] {
-  const all: GameEvent[] = [];
-  for (let i = 0; i < most && !done(); i++) {
-    g.events = [];
-    step(g);
-    all.push(...g.events);
-  }
-  expect(done()).toBe(true);
-  return all;
-}
-const run = (g: Game, ticks: number): GameEvent[] => {
-  let n = 0;
-  return until(g, () => n++ >= ticks, ticks + 1);
-};
 const names = (all: GameEvent[]) => all.map((e) => e.t);
-const out = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 /** Puts a bird beside the path, as near as she can go, level with a place on it. She does not throw, unless told to. */
 function beside(g: Game, kind: FlockId, d: number, { gap = 44, lane = 0, idle = true } = {}): Bird {
-  const p = { x: 0, y: 0, dx: 0, dy: 0 };
-  pointAt(pathOf(g.map, lane), d, p);
+  const p = pointAt(pathOf(g.map, lane), d);
   for (const side of [1, -1]) {
     const b = place(g, kind, p.x - p.dy * gap * side, p.y + p.dx * gap * side);
     if (!b) continue;

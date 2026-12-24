@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { useAbility } from "./abilities";
-import { hurt, newGame, place, sendEarly, sendRound, statsAt, step, upgrade } from "./engine";
+import type { Game } from "./types";
+import { place, upgrade } from "./birds";
+import { hurt } from "./blows";
+import { sendEarly, sendRound, step } from "./engine";
+import { newGame } from "./fresh";
 import { DARK } from "./ground";
 import { RAIDERS } from "./raiders";
+import { statsAt } from "./restat";
+import { useAbility } from "./tricks";
 import { pathOf, pointAt } from "./yards";
-import type { Game } from "./types";
 
 // Where one set of rules leans on another.
 
@@ -130,8 +134,7 @@ describe("a goose and a raccoon", () => {
     sendRound(g);
     g.queue = [{ kind: "raccoon", at: 0, round: 1, lane: 0 }];
     step(g);
-    const at = { x: 0, y: 0, dx: 0, dy: 0 };
-    pointAt(pathOf(0), 560, at);
+    const at = pointAt(pathOf(0), 560);
     const b = place(g, "goose", at.x + 48, at.y)!;
     expect(b).not.toBeNull();
     g.raiders[0].d = d;
@@ -164,8 +167,7 @@ it("cannot keep anybody in the yard for ever by crowing at them", () => {
   sendRound(g);
   g.queue = [{ kind: "sow", at: 0, round: 1, lane: 0 }];
   step(g);
-  const at = { x: 0, y: 0, dx: 0, dy: 0 };
-  pointAt(pathOf(0), 560, at);
+  const at = pointAt(pathOf(0), 560);
   for (let x = -90; x <= 90; x += 10)
     for (let y = -90; y <= 90; y += 10) {
       const b = Math.hypot(x, y) < 95 && place(g, "rusty", at.x + x, at.y + y);

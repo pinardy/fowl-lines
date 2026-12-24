@@ -1,12 +1,12 @@
 import type { Bird, FlockId, Game, Point, Stats } from "./types";
 import { statsOf } from "./flock";
-import { friendSpan } from "./market";
-import { carried } from "./raccoon";
+import { friendSpan } from "./perks";
+import { birdOf, carried } from "./state";
 
 // Best friends: pairs of birds who help each other when they stand side by side. A bird has one friend at a time, and
 // keeps her until one of them goes, so putting somebody else down, or moving her there, never breaks up a pair.
 
-export interface Friendship {
+interface Friendship {
   pair: readonly [FlockId, FlockId];
   /** What comes of it, in a few words. */
   says: string;
@@ -66,7 +66,7 @@ export function makeFriends(g: Game) {
   const reach = FRIEND_REACH * friendSpan(g);
   const were = g.towers.map((b) => b.friend);
   const still = g.towers.map((b) => {
-    const friend = b.friend ? g.towers.find((o) => o.id === b.friend) : undefined;
+    const friend = birdOf(g, b.friend);
     return friend?.friend === b.id && Math.hypot(b.x - friend.x, b.y - friend.y) <= reach && !!friendship(b.kind, friend.kind);
   });
   for (const b of carried(g)) b.friend = 0;
@@ -84,13 +84,13 @@ export function makeFriends(g: Game) {
 
 /** A bird's friend, and what they are to each other. */
 export function friendOf(g: Game, b: Bird): { bird: Bird; says: string } | null {
-  const bird = b.friend ? g.towers.find((o) => o.id === b.friend) : undefined;
+  const bird = birdOf(g, b.friend);
   return bird ? { bird, says: friendship(b.kind, bird.kind)?.says ?? "" } : null;
 }
 
 /** What her friend does for a bird's own numbers. */
 export function friendStats(g: Game, b: Bird) {
-  const friend = b.friend ? g.towers.find((o) => o.id === b.friend) : undefined;
+  const friend = birdOf(g, b.friend);
   if (friend) friendship(b.kind, friend.kind)?.gives(b.s, b.kind, statsOf(friend.kind, friend.up));
 }
 
@@ -102,8 +102,8 @@ export function friendsFor(g: Game, kind: FlockId, spot: Point, moving?: Bird): 
     // The friend she leaves behind may take up with somebody else, so it is tried out.
     const then: Game = { ...g, towers: g.towers.map((b) => ({ ...b, ...(b === moving && { x: spot.x, y: spot.y }) })), events: [] };
     makeFriends(then);
-    const id = then.towers.find((b) => b.id === moving.id)?.friend;
-    would = g.towers.find((b) => b.id === id);
+    const id = birdOf(then, moving.id)?.friend ?? 0;
+    would = birdOf(g, id);
   }
   return { could, would, says: (would && friendship(kind, would.kind)?.says) ?? "" };
 }

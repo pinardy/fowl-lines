@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
+import type { Game, Point } from "../game/types";
+import { canMove, move, place } from "../game/birds";
+import { canLight, putBrazier } from "../game/braziers";
+import { FLOCK } from "../game/flock";
+import { liftOf } from "../game/ground";
+import { canBuy } from "../game/market";
+import { birdOf } from "../game/state";
+import { HEIGHT, WIDTH } from "../game/yards";
+import { unlockAudio } from "../audio/sounds";
+import type { Particles } from "../render/particles";
+import { brazierAt } from "../render/winter";
+import { FIRE, type Held } from "./Brazier";
+import { sound } from "./noises";
+import { toStage, useFit } from "./stage";
+import { useLatest } from "./useLatest";
+
+/** How far above a finger a bird is held, so that she can be seen. */
+const LIFT = 46;
+/** How far a pointer goes before it is a drag and not a tap. */
+const DRAG = 12;
+
+/** A pointer that went down on a card, or on the yard while a bird is being put down. */
+interface Press {
+  id: number;
+  x: number;
+  y: number;
+  /** Far enough to be a drag and not a tap. */
+  moved: boolean;
+  card: boolean;
+}
+
+/** Whether a press has turned into a drag by now. */
+const isDrag = (p: Press, e: { clientX: number; clientY: number }): boolean => (p.moved ||= Math.hypot(e.clientX - p.x, e.clientY - p.y) > DRAG);
+
+/** The nearest bird to a place on the yard, or the brazier there. Nobody is 0. */
+function whoIsAt(g: Game, at: Point): number {
+  let found = 0;
+  let best = Infinity;
+  for (const b of g.towers) {
+    // One on a bale stands higher, and the bale counts as part of her.
+    const lift = liftOf(g.map, b);
+    // One who is out can be tapped where she is, or where she lives.
+    for (const [x, y, up] of [[b.x, b.y, lift], ...(b.out ? [[b.out.x, b.out.y, b.out.z]] : [])]) {
+      if (Math.abs(at.x - x) > 26 || at.y < y - up - 60 || at.y > y + 16) continue;
+      const dist = Math.hypot(at.x - x, at.y - (y - up - 20));
+      if (dist < best) {
+        best = dist;
+        found = b.id;
+      }
+    }
+  }
+  return found || (brazierAt(g, at.x, at.y)?.id ?? 0);
+}
+
+interface Given {
+  game: MutableRefObject<Game>;
+  particles: MutableRefObject<Particles>;
+  /** Something has been taken in hand. */
+  onHold(): void;
+  /** The yard has been tapped with nothing in hand, on whoever has this number, or on nobody. */
+  onTap(id: number): void;
+  onChange(): void;
+}
+
+/** What is in hand on its way to the yard, and the pointer that has it. A card can be tapped, to carry the bird to a second tap, or dragged straight out. */
+export function useHand(given: Given) {
+  const { game, particles } = given;
+  const fit = useFit();
+  const [placing, setPlacing] = useState<Held | null>(null);
+  // The bird the one in hand is, if she has been picked up off the bank of the river and not bought.
+  const [moving, setMoving] = useState(0);
+  const now = useLatest({ ...given, placing, moving });
+  // Where the bird in hand is, on the yard, and whether that is over it.
+  const pointer = useRef({ x: 0, y: 0, show: false });
+  const press = useRef<Press | null>(null);
+
+  const hold = useCallback(
+    (kind: Held | null, moving: number = 0) => {
+      setPlacing(kind);
+      setMoving(moving);
+      pointer.current.show = false;
+      if (kind) now.current.onHold();
+    },
+    [now],
+  );
+
+  /** Puts down what is in hand where the pointer is, if it can go there. */
+  const putDown = useCallback(() => {
+    const { placing: kind, moving, onChange } = now.current;
+    const g = game.current;
+    const { x, y } = pointer.current;
+    if (!kind) return;
+    const moved = birdOf(g, moving);
+    let more = false;
+    if (kind === FIRE) {
+      if (!putBrazier(g, x, y)) return sound("tick");
+      sound("thump");
+      particles.current.dust(x, y, "#dfeaf2", 9);
+    } else if (moved) {
+      if (!move(g, moved.id, x, y)) return sound("tick");
+      sound("pick");
+      particles.current.dust(moved.x, moved.y, "#e9d9b8", 7);
+    } else {
+      const bird = place(g, kind, x, y);
+      if (!bird) return sound("tick");
+      const wet = FLOCK[kind].ground === "water";
+      sound(wet ? "splat" : "pick");
+      particles.current.dust(bird.x, bird.y, wet ? "#cfe8f2" : "#e9d9b8", 7);
+      // The ones who only do one thing are often wanted again.
+      more = !!FLOCK[kind].once && canBuy(g, kind);
+    }
+    if (!more) hold(null);
+    onChange();
+  }, [game, particles, now, hold]);
+
+  const aimAt = useCallback(
+    (x: number, y: number, lift: boolean) => {
+      const at = toStage(fit.current, x, y);
+      pointer.current = { x: at.x, y: at.y - (lift ? LIFT : 0), show: at.x >= 0 && at.x <= WIDTH && at.y >= 0 && at.y <= HEIGHT };
+    },
+    [fit],
+  );
+
+  const pressCard = useCallback(
+    (kind: Held, e: ReactPointerEvent) => {
+      unlockAudio();
+      const g = game.current;
+      if (now.current.moving) return hold(null);
+      if (!(kind === FIRE ? canLight(g) : canBuy(g, kind))) return sound("tick");
+      if (now.current.placing === kind) return hold(null);
+      sound("tap");
+      hold(kind);
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true };
+    },
+    [game, now, hold],
+  );
+
+  // A bird dragged off her card is followed wherever the pointer goes.
+  useEffect(() => {
+    const mine = (e: PointerEvent) => (press.current?.card && press.current.id === e.pointerId ? press.current : null);
+    const onMove = (e: PointerEvent) => {
+      const p = mine(e);
+      if (p && isDrag(p, e)) aimAt(e.clientX, e.clientY, e.pointerType !== "mouse");
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = mine(e);
+      if (!p) return;
+      press.current = null;
+      if (p.moved && pointer.current.show) putDown();
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [aimAt, putDown]);
+
+  /** Picks a bird up off the bank, to put her down somewhere dry. */
+  const pickUp = (id: number) => {
+    const b = birdOf(game.current, id);
+    if (!b || !canMove(game.current, b)) return;
+    sound("tap");
+    hold(b.kind, id);
+  };
+  // She has to be put down before anybody comes.
+  const quiet = game.current.phase === "build";
+  useEffect(() => {
+    if (moving && !quiet) hold(null);
+  }, [moving, quiet, hold]);
+
+  /** What the yard itself listens for. */
+  const onYard = {
+    onPointerDown(e: ReactPointerEvent) {
+      unlockAudio();
+      if (e.button === 2) return;
+      if (!placing) return given.onTap(whoIsAt(game.current, toStage(fit.current, e.clientX, e.clientY)));
+      e.currentTarget.setPointerCapture(e.pointerId);
+      press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: false };
+      aimAt(e.clientX, e.clientY, false);
+    },
+    onPointerMove(e: ReactPointerEvent) {
+      if (!placing) return;
+      const p = press.current;
+      if (p && !p.card && p.id === e.pointerId) aimAt(e.clientX, e.clientY, isDrag(p, e) && e.pointerType !== "mouse");
+      else if (!p && e.pointerType === "mouse") aimAt(e.clientX, e.clientY, false);
+    },
+    onPointerUp(e: ReactPointerEvent) {
+      const p = press.current;
+      if (!p || p.card || p.id !== e.pointerId) return;
+      press.current = null;
+      if (placing) putDown();
+    },
+    onPointerCancel() {
+      press.current = null;
+    },
+    onPointerLeave(e: ReactPointerEvent) {
+      if (e.pointerType === "mouse" && !press.current) pointer.current.show = false;
+    },
+    onContextMenu(e: MouseEvent) {
+      e.preventDefault();
+      hold(null);
+    },
+  };
+
+  return { placing, moving, pointer, hold, pickUp, pressCard, onYard };
+}

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, revive, sendRound, setAim, step } from "./engine";
+import type { Bird, Game, Raider, RaiderId } from "./types";
+import { place, setAim } from "./birds";
+import { sendRound, step } from "./engine";
+import { newGame } from "./fresh";
 import { eggsOut, reekOn, toGo } from "./mischief";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { revive } from "./revive";
 import { kindsIn, queueFor, roundPay, toughness } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import type { Bird, Game, GameEvent, Raider, RaiderId } from "./types";
 import { ROUNDS, YARDS, pathOf } from "./yards";
+import { until } from "./testing";
 
 const END = pathOf(0).length;
 
@@ -19,18 +23,6 @@ function yard(...raiders: [kind: RaiderId, d: number][]): Game {
   raiders.forEach(([, d], i) => (g.raiders[i].d = d));
   g.events = [];
   return g;
-}
-
-/** Runs a game on until something is so, and returns everything that happened on the way. */
-function until(g: Game, done: (g: Game) => boolean, most: number = 60 * 120): GameEvent[] {
-  const all: GameEvent[] = [];
-  for (let i = 0; i < most && !done(g); i++) {
-    g.events = [];
-    step(g);
-    all.push(...g.events);
-  }
-  expect(done(g)).toBe(true);
-  return all;
 }
 
 const carrying = (g: Game) => eggsOut(g) > 0;

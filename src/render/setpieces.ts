@@ -1,11 +1,11 @@
-import type { Cart, Game, PathPoint, RaiderId } from "../game/types";
+import type { Cart, Game, RaiderId } from "../game/types";
 import { latestRound } from "../game/overlap";
 import { queueFor } from "../game/rounds";
 import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { drawRaiderPicture, raiderRoom } from "./pose";
-import { drawBar, fillRound, oval } from "./things";
+import { blank, drawBar, fillRound, oval } from "./things";
 
 // What the set pieces look like: mist, a cart of corn, and, in a yard with two gaps, who is waiting behind each.
 
@@ -19,10 +19,8 @@ const MIST = { w: 330, h: 190, wide: 1320 };
 let mist: HTMLCanvasElement | null = null;
 function mistPicture(): HTMLCanvasElement {
   if (mist) return mist;
-  mist = document.createElement("canvas");
-  mist.width = MIST.w;
-  mist.height = MIST.h;
-  const ctx = mist.getContext("2d")!;
+  const ctx = blank(MIST.w, MIST.h);
+  mist = ctx.canvas;
   for (let i = 0; i < 22; i++) {
     const x = (i * 137.5) % MIST.w;
     const y = 24 + ((i * 61.8) % (MIST.h - 48));
@@ -40,7 +38,7 @@ function mistPicture(): HTMLCanvasElement {
       ctx.restore();
     }
   }
-  return mist;
+  return ctx.canvas;
 }
 
 /** Two sheets of mist drifting over everybody, one behind the other. */
@@ -134,7 +132,6 @@ export function drawCart(ctx: Ctx, cart: Cart) {
   drawBar(ctx, cart.x, cart.y - 62, 58, cart.load / cart.full, STRAW);
 }
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 /** What was behind each gap when it was last asked, since it is wanted every frame. */
 let behind: { key: string; lanes: RaiderId[][] } = { key: "", lanes: [] };
 /** The most to show at each gap. */
@@ -152,7 +149,7 @@ export function drawGaps(ctx: Ctx, g: Game) {
   }
   const cart = setPieceOf(g.map, round) === "cart" ? cartLane(g.map, round) : -1;
   behind.lanes.forEach((kinds, lane) => {
-    pointAt(pathOf(g.map, lane), 0, at);
+    const at = pointAt(pathOf(g.map, lane), 0);
     const faces = kinds.length + (lane === cart ? 1 : 0);
     const wide = 14 + faces * 46;
     const left = WIDTH - 6 - wide;

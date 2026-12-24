@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Bird, FlockId, Game } from "../game/types";
 import { ABILITIES, heldBack, restLeft, trickName, type TrickState } from "../game/abilities";
-import { FLOCK, FLOCK_ORDER } from "../game/flock";
+import { FLOCK_ORDER, himOrHer } from "../game/flock";
 import { HZ } from "../game/rounds";
 import { BirdPicture } from "./Pictures";
 
@@ -41,11 +41,10 @@ export function TrickCard({ g, t, onUse }: { g: Game; t: Bird; onUse(id: number)
   const trick = ABILITIES[t.kind];
   if (!trick) return null;
   const held = heldBack(g, t);
-  const his = FLOCK[t.kind].breed === "rooster";
   if (held === "unearned")
     return (
       <p className="trick-to-come">
-        {`Two steps of a rosette earn ${his ? "him" : "her"} a trick: `}
+        {`Two steps of a rosette earn ${himOrHer(t.kind)} a trick: `}
         <b>{trick.name}</b>
       </p>
     );

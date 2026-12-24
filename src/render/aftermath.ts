@@ -1,9 +1,9 @@
 import type { FlockId, Game, Raider } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { liftOf } from "../game/ground";
-import { carried } from "../game/raccoon";
-import { HEARD, SITS_FOR, inEarshot, kingAbout } from "../game/ratking";
 import { RAIDERS } from "../game/raiders";
+import { HEARD, SITS_FOR, inEarshot, kingAbout } from "../game/ratking";
+import { carried } from "../game/state";
 import { BARN, CREAM, STRAW, STRAW_DEEP } from "../palette";
 import { RAIDER_SCALE } from "./pose";
 import { SIZE, STILL, drawRaider, raiderHeight } from "./critters";

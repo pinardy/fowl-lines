@@ -1,10 +1,10 @@
 import type { Coming, Game, Raider } from "./types";
+import { halved } from "./honours";
 import { RAIDERS } from "./raiders";
 import { queueFor, roundPay } from "./rounds";
-import { setPieceOf, type SetPieceId } from "./setpieces";
+import { type SetPieceId, setPieceOf } from "./setpieces";
+import { has } from "./state";
 import { ROUNDS } from "./yards";
-import { halved } from "./honours";
-import { has } from "./market";
 
 // Sending the next round before the last one is finished: which rounds are out, whether another can join them, and
 // what it pays. `g.round` stays what it always was, the rounds held so far, and `g.sent` is the last one called.

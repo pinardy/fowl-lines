@@ -1,22 +1,26 @@
 import { describe, expect, it } from "vitest";
+import type { FlockId, Game, Raider, RaiderId } from "./types";
+import { place, sell } from "./birds";
 import { ROOM, loadOf } from "./cart";
-import { newGame, place, revive, sell, sendEarly, sendRound, statsAt, step } from "./engine";
+import { sendEarly, sendRound, step } from "./engine";
 import { statsOf } from "./flock";
+import { newGame } from "./fresh";
 import { DARK, inDark } from "./ground";
-import { heading } from "./mischief";
 import { earlyCorn, isOn, shareLeft } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { statsAt } from "./restat";
+import { revive } from "./revive";
 import { HZ, kindsIn, queueFor, roundPay } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import { HEAD_START, cartLane, moonPace, setPieceOf, type SetPieceId } from "./setpieces";
-import type { FlockId, Game, Raider, RaiderId } from "./types";
+import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
+import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
+import { saved } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const isBoss = (map: number, round: number) => kindsIn(map, round).some((kind) => RAIDERS[kind].boss);
-const saved = (g: Game): Game => revive(JSON.parse(JSON.stringify(g)));
 /** The first round of a yard with this going on. */
 const when = (map: number, piece: SetPieceId, from: number = 1) => {
   for (let round = from; round <= ROUNDS; round++) if (setPieceOf(map, round) === piece) return round;

@@ -320,18 +320,18 @@ export function pathsOf(map: number): Path[] {
 }
 export const pathOf = (map: number, lane: number = 0): Path => pathsOf(map)[lane];
 
-/** Fills in `out` with the place `d` units along a path. */
-export function pointAt(path: Path, d: number, out: PathPoint) {
+/** The place `d` units along a path, and which way the path goes there. */
+export function pointAt(path: Path, d: number): PathPoint {
   const at = Math.max(0, Math.min(path.n - 1.001, d / STEP));
   const i = Math.floor(at);
   const part = at - i;
   const dx = path.xs[i + 1] - path.xs[i];
   const dy = path.ys[i + 1] - path.ys[i];
-  out.x = path.xs[i] + dx * part;
-  out.y = path.ys[i] + dy * part;
-  out.dx = dx / STEP;
-  out.dy = dy / STEP;
+  return { x: path.xs[i] + dx * part, y: path.ys[i] + dy * part, dx: dx / STEP, dy: dy / STEP };
 }
+
+/** Which way to face going along a path: `way` is 1 for the henhouse and -1 for the hedge. Where the path runs up or down the yard, whichever way it was. */
+export const faceAlong = ({ dx }: PathPoint, way: 1 | -1, was: 1 | -1): 1 | -1 => (Math.abs(dx) > 0.35 ? (dx * way > 0 ? 1 : -1) : was);
 
 /** The nearest place on a path: how far off it is, and how far along. */
 export function nearestOn(path: Path, x: number, y: number) {

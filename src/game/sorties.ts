@@ -1,9 +1,10 @@
-import type { Bird, Game, Outing, PathPoint, Point, Raider } from "./types";
-import { canAim, canHit, hurt, isFlying, isUnder, pickTarget, shove, show } from "./engine";
+import type { Bird, Game, Outing, Point, Raider } from "./types";
+import { canAim, canHit, isOutOfBounds, pickTarget } from "./aim";
+import { hurt, shove, show } from "./blows";
 import { liftOf } from "./ground";
-import { pushedBack } from "./mischief";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
+import { isFlying, isUnder, pushedBack, raiderOf } from "./state";
 import { pathOf, pathsOf, pointAt } from "./yards";
 
 // The two who do not throw things but go themselves. Mabel the goose runs out from her nest, takes a raider by the leg
@@ -28,19 +29,13 @@ const CALL_REACH = 150;
 const FLIGHT = 2.2;
 const SWEEP = 36;
 
-/** Where a bird has her feet, which for Mabel is wherever she has run to. Olive's are off the ground, so hers count from her post. */
-export const feetOf = (b: Bird): Point => (b.kind === "goose" && b.out ? { x: b.out.x, y: b.out.y } : { x: b.x, y: b.y });
-
-/** Still in the hedge, or as good as in the henhouse, where nobody should go after it. */
-export const isOutOfBounds = (r: Raider): boolean => r.x > 1005 || r.x < 58;
-
 /** How much of its speed each raider with a goose on its leg has lost. One who is seeing stars has let go. */
 export function gripsOn(g: Game): Map<number, number> {
   const grips = new Map<number, number>();
   for (const b of g.towers) {
     if (!b.out?.held || b.stunUntil > g.tick) continue;
     for (const { prey } of [b.out, ...b.out.brood.filter((one) => holds(g, one))]) {
-      const r = g.raiders.find((one) => one.id === prey);
+      const r = raiderOf(g, prey);
       if (r) grips.set(prey, Math.max(grips.get(prey) ?? 0, RAIDERS[r.kind].boss ? b.s.grip : 1));
     }
   }
@@ -69,7 +64,7 @@ const isAbove = (g: Game, r: Raider): boolean => r.hp > 0 && !isUnder(g, r) && !
 
 /** Whether a gosling has got to the raider it went for. */
 function holds(g: Game, one: { x: number; y: number; prey: number }): boolean {
-  const r = one.prey ? g.raiders.find((other) => other.id === one.prey) : undefined;
+  const r = raiderOf(g, one.prey);
   return !!r && gap(one, heelOf(r)) <= NEAR;
 }
 
@@ -78,7 +73,7 @@ export function runGoose(g: Game, b: Bird, pace: number) {
   const { s } = b;
   b.cd = Math.max(0, b.cd - pace);
   if (b.out) b.out.t++;
-  let prey = b.out?.prey ? g.raiders.find((r) => r.id === b.out!.prey) : undefined;
+  let prey = raiderOf(g, b.out?.prey ?? 0);
   if (prey && (!isAbove(g, prey) || gap(prey, b) > s.range * LEASH)) prey = undefined;
   if (!prey) {
     if (b.out) {
@@ -131,7 +126,7 @@ export function runGoose(g: Game, b: Bird, pace: number) {
 function runBrood(g: Game, b: Bird, out: Outing, run: number) {
   while (out.brood.length < b.s.brood) out.brood.push({ x: out.x, y: out.y, prey: 0 });
   out.brood.forEach((one, i) => {
-    let mine = one.prey ? g.raiders.find((r) => r.id === one.prey) : undefined;
+    let mine = raiderOf(g, one.prey);
     const fits = (r: Raider) => isAbove(g, r) && !RAIDERS[r.kind].boss && r.id !== out.prey && gap(r, out) <= BROOD_REACH && !out.brood.some((other) => other !== one && other.prey === r.id);
     if (!out.held || (mine && !fits(mine))) mine = undefined;
     if (out.held && !mine) mine = g.raiders.filter(fits).sort((p, q) => gap(p, one) - gap(q, one))[0];
@@ -140,9 +135,6 @@ function runBrood(g: Game, b: Bird, out: Outing, run: number) {
     go(one, mine ? heelOf(mine) : { x: out.x - b.face * (22 + i * 15), y: out.y + (i % 2 ? 2 : -3) }, run);
   });
 }
-
-/** Filled in by `pointAt`, and read straight away. */
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** Olive hits somebody on her way past. */
 function pounce(g: Game, b: Bird, r: Raider) {
@@ -179,7 +171,7 @@ export function runOwl(g: Game, b: Bird, pace: number) {
   const { out } = b;
   if (!out) return;
   out.t++;
-  let prey = out.prey ? g.raiders.find((r) => r.id === out.prey) : undefined;
+  let prey = raiderOf(g, out.prey);
   if (out.prey && !(prey && canAim(g, b, prey))) {
     // Somebody else has seen it off. There may be another; if not, she has not used up her turn.
     prey = pickTarget(g, b, g.raiders.filter((r) => out.hit.includes(r.id))) ?? undefined;
@@ -219,7 +211,7 @@ function followPath(g: Game, b: Bird, out: Outing) {
   const far = (b.s.speed / HZ) * FLIGHT;
   const path = pathOf(g.map, out.lane);
   out.t++;
-  pointAt(path, out.d, at);
+  const at = pointAt(path, out.d);
   const { x } = out;
   // Until she has got to it, the end of the path stays where it is.
   if (!go(out, at, far)) out.d -= far;

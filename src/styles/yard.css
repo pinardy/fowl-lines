@@ -1,0 +1,589 @@
+/* The counters: eggs, corn, the round, and whatever is special about it. */
+.hud {
+  position: absolute;
+  left: 76px;
+  top: 10px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud.right {
+  left: auto;
+  right: calc(100% - 1030px);
+  pointer-events: auto;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px 0 9px;
+  border-radius: 20px;
+  background: var(--table-deep);
+  box-shadow: 0 3px #14080259;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.chip b {
+  font-size: 22px;
+  font-weight: 700;
+  min-width: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip.round {
+  padding-left: 14px;
+  color: var(--cream-deep);
+}
+
+.chip.round b {
+  color: var(--cream);
+  min-width: 0;
+}
+
+.chip.low {
+  background: var(--barn-deep);
+  animation: throb 0.9s ease-in-out infinite;
+}
+
+@keyframes throb {
+  50% {
+    background: var(--barn);
+  }
+}
+
+.piece.fog {
+  background: #d5dfe5;
+  color: var(--ink);
+}
+
+.piece.moon {
+  background: #35427c;
+  color: #fbf5dc;
+}
+
+.piece.cart {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.chip.piece {
+  padding: 0 14px;
+  font-weight: 700;
+}
+
+.phone .chip {
+  height: 50px;
+  padding: 0 16px 0 11px;
+  border-radius: 25px;
+  font-size: 22px;
+}
+
+.phone .chip.piece {
+  padding: 0 14px;
+}
+
+.phone .chip b {
+  font-size: 28px;
+}
+
+.phone .hud.right {
+  gap: 12px;
+}
+
+.phone .hud.tight {
+  gap: 6px;
+}
+
+.phone .hud.tight .round span {
+  display: none;
+}
+
+.phone .hud.tight .stall-btn {
+  padding: 0 16px;
+}
+
+/* Beside them, the brazier, and the way back to the stall or what has been picked from it. */
+.brazier-btn {
+  position: relative;
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 14px 0 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 20px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* The strip it is in is no use for anything else, so all of it is there to be tapped. */
+.brazier-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px -4px -30px;
+}
+
+.brazier-btn b {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.brazier-btn.poor {
+  background: #bfae95;
+  box-shadow: 0 3px 0 #9c8b74;
+}
+
+.brazier-btn.held {
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--cream-deep);
+}
+
+.stall-btn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: var(--straw);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: wares 1s ease-in-out infinite;
+}
+
+@keyframes wares {
+  50% {
+    background: var(--cream);
+  }
+}
+
+.perks {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 20px;
+  background: var(--table-deep);
+  box-shadow: 0 3px #14080259;
+  pointer-events: auto;
+}
+
+.perks .perk-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.perks.many .perk-icon {
+  margin-right: -10px;
+}
+
+.perks b {
+  display: none;
+  color: var(--cream);
+}
+
+.perks.many {
+  padding-right: 18px;
+}
+
+.phone .brazier-btn {
+  height: 50px;
+  border-radius: 25px;
+  font-size: 25px;
+}
+
+.phone .stall-btn {
+  height: 54px;
+  padding: 0 24px;
+  border-radius: 27px;
+  font-size: 26px;
+  position: relative;
+}
+
+.phone .perks {
+  height: 50px;
+  border-radius: 25px;
+  position: relative;
+}
+
+.phone .perks .perk-icon {
+  width: 38px;
+  height: 38px;
+}
+
+/* There is only room for one and how many there are, with a brazier to be had and a set piece on. */
+.phone .perks .perk-icon:nth-child(n + 2):nth-last-child(n + 2),
+.phone .perks b ~ .perk-icon {
+  display: none;
+}
+
+.phone .perks.many .perk-icon {
+  margin-right: 0;
+}
+
+.phone .perks.many {
+  padding-right: 8px;
+}
+
+.phone .perks b {
+  display: block;
+  margin-right: 6px;
+  font-size: 26px;
+}
+
+.phone .perks::before,
+.phone .stall-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px -4px -24px;
+}
+
+/* "Round 5" across the yard. */
+.banner {
+  position: absolute;
+  left: 0;
+  width: 1040px;
+  top: 150px;
+  text-align: center;
+  font-size: 64px;
+  font-weight: 700;
+  text-shadow: 0 4px 0 var(--ink);
+  pointer-events: none;
+  animation: banner 2.2s ease-out both;
+}
+
+.banner small {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--straw);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.banner.boss {
+  color: #ffb39f;
+}
+
+@keyframes banner {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  20% {
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.phone .banner small {
+  font-size: 32px;
+}
+
+/* Warnings about what is coming. */
+.scout {
+  position: absolute;
+  left: 230px;
+  top: 62px;
+  width: 580px;
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px #14080266;
+  animation: drop 0.3s ease-out both;
+  overflow: hidden;
+}
+
+.scout article {
+  display: flex;
+  gap: 12px;
+  padding: 9px 10px 10px;
+}
+
+.scout article + article {
+  border-top: 2px solid var(--cream-deep);
+}
+
+.scout article > canvas {
+  flex: none;
+  border-radius: 8px;
+  background: #d5ecc9;
+}
+
+.scout article > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.scout h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.scout h3 em {
+  margin-right: 7px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: var(--leaf);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 600;
+  vertical-align: 2px;
+}
+
+.scout h3 em.soon {
+  background: var(--barn);
+}
+
+.scout p {
+  margin: 3px 0 0;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+
+.bring {
+  margin-right: -44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.bring button,
+.bring .have {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+  padding: 0 10px 0 5px;
+  border-radius: 10px;
+  background: var(--straw);
+  box-shadow: 0 2px 0 var(--straw-deep);
+}
+
+.bring button.poor {
+  background: #d8cbb2;
+  box-shadow: 0 2px #b7a88d;
+}
+
+.bring .have {
+  background: #cfe6c6;
+  box-shadow: none;
+}
+
+.scout .hold {
+  margin: 0;
+  padding: 7px 12px;
+  background: var(--barn);
+  color: var(--cream);
+  font-weight: 600;
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+.phone .scout {
+  left: 120px;
+  top: 74px;
+  width: 800px;
+}
+
+.phone .scout h3 {
+  font-size: 26px;
+}
+
+.phone .scout h3 em {
+  font-size: 20px;
+  border-radius: 13px;
+}
+
+.phone .scout p {
+  font-size: 22px;
+}
+
+.phone .bring {
+  gap: 8px;
+  font-size: 21px;
+}
+
+.phone .bring button,
+.phone .bring .have {
+  height: 50px;
+  padding: 0 14px 0 8px;
+}
+
+/* The line of advice along the bottom. */
+.hint {
+  position: absolute;
+  left: 76px;
+  bottom: 12px;
+  max-width: 950px;
+  padding: 7px 16px;
+  border-radius: 18px;
+  background: #2b1a12db;
+  font-size: 17px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.hint.raised {
+  bottom: 84px;
+}
+
+.phone .hint {
+  padding: 9px 20px;
+  border-radius: 24px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.phone .hint.raised {
+  bottom: 104px;
+}
+
+/* The row of tricks. They shrink to fit once there are more than ten. */
+.tricks {
+  position: absolute;
+  left: 76px;
+  bottom: 5px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+  max-width: 958px;
+}
+
+.tricks button {
+  position: relative;
+  width: 68px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #bfae95;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #9c8b74;
+  overflow: hidden;
+  pointer-events: auto;
+  flex: 0 1 68px;
+  min-width: 0;
+}
+
+.tricks button.ready {
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+}
+
+.tricks button.on {
+  outline: 3px solid var(--cream);
+  outline-offset: 1px;
+}
+
+.tricks button.ready:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--straw-deep);
+}
+
+/* What is left of her rest: a shadow over the button, which goes round as it wears off. */
+.tricks button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(transparent calc(100% - var(--rest)), #2b1a1299 0);
+  pointer-events: none;
+}
+
+.tricks b {
+  position: absolute;
+  z-index: 1;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tricks em {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--barn);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.tricks kbd {
+  position: absolute;
+  left: 5px;
+  bottom: 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.phone .tricks {
+  bottom: 4px;
+  gap: 7px;
+}
+
+.phone .tricks button {
+  width: 86px;
+  height: 74px;
+  flex-basis: 86px;
+}
+
+.phone .tricks canvas {
+  width: 66px !important;
+  height: 58px !important;
+}
+
+.phone .tricks b {
+  font-size: 36px;
+}
+
+.phone .tricks em {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  font-size: 21px;
+  line-height: 28px;
+}
+
+.phone .tricks kbd {
+  display: none;
+}

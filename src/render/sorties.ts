@@ -10,11 +10,11 @@ import { blit, findSprite, makeSprite, type Sprite } from "./sprites";
 type Ctx = CanvasRenderingContext2D;
 
 /** What each is doing, as the kept pictures are numbered: idle, 1 to 8 while she tugs at a leg, and two sorts of getting about. */
-export const TUGS = 8;
-export const RUNNING = 9;
-export const STROLLING = 10;
+const TUGS = 8;
+const RUNNING = 9;
+const STROLLING = 10;
 /** Frames in a run or a flap. */
-export const PACES = 12;
+const PACES = 12;
 const TURN = Math.PI * 2;
 /** Ticks a nip or a pounce shows for. */
 const NIP = 12;

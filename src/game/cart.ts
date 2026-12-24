@@ -1,11 +1,11 @@
-import type { Cart, Game, PathPoint, Raider } from "./types";
+import type { Cart, Game, Raider } from "./types";
 import { halved } from "./honours";
-import { heading } from "./mischief";
 import { RAIDERS } from "./raiders";
 import { cartShare } from "./river";
 import { HZ } from "./rounds";
 import { cartLane } from "./setpieces";
-import { pathOf, pointAt } from "./yards";
+import { heading } from "./state";
+import { faceAlong, pathOf, pointAt } from "./yards";
 
 // The corn cart: it rolls down the path from the hedge, and whatever is still on it at the henhouse is the player's.
 // Raiders on foot who come up with it leave off what they were doing to help themselves. Losing it costs nothing else.
@@ -24,14 +24,12 @@ const MOUTHFUL = 0.02;
 /** Corn on the cart as it sets out. */
 export const loadOf = (round: number): number => 60 + round * 6;
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
-
 /** Puts it where it has got to. */
 function park(g: Game, cart: Cart) {
-  pointAt(pathOf(g.map, cart.lane), cart.d, at);
+  const at = pointAt(pathOf(g.map, cart.lane), cart.d);
   cart.x = at.x;
   cart.y = at.y;
-  if (Math.abs(at.dx) > 0.35) cart.face = at.dx > 0 ? 1 : -1;
+  cart.face = faceAlong(at, 1, cart.face);
 }
 
 /** Sends the cart out. If there is one on its way still, that one is home. */

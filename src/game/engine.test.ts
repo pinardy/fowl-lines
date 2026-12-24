@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, playOn, revive, sell, sellPrice, sendRound, spotFor, step, upgrade } from "./engine";
+import type { Game } from "./types";
+import { place, sell, sellPrice, spotFor, upgrade } from "./birds";
+import { playOn, sendRound, step } from "./engine";
 import { FLOCK, FLOCK_ORDER, canUpgrade, statsOf } from "./flock";
+import { newGame } from "./fresh";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
+import { revive } from "./revive";
 import { kindsIn, queueFor, roundPay } from "./rounds";
 import { firstRound, warnings } from "./scout";
-import type { Game } from "./types";
 import { ROUNDS, YARDS, pathOf } from "./yards";
 
 /** Runs a round to its end. */

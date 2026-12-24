@@ -1,0 +1,52 @@
+import type { Bird, FlockId, Game, Point, Stats, Up } from "./types";
+import { ABILITIES } from "./abilities";
+import { statsOf } from "./flock";
+import { friendStats, makeFriends } from "./friends";
+import { DARK, hayShare, inDark } from "./ground";
+import { hayOf, perkStats } from "./perks";
+
+/**
+ * Works out every bird's numbers again: her own upgrades, the bale she is on, what her friend and the perks do for her, and the
+ * trick she is doing, then the best rally, beacon and so on she stands in, then the dark. Lanterns are done first time round,
+ * so it does not matter who was put down when.
+ */
+export function restat(g: Game) {
+  makeFriends(g);
+  // How far each of them reaches by herself, which is how far she can help.
+  const reach = g.towers.map((b) => {
+    b.s = statsOf(b.kind, b.up);
+    b.s.range *= hayShare(g.map, b, hayOf(g));
+    friendStats(g, b);
+    perkStats(g, b);
+    const { range } = b.s;
+    if (b.power > 0) ABILITIES[b.kind]?.during?.(b.s);
+    return range;
+  });
+  for (const b of g.towers) {
+    let rally = 0;
+    let beacon = 0;
+    let feed = 0;
+    for (const [i, other] of g.towers.entries()) {
+      if (other === b || (!other.s.rally && !other.s.beacon && !other.s.feed && !other.s.brisk) || Math.hypot(other.x - b.x, other.y - b.y) > reach[i]) continue;
+      rally = Math.max(rally, other.s.rally);
+      beacon = Math.max(beacon, other.s.beacon);
+      feed = Math.max(feed, other.s.feed);
+      b.s.haste = Math.max(b.s.haste, other.s.brisk);
+    }
+    if (feed) b.s.dmg *= 1 + feed;
+    if (rally) {
+      b.s.rate *= 1 + rally;
+      if (b.s.every) b.s.every /= 1 + rally;
+    }
+    if (beacon && b.kind !== "dot") b.s.range *= 1 + beacon;
+    if (inDark(g, b)) b.s.range *= 1 - DARK;
+  }
+}
+
+/** What a bird would be able to do if she were put down at a place, with the ground and her neighbours counted in, and whether it is dark there. */
+export function statsAt(g: Game, kind: FlockId, { x, y }: Point, up: Up = [0, 0]): { s: Stats; dark: boolean } {
+  const her = { id: 0, kind, x, y, up } as unknown as Bird;
+  const then: Game = { ...g, towers: [...g.towers.map((b) => ({ ...b })), her], events: [] };
+  restat(then);
+  return { s: her.s, dark: inDark(then, her) };
+}

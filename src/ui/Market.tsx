@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import type { Game, PerkId } from "../game/types";
-import { perkOf } from "../game/market";
+import { perkOf } from "../game/perks";
 
 // The stall on market day, and the things that have been bought there.
 
@@ -200,7 +200,7 @@ const ICONS: Record<PerkId, ReactNode> = {
   ),
 };
 
-export function PerkIcon({ id, size }: { id: PerkId; size?: number }) {
+function PerkIcon({ id, size }: { id: PerkId; size?: number }) {
   return (
     <svg className="perk-icon" width={size} height={size} viewBox="-24 -24 48 48" aria-hidden="true">
       {ICONS[id]}

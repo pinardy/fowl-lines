@@ -1,7 +1,7 @@
 import type { Bird, Cart, Game, Path, Raider } from "../game/types";
-import { atRisk, fordsOf, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
-import { isFlying, isUnder } from "../game/engine";
 import { FLOCK } from "../game/flock";
+import { atRisk, fordsOf, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
+import { isFlying, isUnder } from "../game/state";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import type { Backdrop } from "./field";
 import { TALL } from "./reek";

@@ -1,10 +1,12 @@
 import type { Bird, FlockId, Game, Raider, Stats } from "./types";
-import { crow, hurt, isFlying, isUnder, pickTarget, restat, stick, stun, throwAt } from "./engine";
+import { inSight, pickTarget } from "./aim";
+import { crow, hurt, stick, stun } from "./blows";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
-import { LONG_REST, has, honeyFlies } from "./market";
+import { honeyFlies } from "./perks";
 import { HZ } from "./rounds";
-import { canSee } from "./trees";
-import { feetOf, nightFlight } from "./sorties";
+import { throwAt } from "./shots";
+import { nightFlight } from "./sorties";
+import { has, isFlying, isUnder } from "./state";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -12,7 +14,7 @@ import { feetOf, nightFlight } from "./sorties";
 // of a round: between rounds it stands still, along with whatever is left of a trick that lasts. Otherwise the thing
 // to do would be to sit and wait before every round, and there is no fun in that.
 
-export interface Ability {
+interface Ability {
   name: string;
   blurb: string;
   /** Seconds before she can do it again, and how long it goes on for if it is not over at once. */
@@ -27,18 +29,15 @@ export interface Ability {
 }
 
 const ALL_OVER = 2000;
-const inReach = (g: Game, b: Bird, reach: number): Raider[] => g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= reach);
+export const inReach = (g: Game, b: Bird, reach: number): Raider[] => g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= reach);
 /** On its feet, where an egg or a pot of honey can get at them. */
 const onFoot = (g: Game, r: Raider): boolean => !isFlying(g, r) && !isUnder(g, r);
 const anybody = (g: Game): boolean => g.raiders.length > 0;
 
-/** Seconds Pip has to sit down for afterwards, and Duke's, Puddles's and Ziggy's numbers. */
-const PUFFED = 3;
+/** Duke's, Puddles's and Ziggy's numbers. */
 const BIG_BOOT = { splash: 2.2, dmg: 6, stun: 2 };
 const RECORD = { skips: 30, dmg: 2, bucket: 1000 };
 const PIN = 5;
-/** Seconds between doing a trick and doing it once more, for those who can. */
-const ENCORE = 1;
 
 export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   henrietta: {
@@ -61,7 +60,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 35,
     lasts: 5,
     reach: (b) => b.s.range * 1.5,
-    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r))),
+    use: (g, b) => inReach(g, b, b.s.range * 1.5).some((r) => inSight(g, b, r)),
     during(s) {
       s.rate *= 2.5;
       s.range *= 1.5;
@@ -81,7 +80,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 45,
     reach: (b) => b.s.range * 1.25,
     use(g, b) {
-      const hits = inReach(g, b, b.s.range * 1.25).filter((r) => onFoot(g, r) || (honeyFlies(g) && isFlying(g, r)));
+      const hits = inReach(g, b, b.s.range * 1.25).filter((r) => onFoot(g, r) || (isFlying(g, r) && honeyFlies(g)));
       for (const r of hits) {
         stick(g, r, { ...b.s, slow: Math.max(0.75, b.s.slow), slowFor: 8 });
         g.events.push({ t: "hit", kind: "honey", x: r.x, y: r.y });
@@ -116,7 +115,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     use(g, b) {
       let best: Raider | null = null;
       // One that is pinned already can wait.
-      for (const r of g.raiders) if (r.hp > 0 && !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r)) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
+      for (const r of g.raiders) if (inSight(g, b, r) && r.stunUntil < g.tick + HZ && (!best || r.hp + r.bucket > best.hp + best.bucket)) best = r;
       if (!best) return false;
       best.stunUntil = g.tick + PIN * HZ;
       best.shownUntil = Math.max(best.shownUntil, best.stunUntil);
@@ -181,49 +180,6 @@ export function heldBack(g: Game, b: Bird): "unearned" | "between" | "dizzy" | "
   if (g.phase !== "wave") return "between";
   if (b.stunUntil > g.tick) return "dizzy";
   return b.rest > 0 ? "resting" : null;
-}
-
-/** Has a bird do her trick. False, and nothing used up, if she cannot or there is nobody to do it to. */
-export function useAbility(g: Game, id: number): boolean {
-  const b = g.towers.find((t) => t.id === id);
-  const trick = b && ABILITIES[b.kind];
-  if (!b || !trick || heldBack(g, b)) return false;
-  const r = Math.min(trick.reach(b), 400);
-  if (!trick.use(g, b)) return false;
-  b.power = (trick.lasts ?? 0) * HZ;
-  // The second time follows on from the first, once that is over.
-  const twice = has(g, "encore");
-  b.encore = twice && !b.encore ? 1 : 0;
-  b.rest = b.encore ? b.power + ENCORE * HZ : Math.round(trick.rest * HZ * (twice ? LONG_REST : 1));
-  // Tom would look as if he had been bitten.
-  if (b.kind !== "tom") b.act = 0;
-  if (trick.during || b.kind === "dot") restat(g);
-  g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind });
-  return true;
-}
-
-/** Has the best placed bird of a kind do her trick: the one with the most raiders about her, or the first of them put down. */
-export function useKind(g: Game, kind: FlockId): boolean {
-  const reach = ABILITIES[kind]?.reach;
-  if (!reach) return false;
-  return g.towers
-    .filter((b) => b.kind === kind && !heldBack(g, b))
-    .map((b) => ({ b, near: inReach(g, b, reach(b)).length }))
-    .sort((a, b) => b.near - a.near || a.b.id - b.b.id)
-    .some(({ b }) => useAbility(g, b.id));
-}
-
-/** Counts everybody's rest down by a tick. */
-export function tickAbilities(g: Game) {
-  let over = false;
-  for (const b of g.towers) {
-    if (b.rest > 0) b.rest = Math.max(0, b.rest - 1 - b.s.haste);
-    if (b.power <= 0 || --b.power > 0) continue;
-    if (b.kind === "pip") b.stunUntil = Math.max(b.stunUntil, g.tick + PUFFED * HZ);
-    // A flare going out is dark again for everybody.
-    if (ABILITIES[b.kind]?.during || b.kind === "dot") over = true;
-  }
-  if (over) restat(g);
 }
 
 /** The tricks of one kind of bird, for the button that does them. */

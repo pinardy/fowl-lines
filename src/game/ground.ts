@@ -45,7 +45,7 @@ export const liftOf = (map: number, b: Pick<Bird, "kind" | "x" | "y">): number =
 
 /**
  * The share of its speed a raider keeps for the mud it is in. This multiplies whatever honey has left it, so the two
- * together are slower than either, and never a standstill. The engine leaves out whoever is in the air, underground or running.
+ * together are slower than either, and never a standstill. `march.ts` leaves out whoever is in the air, underground or running.
  */
 export function mudShare(map: number, r: Pick<Raider, "kind" | "lane" | "d">): number {
   if (!YARDS[map].mud.some((m) => m.lane === r.lane && r.d >= m.from && r.d <= m.to)) return 1;

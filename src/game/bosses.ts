@@ -1,0 +1,51 @@
+import type { Game, Raider, RaiderId } from "./types";
+import { RAIDERS } from "./raiders";
+import { HZ } from "./rounds";
+import { feetOf } from "./state";
+
+// What the two bosses do on their way: Reynard crouches, then runs, and Bruin swats whoever is near him.
+
+/** Reynard: how long he crouches, how long he runs, and the wait between runs. */
+const CROUCH = Math.round(0.9 * HZ);
+const DASH = Math.round(1.3 * HZ);
+const DASH_EVERY = 7 * HZ;
+/** Bruin: how long he draws his paw back, the wait between swats, how far one reaches, and how long it stuns for. */
+const WINDUP = Math.round(1.2 * HZ);
+const SWAT_EVERY = 8 * HZ;
+export const SWAT_REACH = 135;
+const SWAT_STUN = 4 * HZ;
+
+function reynard(g: Game, r: Raider) {
+  if (r.dash > 0) r.dash--;
+  else if (r.windup > 0) {
+    if (--r.windup > 0) return;
+    r.dash = DASH;
+    g.events.push({ t: "dash" });
+  } else if (--r.wait <= 0) {
+    r.windup = CROUCH;
+    r.wait = DASH_EVERY;
+  }
+}
+
+function bruin(g: Game, r: Raider) {
+  const near = () =>
+    g.towers.filter((b) => {
+      const { x, y } = feetOf(b);
+      return Math.hypot(x - r.x, y - r.y) <= SWAT_REACH;
+    });
+  if (r.windup > 0) {
+    if (--r.windup > 0) return;
+    for (const b of near()) {
+      b.stunUntil = g.tick + SWAT_STUN;
+      if (b.kind === "tom" && b.power <= 0) b.hp -= RAIDERS[r.kind].bite;
+    }
+    g.events.push({ t: "swat", x: r.x, y: r.y, r: SWAT_REACH });
+  } else if (--r.wait <= 0) {
+    const any = near().length > 0;
+    if (any) r.windup = WINDUP;
+    r.wait = any ? SWAT_EVERY : 20;
+  }
+}
+
+/** What each of them does with a tick, unless he is seeing stars. */
+export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = { reynard, bruin };

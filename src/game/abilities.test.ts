@@ -1,45 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { ABILITIES, heldBack, tricksIn, useAbility, useKind } from "./abilities";
-import { isFlying, isUnder, newGame, place, revive, sendRound, step, upgrade } from "./engine";
+import type { Bird, FlockId, Game, Up } from "./types";
+import { ABILITIES, heldBack, tricksIn } from "./abilities";
+import { upgrade } from "./birds";
+import { sendRound, step } from "./engine";
 import { FLOCK, FLOCK_ORDER, STEPS, canUpgrade, statsOf } from "./flock";
+import { newGame } from "./fresh";
+import { revive } from "./revive";
 import { HZ } from "./rounds";
-import type { Bird, FlockId, Game, Raider, RaiderId, Up } from "./types";
+import { isFlying, isUnder } from "./state";
+import { useAbility, useKind } from "./tricks";
+import { bring, put as putAt, round, run } from "./testing";
 
 // Tricks, and the third step of a rosette.
 
 const WITH_PATHS = FLOCK_ORDER.filter((kind) => FLOCK[kind].paths);
 /** Somewhere each sort of bird can go in Long Meadow, all near the first straight down. */
 const SPOTS = { grass: [800, 300], path: [840, 400], water: [740, 460] } as const;
+const put = (g: Game, kind: FlockId, up: Up, [x, y]: readonly [number, number] = SPOTS[FLOCK[kind].ground]): Bird => putAt(Object.assign(g, { corn: 1e6 }), kind, x, y, up);
 
-function put(g: Game, kind: FlockId, up: Up, at: readonly [number, number] = SPOTS[FLOCK[kind].ground]): Bird {
-  g.corn = 100000;
-  const b = place(g, kind, at[0], at[1])!;
-  expect(b).not.toBeNull();
-  for (const path of [0, 1]) for (let i = 0; i < up[path]; i++) expect(upgrade(g, b.id, path)).toBe(true);
-  return b;
-}
-
-/** A round with nobody in it yet, and somebody who never turns up so that it does not end. */
-function round(): Game {
-  const g = newGame(0);
-  sendRound(g);
-  g.queue = [{ kind: "fox", at: 1e9, round: 1, lane: 0 }];
-  return g;
-}
-
-/** Brings a raider out, `d` along the path, by way of the queue. */
-function bring(g: Game, kind: RaiderId, d: number): Raider {
-  const had = new Set(g.raiders.map((r) => r.id));
-  g.queue.unshift({ kind, at: g.tick, round: 1, lane: 0 });
-  step(g);
-  const r = g.raiders.find((one) => !had.has(one.id))!;
-  r.d = d;
-  step(g);
-  return r;
-}
-const run = (g: Game, ticks: number) => {
-  for (let i = 0; i < ticks; i++) step(g);
-};
 /** Along the first straight down, level with the spots above. */
 const NEAR = 350;
 

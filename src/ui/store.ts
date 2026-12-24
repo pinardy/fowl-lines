@@ -1,6 +1,6 @@
 import type { Game, MedalId, RuleId } from "../game/types";
-import { revive } from "../game/engine";
 import { isMedal, isRule } from "../game/honours";
+import { revive } from "../game/revive";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.

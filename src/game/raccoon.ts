@@ -1,5 +1,6 @@
 import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
+import { carried } from "./state";
 import { HZ } from "./rounds";
 
 // The raccoon, who has no interest in eggs if there is a chicken to be had. While he has her she is not in the flock at
@@ -16,11 +17,6 @@ export const LADEN = 0.62;
 const DIZZY = 1.5 * HZ;
 /** The share of all the corn spent on her that comes back if he gets away with her. */
 export const CONSOLATION = 0.5;
-
-/** The birds under somebody's arm. */
-export const carried = (g: Game): Bird[] => g.raiders.flatMap((r) => r.bird ?? []);
-/** Everybody with a place in the yard, whether she is in it or not. */
-export const everyBird = (g: Game): Bird[] => [...g.towers, ...carried(g)];
 
 /** Whether she is one he would take: up on the grass, and not about to go off in his face. A goose who is out for blood he leaves well alone, and an owl on the wing he cannot reach. */
 const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[b.kind].once && !b.out;

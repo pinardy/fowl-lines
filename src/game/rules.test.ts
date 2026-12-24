@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { readStore, record } from "../ui/store";
-import { loseEggs, newGame, place, playOn, revive, sell, sendEarly, sendRound, spotFor, step, upgrade } from "./engine";
+import type { Game, GameEvent } from "./types";
+import { place, sell, spotFor, upgrade } from "./birds";
+import { playOn, sendEarly, sendRound, step } from "./engine";
+import { newGame } from "./fresh";
 import { FEW, HURRIED, MEDALS, RULES, medalsFor } from "./honours";
+import { loseEggs } from "./mischief";
 import { EARLY_SHARE, MOST_OUT, earlyCorn, latestRound, roundsOut, shareLeft, whyNotEarly } from "./overlap";
 import { RAIDERS } from "./raiders";
+import { revive } from "./revive";
 import { queueFor, roundPay } from "./rounds";
 import { warnings } from "./scout";
-import type { Game, GameEvent } from "./types";
 import { ROUNDS, YARDS } from "./yards";
+import { saved } from "./testing";
 
 /** Takes every raider of a round out of the game, wherever it has got to, without paying for any of them. */
 function clear(g: Game, round: number) {
@@ -28,7 +33,6 @@ function out(more: number, from: number = 0, rules: Game["rules"] = []): Game {
   for (let i = 0; i < more; i++) expect(sendEarly(g)).toBe(true);
   return g;
 }
-const saved = (g: Game): Game => revive(JSON.parse(JSON.stringify(g)));
 const RICH = 100000;
 
 describe("sending a round early", () => {

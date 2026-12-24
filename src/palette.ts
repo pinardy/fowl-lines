@@ -1,5 +1,5 @@
 // The colours everything is drawn in: barn-brown, straw and cream.
-// The stylesheet repeats these as CSS variables in styles/index.css.
+// The stylesheet repeats these as CSS variables in styles/base.css.
 
 export const INK = "#2b1a12";
 export const CREAM = "#fff6e3";

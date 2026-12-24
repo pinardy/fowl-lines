@@ -4,14 +4,14 @@ import type { Point } from "../game/types";
 // Everything is laid out on a stage of 1280 by 720, scaled to fit the screen. On a phone held upright the whole
 // stage is turned a quarter, so it fills the screen once the phone is turned, whether or not the phone turns its own.
 //
-// A phone shrinks the stage to about half, so there the writing on it is made bigger (".phone" in index.css). Most
+// A phone shrinks the stage to about half, so there the writing on it is made bigger (".phone" in the stylesheets). Most
 // phones are also longer than 16 by 9, and the stage is widened to match, which all goes to the side panel.
 
 const STAGE_W = 1280;
 const STAGE_H = 720;
 /** The widest it gets, on a phone. */
 const STAGE_MOST = 1480;
-/** From this width there is room for the wide side panel (".roomy" in index.css). */
+/** From this width there is room for the wide side panel (".roomy" in the stylesheets). */
 const ROOMY = 1400;
 /** Drawn smaller than this, it is on a phone. */
 const PHONE = 0.7;
@@ -20,7 +20,7 @@ const PHONE = 0.7;
 export const isSmall = (fit: Fit): boolean => fit.scale < PHONE;
 
 /** How the stage sits on the screen: its scale, and where its top left corner is. */
-export interface Fit {
+interface Fit {
   scale: number;
   turned: boolean;
   ox: number;

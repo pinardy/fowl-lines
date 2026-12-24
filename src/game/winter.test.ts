@@ -1,24 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { newGame, place, revive, sell, sendEarly, sendRound, spotFor, step } from "./engine";
+import type { FlockId, Game, Mud, Raider, RaiderId } from "./types";
+import { place, sell, spotFor } from "./birds";
+import { EMBERS, brazierSpot, putBrazier, takeUp } from "./braziers";
+import { sendEarly, sendRound, step } from "./engine";
 import { FLOCK, SELL_BACK, SHELLY_DIG } from "./flock";
-import { BOSS_SLIDE, BOSS_SLUSH, BRAZIER, EMBERS, SLIDE, SLUSH, brazierSpot, isBuried, isWinter, meltedFrom, putBrazier, takeUp, underfoot } from "./frost";
+import { newGame } from "./fresh";
+import { BOSS_SLIDE, BOSS_SLUSH, BRAZIER, SLIDE, SLUSH, isBuried, isWinter, meltedFrom, underfoot } from "./frost";
 import { medalsFor } from "./honours";
 import { RAIDERS } from "./raiders";
+import { revive } from "./revive";
 import { HZ } from "./rounds";
-import type { FlockId, Game, Mud, PathPoint, Raider, RaiderId } from "./types";
 import { BIRD_ROOM, BOUNDS, YARDS, pathOf, pathsOf, pointAt } from "./yards";
+import { rich } from "./testing";
 
 const WINTER = YARDS.findIndex((yard) => yard.name === "Winter Yard");
 const { ice, snow } = YARDS[WINTER].frost!;
 const [ICY] = [...ice].sort((a, b) => b.to - b.from - (a.to - a.from));
 const [DRIFT] = [...snow].sort((a, b) => b.to - b.from - (a.to - a.from));
 const mid = (m: Mud) => (m.from + m.to) / 2;
-const rich = (map: number = WINTER): Game => ({ ...newGame(map), corn: 99999 });
 
-const at: PathPoint = { x: 0, y: 0, dx: 0, dy: 0 };
 /** The first place a brazier can go that melts the path at `d`. */
 function hearthFor(g: Game, lane: number, d: number) {
-  pointAt(pathOf(g.map, lane), d, at);
+  const at = pointAt(pathOf(g.map, lane), d);
   const { x, y } = at;
   for (let far = 42; far < BRAZIER.reach; far += 6)
     for (let a = 0; a < Math.PI * 2; a += 0.2) {
@@ -69,15 +72,15 @@ describe("ice", () => {
     const stuck = { slow: 0.5, slowUntil: 99999, sting: 0 };
     expect(on("fox", stuck)).toBeCloseTo(1 + SLIDE);
     expect(pace(newGame(WINTER), "fox", ICY.to + 10, stuck)).toBeCloseTo(0.5);
-    const g = rich();
+    const g = rich(WINTER);
     light(g, ICY.lane, mid(ICY));
     expect(pace(g, "fox", mid(ICY), stuck)).toBeCloseTo(0.5 * (1 - SLUSH));
   });
 
   it("still lets a raider be stunned, or stopped by Tom", () => {
     expect(on("fox", { stunUntil: 99999 })).toBeCloseTo(0);
-    const g = rich();
-    pointAt(pathOf(WINTER), mid(ICY), at);
+    const g = rich(WINTER);
+    const at = pointAt(pathOf(WINTER), mid(ICY));
     const tom = place(g, "tom", at.x, at.y)!;
     const r = lone(g, "fox", tom.d - 60);
     for (let i = 0; i < 3 * HZ; i++) step(g);
@@ -88,12 +91,12 @@ describe("ice", () => {
 
 describe("a brazier", () => {
   it("melts the ice within its reach, for as long as it stands", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const z = light(g, ICY.lane, mid(ICY));
     expect(underfoot(g, ICY.lane, mid(ICY))).toBe("slush");
     const path = pathOf(WINTER, ICY.lane);
     for (let d = ICY.from; d <= ICY.to; d += 4) {
-      pointAt(path, d, at);
+      const at = pointAt(path, d);
       expect(underfoot(g, ICY.lane, d)).toBe(Math.hypot(at.x - z.x, at.y - z.y) <= BRAZIER.reach ? "slush" : "ice");
     }
     expect(pace({ ...structuredClone(g) }, "fox", mid(ICY))).toBeCloseTo(1 - SLUSH);
@@ -103,7 +106,7 @@ describe("a brazier", () => {
   });
 
   it("does nothing to path that was never frozen, and says so", () => {
-    const g = rich();
+    const g = rich(WINTER);
     light(g, ICY.lane, mid(ICY));
     expect(underfoot(g, 0, 0)).toBe(null);
     const bare = brazierSpot(g, BOUNDS.x0 + 5, BOUNDS.y1 - 5);
@@ -112,7 +115,7 @@ describe("a brazier", () => {
   });
 
   it("tells beforehand exactly what it will melt", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const spot = hearthFor(g, ICY.lane, ICY.from + 20);
     const told = meltedFrom(WINTER, spot);
     putBrazier(g, spot.x, spot.y);
@@ -125,10 +128,10 @@ describe("a brazier", () => {
       expect(isWinter(map)).toBe(!!yard.frost);
       if (!yard.frost) expect(putBrazier(rich(map), 500, 400)).toBeNull();
     });
-    const g = rich();
+    const g = rich(WINTER);
     const all = [...ice, ...snow];
     for (let i = 0; i < BRAZIER.most; i++) expect(light(g, 0, mid(all[i]))).toBeTruthy();
-    const spot = hearthFor(rich(), 0, all[3] ? mid(all[3]) : ICY.from);
+    const spot = hearthFor(rich(WINTER), 0, all[3] ? mid(all[3]) : ICY.from);
     expect(brazierSpot(g, spot.x, spot.y).ok).toBe(false);
     expect(putBrazier(g, spot.x, spot.y)).toBeNull();
     expect(g.braziers).toHaveLength(BRAZIER.most);
@@ -163,7 +166,7 @@ describe("a brazier", () => {
   });
 
   it("is nobody's bird: it is not sold as one, and does not count towards the size of a flock", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const z = light(g, ICY.lane, mid(ICY));
     expect(sell(g, z.id)).toBe(false);
     expect(g.towers).toEqual([]);
@@ -172,7 +175,7 @@ describe("a brazier", () => {
   });
 
   it("takes up as much room as a bird, both ways about", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const { x, y } = light(g, ICY.lane, mid(ICY));
     for (const kind of ["henrietta", "ziggy", "goldie"] as FlockId[]) expect(spotFor(g, kind, x + 8, y - 8)).toMatchObject({ ok: false, why: "Too near the brazier" });
     const [other] = [0.3, 0.8, 1.3, 1.8, 2.3, 2.8, 3.3, 3.8, 4.3, 4.8, 5.3, 5.8]
@@ -185,10 +188,10 @@ describe("a brazier", () => {
   });
 
   it("goes only on the grass, and never where it would keep a bird off a bale", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const [pond] = YARDS[WINTER].ponds;
     expect(brazierSpot(g, pond.x, pond.y).ok).toBe(false);
-    pointAt(pathOf(WINTER), mid(ICY), at);
+    const at = pointAt(pathOf(WINTER), mid(ICY));
     expect(brazierSpot(g, at.x, at.y)).toMatchObject({ ok: false, why: "Not on the path" });
     expect(brazierSpot(g, 20, 300).ok).toBe(false);
     for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 9)
@@ -202,7 +205,7 @@ describe("a brazier", () => {
 
 describe("Shelly in the snow", () => {
   function dig(g: Game, d: number) {
-    pointAt(pathOf(WINTER, DRIFT.lane), d, at);
+    const at = pointAt(pathOf(WINTER, DRIFT.lane), d);
     const b = place(g, "shelly", at.x, at.y)!;
     b.age = SHELLY_DIG * HZ;
     return b;
@@ -215,7 +218,7 @@ describe("Shelly in the snow", () => {
   }
 
   it("does not go off while she is under a drift, and is still there afterwards", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const b = dig(g, mid(DRIFT));
     expect(isBuried(g, b)).toBe(true);
     expect(walkOver(g, b.d)).toBe(false);
@@ -223,19 +226,19 @@ describe("Shelly in the snow", () => {
   });
 
   it("goes off beside a brazier, and on ice, and where there is neither", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const b = dig(g, mid(DRIFT));
     light(g, DRIFT.lane, b.d);
     expect(isBuried(g, b)).toBe(false);
     expect(walkOver(g, b.d)).toBe(true);
     for (const d of [mid(ICY), ICY.from - 20]) {
-      const h = rich();
+      const h = rich(WINTER);
       expect(walkOver(h, dig(h, d).d)).toBe(true);
     }
   });
 
   it("is snowed under again when the brazier is taken up", () => {
-    const g = rich();
+    const g = rich(WINTER);
     const b = dig(g, mid(DRIFT));
     const z = light(g, DRIFT.lane, b.d);
     takeUp(g, z.id);
@@ -256,10 +259,10 @@ describe("a yard in winter", () => {
         expect(m.from).toBeGreaterThan(150);
         expect(m.to).toBeGreaterThan(m.from + 40);
         expect(m.to).toBeLessThan(path.length - 110);
-        pointAt(path, m.from, at);
+        const at = pointAt(path, m.from);
         const { dx, dy } = at;
         for (let d = m.from; d <= m.to; d += 4) {
-          pointAt(path, d, at);
+          const at = pointAt(path, d);
           expect(at.dx * dx + at.dy * dy).toBeGreaterThan(0.99);
         }
         for (const other of [...all, ...yard.mud]) if (other !== m && other.lane === m.lane) expect(other.to < m.from || other.from > m.to).toBe(true);
@@ -268,7 +271,7 @@ describe("a yard in winter", () => {
   });
 
   it("can have any of it melted by somebody", () => {
-    for (const m of [...ice, ...snow]) for (let d = m.from; d <= m.to; d += 20) expect(hearthFor(rich(), m.lane, d).ok).toBe(true);
+    for (const m of [...ice, ...snow]) for (let d = m.from; d <= m.to; d += 20) expect(hearthFor(rich(WINTER), m.lane, d).ok).toBe(true);
   });
 
   /** Puts these down as the corn comes in, and holds rounds up to `last`. */
@@ -296,7 +299,7 @@ describe("a yard in winter", () => {
   it("goes better for a flock beside the ice with a brazier than without", () => {
     // Against rounds that are written here, so that it does not matter what the real ones are.
     const lost = (fire: boolean) => {
-      const g = rich();
+      const g = rich(WINTER);
       g.eggs = 9999;
       place(g, "clover", 470, 290);
       for (const [x, y] of [[560, 370], [420, 360]]) place(g, "henrietta", x, y);
@@ -314,7 +317,7 @@ describe("a yard in winter", () => {
 
 describe("a game with a brazier in it", () => {
   function begun(): Game {
-    const g = rich();
+    const g = rich(WINTER);
     place(g, "henrietta", 470, 290);
     place(g, "clover", 500, 430);
     putBrazier(g, 600, 310);

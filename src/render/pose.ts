@@ -1,8 +1,8 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
-import { isFlying, isUnder } from "../game/engine";
 import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
+import { isFlying, isUnder } from "../game/state";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
 import { awayPose } from "./sorties";
 import { SIZE, STILL, drawRaider, raiderHeight, type RaiderPose } from "./critters";

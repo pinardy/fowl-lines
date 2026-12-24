@@ -1,0 +1,30 @@
+import type { Bird, Coming, Game, Raider, Stats } from "./types";
+import { PLAIN } from "./flock";
+import { NEW_BIRD, NEW_RAIDER, newGame } from "./fresh";
+import { isRule } from "./honours";
+import { mendMarket, openMarket } from "./market";
+import { restat } from "./restat";
+
+const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
+
+/** A bird that was written down. One under a raccoon's arm is as much a bird as the rest. */
+const wake = (b: Bird): Bird => fill<Bird>(NEW_BIRD, b);
+
+/** A game that was written down, perhaps by an older version, with whatever has been added to games since filled in. */
+export function revive(kept: Game): Game {
+  const g: Game = { ...newGame(kept.map), ...kept, events: [] };
+  // Nobody was keeping count for the medals in an old game, so it cannot say it never lost an egg.
+  g.watched = kept.watched === true;
+  g.rules = (kept.rules ?? []).filter(isRule);
+  const round = g.round + 1;
+  g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
+  g.raiders = kept.raiders.map((r) => fill<Raider>({ ...NEW_RAIDER, round }, r));
+  for (const r of g.raiders) if (r.bird) r.bird = wake(r.bird);
+  g.towers = kept.towers.map(wake);
+  g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
+  mendMarket(g);
+  restat(g);
+  openMarket(g);
+  g.events = [];
+  return g;
+}
