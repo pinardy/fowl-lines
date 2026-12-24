@@ -1,5 +1,6 @@
 import type { Aim, Bird, Coming, FlockId, Game, Lob, PathPoint, Point, Raider, RuleId, Shot, Spot, Stats } from "./types";
 import { ABILITIES, tickAbilities } from "./abilities";
+import { nibble, rollCart, sendCart } from "./cart";
 import { baleNear, hayShare, inDark, liftOf, mudShare, DARK } from "./ground";
 import { FLOCK, PEPPER_FUSE, PLAIN, SCRATCHES, SCRATCH_EVERY, SELL_BACK, SHELLY_DIG, canUpgrade, statsOf } from "./flock";
 import { SWIFT, halved, isFull, isRule, medalsFor } from "./honours";
@@ -7,6 +8,7 @@ import { eggsOut, flee, grab, heading, litterOf, progress, pushedBack, recover, 
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { BUCKET_HP, RAIDERS } from "./raiders";
 import { HZ, queueFor, roundPay, toughness } from "./rounds";
+import { moonPace, setPieceOf } from "./setpieces";
 import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestLane, pathOf, pointAt } from "./yards";
 
 // The rules. A game is plain data that `step` moves on by one tick, so it can be saved as it stands.
@@ -58,6 +60,7 @@ export function newGame(map: number, rules: readonly RuleId[] = []): Game {
     seed: 1,
     seenOff: 0,
     sent: 0,
+    cart: null,
     rules: [...rules],
     eggsLost: 0,
     goldie: false,
@@ -286,6 +289,10 @@ function callRound(g: Game, round: number, early?: number) {
     // Tom only gets his breath back in the quiet, or calling a round would be a way to heal him in the thick of it.
     if (b.s.mend && quiet) b.hp = b.s.hp;
   }
+  const piece = setPieceOf(g.map, round);
+  if (piece === "cart") sendCart(g, round);
+  // How far everybody sees may have changed with the weather.
+  else if (piece) restat(g);
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
 }
 
@@ -481,6 +488,8 @@ function blast(g: Game, x: number, y: number, radius: number, dmg: number, how: 
 function moveRaiders(g: Game) {
   const toms = g.towers.filter((b) => b.kind === "tom");
   const pace = g.rules.includes("swift") ? SWIFT : 1;
+  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r));
+  const crawl = g.cart?.v ?? 0;
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
     const def = RAIDERS[r.kind];
@@ -520,7 +529,7 @@ function moveRaiders(g: Game) {
       }
     }
     // How far it gets this tick.
-    let v = (def.speed / HZ) * pace;
+    let v = (def.speed / HZ) * pace * moonPace(g.map, r);
     if (r.dash > 0) v *= 4;
     else if (r.slowUntil > g.tick) v *= 1 - r.slow;
     if (def.flies && r.shownUntil > g.tick) v *= 0.6;
@@ -551,6 +560,9 @@ function moveRaiders(g: Game) {
           if (inWay.s.knock) shove(g, r, inWay.s.knock);
         }
       }
+    } else if (g.cart && v > 0 && thieves.includes(r)) {
+      v = Math.min(v, crawl);
+      nibble(g, r);
     } else r.bite = -1;
     r.v = v * way;
     r.d += r.v;
@@ -900,6 +912,7 @@ export function step(g: Game) {
 function settle(g: Game) {
   const last = latestRound(g);
   const clear = !g.queue.length && !g.raiders.length;
+  const from = g.round;
   // Anybody at all holds up the last round out, whichever they came with.
   while (g.round < last && (clear || (g.round + 1 < last && !isAbout(g, g.round + 1)))) {
     g.round++;
@@ -912,11 +925,18 @@ function settle(g: Game) {
     }
     g.events.push({ t: "held", n: g.round, bonus });
   }
-  if (!clear) return;
-  g.shots.length = 0;
-  if (g.round === ROUNDS && !g.onward) {
-    g.phase = "won";
-    g.medals = medalsFor(g);
-    g.events.push({ t: "won" });
-  } else g.phase = "build";
+  if (clear) {
+    g.shots.length = 0;
+    if (g.round === ROUNDS && !g.onward) {
+      g.phase = "won";
+      g.medals = medalsFor(g);
+      g.events.push({ t: "won" });
+    } else g.phase = "build";
+  }
+  // The fog lifts with the round it came with.
+  for (let round = from + 1; round <= g.round; round++)
+    if (setPieceOf(g.map, round)) {
+      restat(g);
+      break;
+    }
 }

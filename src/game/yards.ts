@@ -100,7 +100,7 @@ export const YARDS: readonly Yard[] = [
     corn: 600,
     eggs: 20,
     blurb: "Two gaps in the hedge, and one henhouse. Mind both.",
-    tip: "Raiders come both ways here, turn and turn about. A chicken in the middle can reach both paths.",
+    tip: "Look by each gap to see who is coming that way. A chicken in the middle can reach both paths.",
     // Side by side through the middle, or half the flock would never have anything to do.
     lanes: [
       [

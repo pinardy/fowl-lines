@@ -1,8 +1,9 @@
-import type { Bird, Breed, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
+import type { Bird, Breed, Cart, FlockId, Game, PathPoint, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
 import { SWAT_REACH, isFlying, isUnder, statsAt } from "../game/engine";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
-import { liftOf, lightOf, onBale } from "../game/ground";
+import { isDim, liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
+import { isOn } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
@@ -14,6 +15,7 @@ import { drawBaleRing } from "./ground";
 import type { Particles } from "./particles";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawHaze, drawWhiff } from "./reek";
+import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
@@ -57,7 +59,8 @@ function drawReach(ctx: Ctx, x: number, y: number, r: number, ok: boolean, tick:
 function reachOf(g: Game, kind: FlockId, spot: Spot): { reach: number; note: string } {
   const { s, dark } = statsAt(g, kind, spot);
   const hay = s.range > 0 && onBale(g.map, { kind, x: spot.x, y: spot.y });
-  return { reach: s.range || s.splash || 0, note: hay ? (dark ? "On hay, but in the dark" : "On hay: reaches further") : dark ? "In the dark: shorter reach" : "" };
+  const murk = isOn(g, "fog") ? "fog" : "dark";
+  return { reach: s.range || s.splash || 0, note: hay ? (dark ? `On hay, but in the ${murk}` : "On hay: reaches further") : dark ? `In the ${murk}: shorter reach` : "" };
 }
 
 // Pictures are kept under a number. The top part of it says what sort of thing it is, and the rest which one,
@@ -331,14 +334,16 @@ function shotSprite(g: Game, shot: Shot): Sprite {
   });
 }
 
-/** The yard with every lantern's light on it, and the dark round them at night, painted again only when one is put down, sold or turned up. */
+/** The yard with every lantern's light on it, and the dark round them at night, or the fog, painted again only when one is put down, sold or turned up. */
 function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
+  const fog = isOn(g, "fog");
+  const night = !fog && isDim(g);
   let lamps = "";
   for (const b of g.towers) {
     if (b.kind === "dot") lamps += `${b.x},${b.y},${b.s.range},${lightOf(b)};`;
   }
-  const night = YARDS[g.map].time === "night";
-  if (!lamps && !night) return backdrop.back;
+  if (!lamps && !night && !fog) return backdrop.back;
+  lamps += fog ? "fog" : night ? "night" : "";
   if (!backdrop.lit) {
     const c = document.createElement("canvas");
     c.width = backdrop.back.width;
@@ -352,8 +357,8 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(backdrop.back, 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  if (night) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })));
-  const glow = lampGlow(g.map);
+  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : undefined);
+  const glow = Math.max(lampGlow(g.map), fog ? 0.2 : 0);
   for (const b of g.towers) {
     if (b.kind !== "dot") continue;
     const light = ctx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.s.range);
@@ -404,7 +409,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, view.tick, k);
   // Nearest the front last. What flies goes over everybody, and what is underground under them.
-  const things: { y: number; t?: Bird; r?: Raider }[] = [];
+  const things: { y: number; t?: Bird; r?: Raider; cart?: Cart }[] = [];
+  if (g.cart) things.push({ y: g.cart.y - 1, cart: g.cart });
   for (const b of g.towers) things.push({ y: b.y, t: b });
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
@@ -412,7 +418,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   }
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) {
-    if (thing.t) drawBird(ctx, g, thing.t, view);
+    if (thing.cart) drawCart(ctx, thing.cart);
+    else if (thing.t) drawBird(ctx, g, thing.t, view);
     else drawRaiderAt(ctx, g, thing.r!, view);
   }
   for (const b of g.towers) {
@@ -431,11 +438,13 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
     drawShot(ctx, "boot", bootSize(shot), shot.lob.t * (shot.lob.tx > shot.lob.sx ? 1 : -1));
     ctx.restore();
   }
+  if (isOn(g, "fog")) drawMist(ctx, view.tick);
   view.particles.draw(ctx, view.words);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   // The hedge goes over whatever is still coming out of it.
   ctx.drawImage(view.backdrop.front, Math.round(view.backdrop.frontX * k), 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawGaps(ctx, g);
   if (view.ghost?.show) {
     const { kind, spot } = view.ghost;
     const def = FLOCK[kind];

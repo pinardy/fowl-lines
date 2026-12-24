@@ -71,6 +71,19 @@ const SKIES: Record<Daylight, Sky> = {
   },
 };
 
+/** Any yard under a full moon: as blue as the night, but light enough to see right across. */
+const MOONLIT: Sky = {
+  ...SKIES.night,
+  stops: [
+    [0, "#1a2350"],
+    [1, "#5a72a8"],
+  ],
+  far: "#3a4a78",
+  near: "#2f4f62",
+  wash: "#a3b6ee",
+  cloud: "#5f70a4",
+};
+
 /** Cheap repeatable noise so scattered details stay put between repaints. */
 function scatter(seed: number) {
   let s = seed;
@@ -268,16 +281,16 @@ function tracePaths(ctx: Ctx, map: number) {
   }
 }
 
-/** Paints a whole yard, all but the hedge. */
-export function paintYard(ctx: Ctx, map: number) {
+/** Paints a whole yard, all but the hedge, as it always is or with a full moon up. */
+export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
-  const sky = SKIES[yard.time];
+  const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
   const light = ctx.createLinearGradient(0, 0, 0, HORIZON);
   for (const [stop, color] of sky.stops) light.addColorStop(stop, color);
   rect(ctx, 0, 0, w, HORIZON + 12, light);
-  if (yard.time === "night") {
+  if (moon || yard.time === "night") {
     ctx.fillStyle = CREAM;
     for (let i = 0; i < 46; i++) {
       const size = 0.7 + rnd() * 1.3;
@@ -285,8 +298,22 @@ export function paintYard(ctx: Ctx, map: number) {
       ctx.fillRect(rnd() * w, rnd() * HORIZON * 0.8, size, size);
     }
     ctx.globalAlpha = 1;
-    oval(ctx, w * 0.8, 22, 13, 13, "#f6efd4");
-    oval(ctx, w * 0.8 + 6, 19, 11, 11, sky.stops[0][1]);
+    if (!moon) {
+      oval(ctx, w * 0.8, 22, 13, 13, "#f6efd4");
+      oval(ctx, w * 0.8 + 6, 19, 11, 11, sky.stops[0][1]);
+    } else {
+      // Where the buttons do not cover it.
+      oval(ctx, w * 0.755, 23, 34, 34, "rgba(246,239,212,0.16)");
+      oval(ctx, w * 0.755, 23, 26, 26, "rgba(246,239,212,0.25)");
+      oval(ctx, w * 0.755, 23, 19, 19, "#fbf5dc");
+      for (const [dx, dy, r] of [
+        [-6, -4, 4],
+        [5, 3, 5],
+        [-4, 8, 2.6],
+        [7, -8, 2.4],
+      ])
+        oval(ctx, w * 0.755 + dx, 23 + dy, r, r * 0.9, "#e6dcb8");
+    }
   } else {
     const day = yard.time === "day";
     const sunX = w * (day ? 0.82 : 0.7);
@@ -388,9 +415,9 @@ function onPath(path: Path, x: number, y: number): boolean {
 }
 
 /** The hedge on the right, which the raiders come out from behind. */
-function paintHedge(ctx: Ctx, map: number) {
+function paintHedge(ctx: Ctx, map: number, moon: boolean) {
   const rnd = scatter(1234);
-  const [dark, light, tip] = SKIES[YARDS[map].time].hedge;
+  const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);
   for (let y = HORIZON - 20; y < HEIGHT + 30; y += 30) oval(ctx, HEDGE + 30 + rnd() * 10, y, 34 + rnd() * 8, 27 + rnd() * 6, dark);
   for (let y = HORIZON - 6; y < HEIGHT + 30; y += 34) {
@@ -407,14 +434,14 @@ const GLOOM = "rgba(9,12,40,0.42)";
 /** How much of a lantern's reach is properly lit, before it starts to fail. */
 const LIT_TO = 0.92;
 
-/** Lays the dark over a night yard, with a hole in it for each lantern. */
-export function paintGloom(ctx: Ctx, k: number, lamps: readonly { x: number; y: number; r: number }[]) {
+/** Lays the dark over a night yard, or something else instead, with a hole in it for each lantern. */
+export function paintGloom(ctx: Ctx, k: number, lamps: readonly { x: number; y: number; r: number }[], murk: string = GLOOM) {
   const c = document.createElement("canvas");
   c.width = Math.round(WIDTH * k);
   c.height = Math.round(HEIGHT * k);
   const dark = c.getContext("2d")!;
   dark.setTransform(k, 0, 0, k, 0, 0);
-  rect(dark, 0, HORIZON + 10, WIDTH, HEIGHT, GLOOM);
+  rect(dark, 0, HORIZON + 10, WIDTH, HEIGHT, murk);
   dark.globalCompositeOperation = "destination-out";
   for (const { x, y, r } of lamps) {
     const hole = dark.createRadialGradient(x, y, 0, x, y, r);
@@ -443,22 +470,25 @@ export interface Backdrop {
   lit?: { c: HTMLCanvasElement; lamps: string };
 }
 
+/** What a backdrop goes by, so that it is painted again when any of this changes. */
+export const backdropKey = (map: number, k: number, moon: boolean): string => `${map}:${k}${moon ? ":moon" : ""}`;
+
 /** Paints a yard at `k` pixels to the unit, to be copied to the screen every frame. */
-export function makeBackdrop(map: number, k: number): Backdrop {
+export function makeBackdrop(map: number, k: number, moon: boolean = false): Backdrop {
   const back = document.createElement("canvas");
   back.width = Math.round(WIDTH * k);
   back.height = Math.round(HEIGHT * k);
   const ctx = back.getContext("2d")!;
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  paintYard(ctx, map);
+  paintYard(ctx, map, moon);
   const frontX = HEDGE - 16;
   const front = document.createElement("canvas");
   front.width = Math.round((WIDTH - frontX) * k);
   front.height = back.height;
   const fctx = front.getContext("2d")!;
   fctx.setTransform(k, 0, 0, k, -frontX * k, 0);
-  paintHedge(fctx, map);
-  return { back, front, frontX, key: `${map}:${k}` };
+  paintHedge(fctx, map, moon);
+  return { back, front, frontX, key: backdropKey(map, k, moon) };
 }
 
 /** How strongly a lantern shows up, which depends on how dark it is. */

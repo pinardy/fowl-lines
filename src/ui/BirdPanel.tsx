@@ -2,6 +2,7 @@ import type { Aim, Bird, Game } from "../game/types";
 import { sellPrice } from "../game/engine";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
 import { DARK, HAY } from "../game/ground";
+import { isOn } from "../game/overlap";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { TrickCard } from "./Tricks";
@@ -50,7 +51,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, onClose, onUpgrade, on
       </div>
       {t.s.range > 0 && (dark || hay) && (
         <div className={`footing${dark ? " dark" : ""}`}>
-          {dark ? (hay ? "On hay, in the dark" : "In the dark") : "On hay"}
+          {dark ? `${hay ? "On hay, in" : "In"} the ${isOn(g, "fog") ? "fog" : "dark"}` : "On hay"}
           <b>{`${share > 0 ? "+" : "−"}${Math.abs(share)}% range`}</b>
         </div>
       )}

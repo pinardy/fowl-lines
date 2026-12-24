@@ -2140,3 +2140,39 @@ button:focus-visible {
 .phone:not(.roomy) .trick {
   min-height: 46px;
 }
+
+/* Slice "rounds": fog, a full moon and the corn cart. The label by who is next, and the chip while it is on. */
+.next .piece {
+  margin-right: 4px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.piece.fog {
+  background: #d5dfe5;
+  color: var(--ink);
+}
+
+.piece.moon {
+  background: #35427c;
+  color: #fbf5dc;
+}
+
+.piece.cart {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.chip.piece {
+  padding: 0 14px;
+  font-weight: 700;
+}
+
+.phone .next .piece {
+  font-size: 22px;
+}

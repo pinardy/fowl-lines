@@ -1,6 +1,7 @@
 import type { Coming, Game, Raider } from "./types";
 import { RAIDERS } from "./raiders";
 import { queueFor, roundPay } from "./rounds";
+import { setPieceOf, type SetPieceId } from "./setpieces";
 import { ROUNDS } from "./yards";
 import { halved } from "./honours";
 
@@ -21,6 +22,16 @@ export const latestRound = (g: Game): number => (g.phase === "wave" ? Math.max(g
 export function roundsOut(g: Game): [first: number, last: number] {
   const last = Math.max(1, latestRound(g));
   return [g.phase === "wave" ? g.round + 1 : last, last];
+}
+
+/**
+ * Whether fog, say, is down now. A set piece is on from when its round is sent until that round is held, whatever else is
+ * out by then, so two can be on together.
+ */
+export function isOn(g: Game, piece: SetPieceId): boolean {
+  if (g.phase !== "wave") return false;
+  for (let round = g.round + 1; round <= latestRound(g); round++) if (setPieceOf(g.map, round) === piece) return true;
+  return false;
 }
 
 /** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */

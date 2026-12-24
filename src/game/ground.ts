@@ -1,5 +1,6 @@
 import type { Bird, FlockId, Game, Point, Raider } from "./types";
 import { FLOCK } from "./flock";
+import { isOn } from "./overlap";
 import { RAIDERS } from "./raiders";
 import { BIRD_ROOM, YARDS } from "./yards";
 
@@ -20,9 +21,12 @@ const NEEDS_NO_LIGHT: readonly FlockId[] = ["dot", "rusty"];
 /** How far a Dot's light goes for whoever has to see by it, which is everywhere while her flare is up. */
 export const lightOf = (dot: Bird): number => (dot.power > 0 ? 2000 : dot.s.range);
 
-/** Whether a bird is losing range to the dark. A stunned Dot drops nothing: her lantern stays lit. */
+/** Whether it is hard to see in this yard just now: for fog, or for the dark if there is no full moon. */
+export const isDim = (g: Game): boolean => isOn(g, "fog") || (YARDS[g.map].time === "night" && !isOn(g, "moon"));
+
+/** Whether a bird is losing range to the dark, or to fog, which is the same to her. A stunned Dot drops nothing: her lantern stays lit. */
 export function inDark(g: Game, b: Bird): boolean {
-  if (YARDS[g.map].time !== "night" || !b.s.range || NEEDS_NO_LIGHT.includes(b.kind)) return false;
+  if (!b.s.range || NEEDS_NO_LIGHT.includes(b.kind) || !isDim(g)) return false;
   return !g.towers.some((dot) => dot.kind === "dot" && Math.hypot(dot.x - b.x, dot.y - b.y) <= lightOf(dot));
 }
 
