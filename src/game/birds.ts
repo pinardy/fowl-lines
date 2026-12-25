@@ -1,4 +1,5 @@
 import type { Aim, Bird, FlockId, Game, Spot } from "./types";
+import { inBed } from "./beds";
 import { FLOCK, SCRATCH_EVERY, SELL_BACK, canUpgrade, statsOf } from "./flock";
 import { nearGate } from "./fork";
 import { NEW_BIRD } from "./fresh";
@@ -57,6 +58,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
     if (nearGate(g.map, spot)) return { ...spot, why: "Too near the gate" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
+    if (inBed(g.map, x, y)) return { ...spot, why: "Not on the vegetables" };
     if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
   const why = inTheWay(g, kind, x, y);

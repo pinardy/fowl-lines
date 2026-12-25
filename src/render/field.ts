@@ -3,6 +3,7 @@ import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { paintBarn, paintHay } from "./barn";
+import { paintBeds } from "./beds";
 import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
 import { paintFord, paintRiver } from "./river";
@@ -150,6 +151,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
   henhouse(ctx, paths[0].ys[paths[0].n - 1]);
+  paintBeds(ctx, map);
   if (sky.wash) washOver(ctx, sky.wash, 0, ground);
 }
 

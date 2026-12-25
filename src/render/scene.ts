@@ -17,6 +17,7 @@ import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
+import { cropThings, drawBedRings } from "./beds";
 import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
 import { drawChicken, flashPalette } from "./chicken";
 import { SUNK, drawClutch } from "./clutch";
@@ -536,6 +537,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   drawRoute(ctx, g);
   drawLamps(ctx, g, tick);
   drawWayOpen(ctx, g, tick);
+  drawBedRings(ctx, g, him && (!straw?.show || straw.ok) ? him : null, tick);
   if (ghost && FLOCK[ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
       if (!g.towers.some((b) => onBale(g.map, b) && Math.hypot(b.x - bale.x, b.y - bale.y) < 40)) drawBaleRing(ctx, bale, tick);
@@ -578,6 +580,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawBrazier(ctx, z, tick);
     });
   things.push(...gateThings(ctx, g, view.now));
+  things.push(...cropThings(ctx, g, k, tick, view.now, washOf(g.map, isOn(g, "moon"))));
   const him = g.scarecrow;
   if (him)
     add(him.y, () => {

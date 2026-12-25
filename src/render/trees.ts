@@ -99,7 +99,7 @@ export function paintTrees(ctx: Ctx, map: number) {
 const TREE = 25 << 20;
 
 /** Puts a picture in the same light as the backdrop, which has had `wash` multiplied over it, and `murk` laid on top in fog. */
-function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
+export function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
   const { canvas } = ctx;
   const plain = blank(canvas.width, canvas.height);
   plain.drawImage(canvas, 0, 0);

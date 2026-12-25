@@ -1,4 +1,5 @@
 import type { Game } from "./types";
+import { harvest } from "./beds";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
 import { isPromoted } from "./hands";
@@ -160,6 +161,7 @@ function settle(g: Game) {
     if (marketAfter(g, g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
   }
+  if (g.round > from) harvest(g, from + 1);
   if (clear) {
     g.shots.length = 0;
     g.fallen.length = 0;

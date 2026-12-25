@@ -3,6 +3,7 @@ import type { FlockId, RaiderId } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { paintBeams } from "../render/barn";
+import { paintCrops } from "../render/beds";
 import { RIGS } from "../render/chicken";
 import { paintYard } from "../render/field";
 import { paintGate } from "../render/gate";
@@ -95,6 +96,7 @@ export const YardPicture = memo(function YardPicture({ map, w, first }: { map: n
       paintYard(ctx, map);
       paintBeams(ctx, map);
       paintGate(ctx, map);
+      paintCrops(ctx, map);
     };
     if (first) waiting.unshift(paint);
     else waiting.push(paint);

@@ -6,6 +6,7 @@ import { queenie } from "./queenie";
 import { beaver } from "./beaver";
 import { boar } from "./boar";
 import { billhook } from "./billhook";
+import { burdock, burdockPace, startled } from "./burdock";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
@@ -67,6 +68,7 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   beaver,
   whitewolf,
   billhook,
+  burdock,
 };
 
 /** Knocked out of whatever he was about to do. He has to work himself up to it all over again. */
@@ -78,12 +80,14 @@ function putOff(_: Game, r: Raider) {
 export const BOSS_DAZED: typeof BOSS_TURNS = {
   boar: putOff,
   whitewolf: putOff,
+  burdock: startled,
 };
 
 /** What the pace of some of them is multiplied by, for what they are up to. */
 export const BOSS_PACE: Partial<Record<RaiderId, (g: Game, r: Raider) => number>> = {
   moth: mothPace,
   lynx: lynxPace,
+  burdock: burdockPace,
 };
 
 /** How far off somebody can be got at by one who is winding up, for the ring that warns of it. */

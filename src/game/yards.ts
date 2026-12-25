@@ -354,6 +354,42 @@ export const YARDS: readonly Yard[] = [
     mud: [{ lane: 0, from: 760, to: 920 }],
     gate: { x: 642, y: 360, post: 44 },
   },
+  {
+    name: "Kitchen Garden",
+    grade: "Medium",
+    time: "day",
+    corn: 260,
+    eggs: 20,
+    blurb: "Vegetables pay corn, if nobody eats them.",
+    tip: "Raiders stop to eat from the beds. What is left pays corn.",
+    lanes: [
+      [
+        [1070, 230],
+        [270, 230],
+        [270, 415],
+        [800, 415],
+        [800, 600],
+        [40, 600],
+      ],
+    ],
+    // Beside a bed, to show what he is for.
+    scarecrow: { x: 700, y: 492 },
+    ponds: [{ x: 898, y: 480, rx: 48, ry: 60 }],
+    bales: [
+      { x: 636, y: 322 },
+      { x: 350, y: 322 },
+      { x: 440, y: 506 },
+    ],
+    mud: [],
+    // Low ones below the path and tall ones above it, so that nobody on it is hidden.
+    beds: [
+      { crop: "cabbage", x: 806, y: 298, across: 4, down: 3 },
+      { crop: "strawberry", x: 476, y: 298, across: 4, down: 3 },
+      { crop: "pumpkin", x: 184, y: 330, across: 3, down: 4 },
+      { crop: "carrot", x: 606, y: 483, across: 4, down: 3 },
+      { crop: "bean", x: 290, y: 536, across: 4, down: 3 },
+    ],
+  },
 ];
 
 /** Rounds to hold to win a yard. */

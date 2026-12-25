@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { freshBeds } from "./beds";
 import { findTwin } from "./lynx";
 import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
@@ -52,6 +53,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     sat: 0,
     gift: null,
     scarecrow: newScarecrow(map),
+    beds: freshBeds(map),
     events: [],
   };
 }
@@ -118,6 +120,8 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   curls: 0,
   beak: 0,
   balk: 0,
+  table: -1,
+  fed: 0,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

@@ -1,6 +1,6 @@
 import type { Game, Season } from "./types";
 import { RAIDERS } from "./raiders";
-import { queueFor, roundPay, toughness } from "./rounds";
+import { bedPay, queueFor, roundPay, toughness } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
 
 // The rounds of a game. An ordinary one plays all of its yard's own rounds, one after another. In a season (season.ts)
@@ -68,5 +68,13 @@ export function payIn(g: Game, n: number): number {
   return pay;
 }
 
+/** The same for one vegetable bed, in a yard that has them. */
+export function bedsMadeUp(from: number, to: number): number {
+  let corn = 0;
+  for (let own = from; own <= to; own++) corn += bedPay(own);
+  return Math.round(corn * MADE_UP);
+}
+
 /** What a leg begins with: what its yard always does, and something for the rounds before its first. */
-export const legCorn = (map: number, season: Season): number => YARDS[map].corn + madeUp(map, 1, legRounds(season)[0] - 1);
+export const legCorn = (map: number, season: Season): number =>
+  YARDS[map].corn + madeUp(map, 1, legRounds(season)[0] - 1) + (YARDS[map].beds?.length ?? 0) * bedsMadeUp(1, legRounds(season)[0] - 1);
