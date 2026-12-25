@@ -285,25 +285,25 @@ describe("the corn cart", () => {
     }
   });
 
-  it("has a little time to itself, and then somebody on its path who can catch it up", () => {
-    for (const map of MAPS)
-      for (const round of upTo(ROUNDS + 60)) {
-        if (setPieceOf(map, round) !== "cart") continue;
-        const queue = queueFor(map, round, 0);
-        expect(queue[0].at).toBeGreaterThan(HEAD_START * HZ);
-        const lane = cartLane(map, round);
-        const g = before(map, round);
-        g.onward = true;
-        sendRound(g);
-        expect(g.cart).toMatchObject({ lane, load: loadOf(round) });
-        // With nobody to defend it, some of it goes.
-        const { full } = g.cart!;
-        g.eggs = 1e6;
-        const corn = g.corn;
-        for (let i = 0; i < HZ * 120 && g.cart; i++) step(g);
-        expect(g.cart).toBeNull();
-        expect(g.corn - corn).toBeLessThan(full);
-      }
+  // One yard to a test, as there is a lot of it.
+  it.each(MAPS.map((map) => [YARDS[map].name, map] as const))("has a little time to itself in %s, and then somebody on its path who can catch it up", (_, map) => {
+    for (const round of upTo(ROUNDS + 60)) {
+      if (setPieceOf(map, round) !== "cart") continue;
+      const queue = queueFor(map, round, 0);
+      expect(queue[0].at).toBeGreaterThan(HEAD_START * HZ);
+      const lane = cartLane(map, round);
+      const g = before(map, round);
+      g.onward = true;
+      sendRound(g);
+      expect(g.cart).toMatchObject({ lane, load: loadOf(round) });
+      // With nobody to defend it, some of it goes.
+      const { full } = g.cart!;
+      g.eggs = 1e6;
+      const corn = g.corn;
+      for (let i = 0; i < HZ * 120 && g.cart; i++) step(g);
+      expect(g.cart).toBeNull();
+      expect(g.corn - corn).toBeLessThan(full);
+    }
   });
 
   it("is robbed by whoever is beside it on foot, who get no further than it does", () => {

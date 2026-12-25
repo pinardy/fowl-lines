@@ -12,11 +12,11 @@ import { inDark, onBale } from "../game/ground";
 import { birdCost, canBuy, stepCost } from "../game/market";
 import { toGo } from "../game/mischief";
 import { headsLeft } from "../game/overlap";
-import type { Puzzle } from "../game/puzzles";
+import { isBookOpen, type Puzzle } from "../game/puzzles";
 import { canPickUp, newPuzzle, pickUp } from "../game/puzzling";
 import { rainsIn } from "../game/river";
 import type { Heads } from "../game/rounds";
-import { birdOf, raiderOf } from "../game/state";
+import { birdOf, raiderOf, withRiders } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
@@ -31,6 +31,7 @@ import { GateButton } from "./Gate";
 import { Corn, Icon } from "./Icons";
 import { Medal } from "./Medals";
 import { hear, sound } from "./noises";
+import { tapped } from "./Pair";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 import { RaiderPanel } from "./RaiderPanel";
 import { STRAWMAN, ScarecrowPanel } from "./Scarecrow";
@@ -180,6 +181,8 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   const [speed, setSpeed] = useState(1);
   const [sheet, setSheet] = useState<"won" | "lost" | null>(null);
   const [told, setTold] = useState(false);
+  /** Whether the second book was still shut, in case this is what opens it. */
+  const [shut] = useState(() => !isBookOpen(1, store.solved));
   const g = game.current;
   const busy = g.phase !== "build";
 
@@ -189,8 +192,9 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
     speed,
     onHold: () => setSelected(0),
     onTap(id) {
-      if (id && id !== selected) sound("tap");
-      setSelected(id);
+      const who = tapped(game.current, id, selected);
+      if (who && who !== selected) sound("tap");
+      setSelected(who);
     },
     onChange: redraw,
   });
@@ -210,7 +214,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   useLoop({ game, canvas, particles, pointer, sheet, frozen: false, speed, selected, placing, moving, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
-    if (selected && selected !== HIM && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
+    if (selected && selected !== HIM && ![...withRiders(g.towers), ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   useEffect(() => setMuted(store.muted), [store.muted]);
   useEffect(() => startMusic(YARDS[g.map].time), [g.map]);
@@ -248,7 +252,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   const doKind = (kind: FlockId) =>
     trickDone(
       useKind(g, kind),
-      g.towers.find((b) => b.kind === kind && !heldBack(g, b)),
+      withRiders(g.towers).find((b) => b.kind === kind && !heldBack(g, b)),
     );
   const swingGate = () => {
     unlockAudio();
@@ -407,6 +411,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
           <div className={`sheet puzzle-end ${sheet}`} role="dialog" aria-label={sheet === "won" ? "Solved" : "Not this time"}>
             {sheet === "won" ? <Medal id="held" size={84} /> : <RaiderPicture kind={p.face[1]} w={150} h={104} />}
             <h2>{sheet === "won" ? "Solved!" : "Whoops!"}</h2>
+            {sheet === "won" && shut && isBookOpen(1, store.solved) && <p>Book 2 is open.</p>}
             {sheet === "lost" && (
               <button className="big" onClick={again} autoFocus>
                 Try again

@@ -23,7 +23,7 @@ import { copy as out, run, until } from "./testing";
 
 /** A round under way with nobody in it but these, each so far along a path. */
 function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number][]): Game {
-  const g = newGame(map);
+  const g = { ...newGame(map), golden: false };
   g.corn = 1e6;
   sendRound(g);
   g.queue = raiders.map(([kind, , lane = 0]) => ({ kind, at: 0, round: 1, lane }));

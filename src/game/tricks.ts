@@ -4,7 +4,7 @@ import { failDare } from "./dared";
 import { LONG_REST } from "./perks";
 import { restat } from "./restat";
 import { HZ } from "./rounds";
-import { birdOf, feetOf, has } from "./state";
+import { birdOf, feetOf, has, withRiders } from "./state";
 import { ringAt } from "./wind";
 
 // Doing the tricks in abilities.ts, and the rest that comes after.
@@ -40,7 +40,7 @@ export function useAbility(g: Game, id: number): boolean {
 export function useKind(g: Game, kind: FlockId): boolean {
   const reach = ABILITIES[kind]?.reach;
   if (!reach) return false;
-  return g.towers
+  return withRiders(g.towers)
     .filter((b) => b.kind === kind && !heldBack(g, b))
     .map((b) => ({ b, near: inReach(g, b, reach(b)).length }))
     .sort((a, b) => b.near - a.near || a.b.id - b.b.id)
@@ -50,7 +50,7 @@ export function useKind(g: Game, kind: FlockId): boolean {
 /** Counts everybody's rest down by a tick. */
 export function tickAbilities(g: Game) {
   let over = false;
-  for (const b of g.towers) {
+  for (const b of withRiders(g.towers)) {
     if (b.rest > 0) b.rest = Math.max(0, b.rest - 1 - b.s.haste);
     if (b.power <= 0 || --b.power > 0) continue;
     if (b.kind === "pip") b.stunUntil = Math.max(b.stunUntil, g.tick + PUFFED * HZ);

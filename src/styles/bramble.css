@@ -1,0 +1,10 @@
+/* The sheepdog's button lies over her in the yard, and is the size of a thumb and not of a dog. */
+.bramble {
+  position: absolute;
+  width: 104px;
+  height: 92px;
+  margin: -46px 0 0 -52px;
+  border-radius: 40px;
+  background: none;
+  touch-action: none;
+}

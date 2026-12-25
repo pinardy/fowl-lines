@@ -4,7 +4,8 @@ import { legRounds, lastRound, ownRound } from "./legs";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
-import { YARDS } from "./yards";
+import { boutNow, isRush, LINE_UP, saysOf } from "./rush";
+import { YARDS, isField } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -56,7 +57,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "goose"], ahead: 1 },
   sow: {
     text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
-    bring: ["duke", "puddles", "pepper"],
+    bring: ["turkey", "duke", "puddles"],
     ahead: 1,
   },
   ratking: {
@@ -148,6 +149,9 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  ferret: { text: "Goes under from hole to hole. Guard the far one.", bring: ["tom", "goose", "clover"], ahead: 1 },
+  goat: { text: "Eats a hay bale, unless you see her off in time.", bring: ["duke", "rusty", "goose"], ahead: 1 },
+  cuckoo: { text: "Her egg keeps a chicken from throwing. Tap it off.", bring: ["dot", "owl", "ziggy"], ahead: 1 },
   whitewolf: {
     text: "The last boss. He freezes the path behind him, and the others slide in fast. Braziers melt it, and a stun stops his howl.",
     bring: ["ziggy", "duke", "rusty"],
@@ -163,7 +167,8 @@ const firsts = new Map<string, Map<RaiderId, number>>();
 /** The round each kind of raider is first seen in, in one yard, or in a leg of a season there. */
 function firstsIn(map: number, season: Season | null = null): Map<RaiderId, number> {
   const key = `${map}${season ? `:${legRounds(season)}` : ""}`;
-  let all = firsts.get(key);
+  // An open field has the same number again for other fences, and who comes hangs on what is in it.
+  let all = isField(map) ? undefined : firsts.get(key);
   if (all) return all;
   firsts.set(key, (all = new Map()));
   for (let round = lastRound({ season }); round >= 1; round--)
@@ -199,8 +204,23 @@ export interface Warning {
 /** What a warning is remembered by, once it has been put away. */
 export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.kind}:${w.round}`;
 
+/** In a boss rush it is only ever about who is next: the boss, and whoever comes along with him that nobody here can do a thing about. */
+function rushWarnings(g: Game, read: ReadonlySet<string>): Warning[] {
+  const round = boutNow(g);
+  const boss = LINE_UP[round - 1];
+  return RAIDER_ORDER.filter((kind) => kindsIn(g.map, round).includes(kind) && (kind === boss || (ADVICE[kind]?.grave && !RAIDERS[kind].boss)))
+    .map((kind): Warning => {
+      const bring = bringFor(kind).map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
+      const ready = bring.some((b) => b.have);
+      return { kind, round, next: true, text: kind === boss ? saysOf(round) : ADVICE[kind]!.text, bring, ready, wait: !ready };
+    })
+    .filter((w) => (w.kind === boss || !w.ready) && !read.has(warningKey(w)))
+    .sort((a, b) => Number(b.kind === boss) - Number(a.kind === boss));
+}
+
 /** What to warn about now, given the raiders already met and the warnings already put away. */
 export function warnings(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
+  if (isRush(g)) return g.phase === "build" ? rushWarnings(g, read) : [];
   const soonest = latestRound(g) + 1;
   const out: Warning[] = [];
   for (const kind of RAIDER_ORDER) {

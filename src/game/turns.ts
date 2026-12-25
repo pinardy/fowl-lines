@@ -1,18 +1,21 @@
 import type { Bird, Game } from "./types";
 import { pickTarget } from "./aim";
 import { blast, crow } from "./blows";
+import { isBroody } from "./cuckoo";
 import { isAsleep } from "./dared";
 import { FLOCK, PEPPER_FUSE, SCRATCH_EVERY, SHELLY_DIG } from "./flock";
 import { between } from "./fork";
 import { shareLunch } from "./friends";
 import { isBuried } from "./frost";
 import { reekOn } from "./mischief";
+import { runHector } from "./pumpkins";
 import { restat } from "./restat";
 import { isUp, wetShare } from "./river";
 import { HZ } from "./rounds";
 import { throwAt } from "./shots";
 import { runGoose, runOwl } from "./sorties";
 import { isFlying } from "./state";
+import { perch } from "./wren";
 
 // The birds' turn.
 
@@ -34,6 +37,9 @@ export function runBirds(g: Game) {
     b.age++;
     b.act++;
     const s = b.s;
+    perch(b);
+    // Whatever it was, a Wren who knows how has shaken it off already.
+    if (b.rider?.s.nerve) b.stunUntil = Math.min(b.stunUntil, g.tick);
     if (b.kind === "tom") {
       if (b.hp <= 0 && b.used < s.lives) {
         // Not this time.
@@ -49,8 +55,8 @@ export function runBirds(g: Game) {
     // How much of a tick it is to her, with a skunk about or the river up.
     const pace = (1 - reekOn(g, b)) * (up ? wetShare(g.map, b) : 1);
     // Dizzy or not, she comes down where she went up.
-    if (b.kind === "owl") runOwl(g, b, pace);
-    if (b.stunUntil > g.tick || isAsleep(g, b)) continue;
+    if (b.kind === "owl" && !isBroody(g, b)) runOwl(g, b, pace);
+    if (b.stunUntil > g.tick || isAsleep(g, b) || isBroody(g, b)) continue;
     switch (b.kind) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ || isBuried(g, b)) break;
@@ -86,6 +92,9 @@ export function runBirds(g: Game) {
       }
       case "goose":
         runGoose(g, b, pace);
+        break;
+      case "turkey":
+        runHector(g, b, pace);
         break;
       default: {
         if (!FLOCK[b.kind].shot || (b.cd -= pace) > 0) break;

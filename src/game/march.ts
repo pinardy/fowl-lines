@@ -3,13 +3,18 @@ import { hurt, shove, show } from "./blows";
 import { charge } from "./boar";
 import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
+import { isBelow } from "./burrows";
 import { nibble, rollCart } from "./cart";
+import { driven } from "./dog";
+import { goDown } from "./ferret";
 import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
 import { leanOn, tickGate } from "./gate";
+import { graze } from "./goat";
 import { mudShare } from "./ground";
 import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
+import { hasteOf, takeGold } from "./golden";
 import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
 import { deepMud } from "./perks";
@@ -21,11 +26,13 @@ import { pinch } from "./rook";
 import { HZ } from "./rounds";
 import { ownRound } from "./legs";
 import { mindHim, placeOf } from "./scarecrow";
+import { bossTakes, hurryOf, isRush } from "./rush";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
 import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
 import { sup } from "./supper";
 import { stray } from "./strays";
+import { tickWicket } from "./wicket";
 import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
 
@@ -40,7 +47,7 @@ const GROUNDED = 0.6;
 
 /** What bees and burning do to it, once a second. */
 function smart(g: Game, r: Raider) {
-  if ((g.tick + r.id) % HZ) return;
+  if ((g.tick + r.id) % HZ || isBelow(r)) return;
   if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true, under: true });
   if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true, under: true });
 }
@@ -51,12 +58,14 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
   let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r, ownRound(g, r.round)) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
+  if (isRush(g)) v *= hurryOf(r);
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
   if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
   if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
+  v *= hasteOf(r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
 
@@ -92,13 +101,14 @@ function bite(g: Game, r: Raider, tom: Bird) {
 function walk(g: Game, r: Raider, v: number) {
   if (r.off) return stray(g, r, v);
   const way = heading(r);
-  r.v = v * way;
+  r.v = v && v * way;
   r.d += r.v;
-  r.stride += v * 0.3;
+  r.stride += Math.abs(v) * 0.3;
   const at = placeOf(g, r, r.d);
   r.x = at.x;
   r.y = at.y;
-  r.face = faceAlong(at, way, r.face);
+  // Whoever is being herded has turned tail.
+  r.face = faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
 }
 
 /** At one end of the path or the other: through the hedge with what it took, or into the henhouse. */
@@ -106,19 +116,23 @@ function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
     flee(g, r, loseEggs(g, r.loot, true));
-  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r) && !pinch(g, r)) {
-    r.hp = 0;
-    const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
-    g.events.push({ t: "in", kind: r.kind, eggs });
+  } else if (r.d >= pathOf(g.map, r.lane).length) {
+    if (grab(g, r)) takeGold(g, r, r.loot);
+    else if (!pinch(g, r)) {
+      const eggs = loseEggs(g, isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : RAIDERS[r.kind].eggs);
+      g.events.push({ t: "in", kind: r.kind, eggs });
+      if (!takeGold(g, r, eggs)) r.hp = 0;
+    }
   }
 }
 
 export function moveRaiders(g: Game) {
   tickGate(g);
+  tickWicket(g);
   const toms = g.towers.filter((b) => b.kind === "tom");
   const grips = gripsOn(g);
   const up = isUp(g);
-  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r));
+  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r) && !r.astray);
   const crawl = g.cart?.v ?? 0;
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
@@ -129,7 +143,7 @@ export function moveRaiders(g: Game) {
     (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
-    const sups = sup(g, r, tom ? 0 : v);
+    const sups = sup(g, r, tom || r.herd > 0 ? 0 : v);
     if (sups) v = 0;
     if (tom) {
       v = 0;
@@ -139,8 +153,10 @@ export function moveRaiders(g: Game) {
       nibble(g, r);
     } else if (!sups) r.bite = -1;
     const was = r.d;
-    walk(g, r, mindHim(g, r, v));
+    walk(g, r, r.herd > 0 ? driven(g, r, v) : mindHim(g, r, v));
     leanOn(g, r, was);
+    goDown(g, r, was);
+    graze(g, r, grips.get(r.id));
     charge(g, r);
     pounce(g, r);
     comeDown(g, r);

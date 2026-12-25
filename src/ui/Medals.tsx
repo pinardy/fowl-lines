@@ -13,6 +13,7 @@ const COLOURS: Record<MedalId, [ribbon: string, deep: string]> = {
   goldie: [STRAW, STRAW_DEEP],
   few: [LEAF, "#1f6049"],
   hurry: ["#8a5a9c", "#5f3b6d"],
+  golden: [CARROT, "#b8641c"],
 };
 const COB = <path d="M-3.4 4.6 Q-5 -2 0 -6 Q5 -2 3.4 4.6 Q0 7.4 -3.4 4.6 Z" />;
 const EGG = "M0 -6 C3.2 -6 5 -1.4 5 1.4 C5 4.3 2.9 6 0 6 C-2.9 6 -5 4.3 -5 1.4 C-5 -1.4 -3.2 -6 0 -6 Z";
@@ -41,6 +42,12 @@ const CENTRES: Record<MedalId, ReactNode> = {
   ),
   few: <g transform="translate(-0.8 0)">{CHICK}</g>,
   hurry: <path d="M-4.6 -4 L-0.4 0 L-4.6 4 M0.6 -4 L4.8 0 L0.6 4" fill="none" stroke="#8a5a9c" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />,
+  golden: (
+    <>
+      <path d={EGG} fill={STRAW} stroke={STRAW_DEEP} strokeWidth="1.3" />
+      <ellipse cx="-1.7" cy="-1.8" rx="1" ry="1.7" fill="#fff3bf" transform="rotate(22 -1.7 -1.8)" />
+    </>
+  ),
 };
 
 /** A rosette: pleats, two tails and a picture in the middle. One not won yet is only the shape of it. */

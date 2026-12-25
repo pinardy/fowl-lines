@@ -3,6 +3,7 @@ import type { Game } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RULES, bestBird } from "../game/honours";
 import { lastRound } from "../game/legs";
+import { LINE_UP, boutNow, isRush } from "../game/rush";
 import { YARDS } from "../game/yards";
 import { Corn } from "./Icons";
 import { Plate } from "./Medals";
@@ -73,7 +74,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
             </div>
           </li>
         )}
-        <Tile picture={HOUSE} n={g.onward ? g.round : `${g.round}/${lastRound(g)}`} name="Rounds">
+        <Tile picture={isRush(g) ? <RaiderPicture kind={LINE_UP[boutNow(g) - 1]} w={64} h={52} /> : HOUSE} n={g.onward ? g.round : `${g.round}/${lastRound(g)}`} name={isRush(g) ? "Bosses" : "Rounds"}>
           {record ? <em>New best</em> : best > g.round && <em className="old">{`Best ${best}`}</em>}
         </Tile>
         <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />

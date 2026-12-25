@@ -7,8 +7,8 @@ import { BirdPicture } from "./Pictures";
 import { seatOf } from "./seats";
 
 /** The key for each card, and the one below it for that kind's trick. Two of them have none, so their two keys do nothing. */
-export const CARD_KEYS = "1234567890-=as";
-export const TRICK_KEYS = "qwertyuiop[]zx";
+export const CARD_KEYS = "1234567890-=asdh";
+export const TRICK_KEYS = "qwertyuiop[]zxcv";
 const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.toUpperCase() ?? "";
 
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;

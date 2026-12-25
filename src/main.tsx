@@ -20,7 +20,7 @@ function start(kept: unknown) {
   // What the browser has stored, with the game the host kept across a reload, if it kept one.
   const stored = readStore();
   const handed = kept && typeof kept === "object" && "best" in kept ? readStore(kept) : null;
-  const first = handed ? { ...stored, game: handed.game ?? stored.game, away: handed.away ?? stored.away, open: handed.open ?? stored.open } : stored;
+  const first = handed ? { ...stored, game: handed.game ?? stored.game, away: handed.away ?? stored.away, open: handed.open ?? stored.open, parade: handed.parade ?? stored.parade } : stored;
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <App first={first} />

@@ -4,11 +4,15 @@ import { liftOf } from "../game/ground";
 import { canStep } from "../game/market";
 import { reachWith } from "../game/restat";
 import { HZ } from "../game/rounds";
-import { birdOf } from "../game/state";
+import { birdOf, withRiders } from "../game/state";
 import { needsSight } from "../game/trees";
 import { ringAt } from "../game/wind";
+import { hostOf } from "../game/wren";
 import { YARDS } from "../game/yards";
 import { BARN, CREAM } from "../palette";
+import { calm } from "./calm";
+import { drawFurther, isHector } from "./pumpkins";
+import { seatOn } from "./rider";
 import { whereabouts } from "./sorties";
 import { drawOutlook } from "./trees";
 
@@ -16,14 +20,13 @@ import { drawOutlook } from "./trees";
 // the one who is picked would reach with a step that is being thought about.
 
 type Ctx = CanvasRenderingContext2D;
+export { calm };
 
 const TURN = Math.PI * 2;
 
 /** The red rosette and the blue one, and a breath of each for the ground she would gain. */
 const RIBBONS = [BARN, "#3a6ea5"] as const;
 const GAINS = ["rgba(255,218,205,0.36)", "rgba(208,226,255,0.4)"] as const;
-
-export const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /** An arrow pointing up with its middle at a place, `z` from there to its tip. */
 function traceArrow(ctx: Ctx, x: number, y: number, z: number) {
@@ -86,6 +89,12 @@ function plainness(g: Game, { marks, selected, now }: { marks: boolean; selected
 /** Where the middle of her arrow goes: clear of her comb, and of the bar over a hurt Tom. */
 function overHead(g: Game, b: Bird, z: number): { x: number; y: number } {
   const { goes, breed, size } = FLOCK[b.kind];
+  // Two of them one above the other have theirs side by side.
+  const host = hostOf(g, b);
+  if (host || b.rider) {
+    const at = seatOn(g, host ?? b);
+    return { x: at.x + (host ? z : -z) * 1.25, y: at.y - 24 - z * 0.6 };
+  }
   const { x, y } = goes ? whereabouts(g, b) : { x: b.x, y: b.y - liftOf(g.map, b) };
   return { x, y: y - (breed === "chick" ? 52 : 66) * size - z * 0.6 - (b.kind === "tom" && b.hp < b.s.hp ? 14 : 0) };
 }
@@ -96,7 +105,7 @@ export function drawArrows(ctx: Ctx, g: Game, view: { marks: boolean; selected: 
   if (!plain) return;
   const z = view.words > 1 ? 9.5 : 7.5;
   ctx.globalAlpha = plain;
-  for (const b of g.towers) {
+  for (const b of withRiders(g.towers)) {
     if (b.id === view.selected) continue;
     const red = canStep(g, b, 0);
     const blue = canStep(g, b, 1);
@@ -110,9 +119,12 @@ export function drawArrows(ctx: Ctx, g: Game, view: { marks: boolean; selected: 
 /** How far whoever is picked would reach with the step being thought about, if that is any different: a plain ring in the
     rosette's colour, and between there and how far she reaches now, the ground she would gain, less what a tree is in the way of. */
 export function drawTrying(ctx: Ctx, g: Game, view: { trying: number | null; selected: number }) {
-  const b = birdOf(g, view.selected);
-  if (!b || view.trying === null) return;
-  const reach = reachWith(g, b, view.trying);
+  const her = birdOf(g, view.selected);
+  if (!her || view.trying === null) return;
+  // What a Wren learns is for the bird she is on.
+  const b = hostOf(g, her) ?? her;
+  if (isHector(b.kind)) return drawFurther(ctx, g, her, b, view.trying, RIBBONS[view.trying], GAINS[view.trying]);
+  const reach = reachWith(g, her, view.trying);
   if (!reach) return;
   const now = b.s.range || b.s.splash || 0;
   const [mid, was] = [ringAt(g, b, reach), ringAt(g, b, now)];

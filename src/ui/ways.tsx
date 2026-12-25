@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
+import { DuelPicture, DuelScreen, duelLine } from "./Duel";
 import { FieldPicture, FieldScreen, fieldLine } from "./Field";
 import { FoxPicture, FoxScreen, foxLine } from "./Fox";
 import { Plates } from "./Medals";
 import { PuzzlePicture, PuzzleScreen, puzzleLine, puzzleMark } from "./Puzzles";
+import { RushPicture, RushScreen, rushLine } from "./Rush";
 import { SeasonPicture, seasonLine } from "./Season";
 import type { Change, Store } from "./store";
 
 // What there is to play besides holding a yard, for the other half of the title. Each has its own file: its picture, a line
 // to say how far it has got, and the screen it is played on.
 
-export type WayId = "season" | "puzzle" | "fox" | "field";
+export type WayId = "season" | "puzzle" | "fox" | "field" | "rush" | "duel";
 
 export interface WayProps {
   store: Store;
@@ -48,4 +50,6 @@ export const WAYS: readonly WayDef[] = [
   { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, going: () => false, Screen: PuzzleScreen },
   { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, going: () => false, Screen: FoxScreen },
   { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, going: ({ open }) => !!open, Screen: FieldScreen },
+  { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, going: ({ parade }) => !!parade, Screen: RushScreen },
+  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, going: () => false, Screen: DuelScreen },
 ];

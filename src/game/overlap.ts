@@ -4,6 +4,7 @@ import { halved } from "./honours";
 import { lastRound, ownRound } from "./legs";
 import { RAIDERS } from "./raiders";
 import { type Heads, bossesFirst, kindsIn, queueFor, roundPay } from "./rounds";
+import { isRush } from "./rush";
 import { type SetPieceId, setPieceOf } from "./setpieces";
 import { has } from "./state";
 
@@ -64,6 +65,7 @@ export function shareLeft(g: Game, round: number): number {
 /** Why the next round cannot be sent on top of what is out, or nothing if it can. */
 export function whyNotEarly(g: Game): string {
   if (g.phase !== "wave") return "Nobody is about";
+  if (isRush(g)) return "One at a time";
   const last = latestRound(g);
   if (last >= lastRound(g) && !g.onward) return "The last round";
   if (last - g.round >= MOST_OUT) return `${MOST_OUT} rounds out`;

@@ -1,9 +1,12 @@
 import type { Bird, Game, Point, Pond, Raider } from "./types";
+import { isShowGround } from "./rush";
+import { burrowOf } from "./burrows";
 import { swimsTo } from "./sea";
 import { STEP, YARDS, pathOf, pointAt } from "./yards";
 
 // The two bosses who leave the path: the heron, who wades straight over a pond, and the moth, who flies at lanterns. What
-// they are up to is in heron.ts and moth.ts. This is only where that puts them, for whoever has to find them there.
+// they are up to is in heron.ts and moth.ts. This is only where that puts them, for whoever has to find them there. A ferret
+// down a burrow (ferret.ts) goes straight from one end to the other, the way the heron does.
 //
 // While one is off the path, `off` on it is not 0 and nothing on the path matters to it: no mud, no Tom, no Shelly. Its
 // `d` still says how far it has come, so everybody who goes by that (who is in front, being pushed back) can go on doing so.
@@ -47,6 +50,8 @@ export function crossingOf(map: number, lane: number): Crossing | null {
       for (const b of level) {
         const long = Math.abs(xs[b] - xs[a]);
         if (b <= a || (xs[a] - pond.x) * (xs[b] - pond.x) >= 0 || (b - a) * STEP - long <= most) continue;
+        // On the Show Ground, not from so far off that there is another bit of path to go over first.
+        if (isShowGround(map) && level.some((i) => (xs[i] - xs[a]) * (xs[i] - xs[b]) < 0)) continue;
         most = (b - a) * STEP - long;
         best = { pond, from: { x: xs[a], y: ys[a] }, to: { x: xs[b], y: ys[b] }, leaves: a * STEP, lands: b * STEP, long };
       }
@@ -56,13 +61,16 @@ export function crossingOf(map: number, lane: number): Crossing | null {
 }
 
 /** How far along he counts as being when he steps off the path: as far from the henhouse as he then is, so the short way is a jump forward. */
-export const startOf = (c: Crossing): number => c.lands - c.long;
+export const startOf = (c: Pick<Crossing, "lands" | "long">): number => c.lands - c.long;
 
 /** Where on the way across he is, given how far along he counts as being. */
-function onCrossing(c: Crossing, d: number): Point {
+function onCrossing(c: Omit<Crossing, "pond">, d: number): Point {
   const t = Math.max(0, Math.min(1, (d - startOf(c)) / c.long));
   return { x: c.from.x + (c.to.x - c.from.x) * t, y: c.from.y + (c.to.y - c.from.y) * t };
 }
+
+/** The straight way that somebody who is off the path is taking, if it is one of those. */
+const shortWay = (g: Game, r: Raider): Omit<Crossing, "pond"> | false | null => (r.kind === "heron" ? crossingOf(g.map, r.lane) : r.kind === "ferret" && burrowOf(g.map, r.lane));
 
 /** Whether somebody is up in the air who does not live there. */
 export const hasTakenOff = (r: Raider): boolean => (r.kind === "moth" && r.off > 0) || r.soars;
@@ -80,7 +88,7 @@ function goalOf(g: Game, r: Raider): Point {
 /** Where somebody who is off the path will be in so many ticks, or was so many ago. For anybody at all, ask `placeIn` in scarecrow.ts. */
 export function strayIn(g: Game, r: Raider, ticks: number): Point {
   const far = r.v * ticks;
-  const over = r.kind === "heron" && crossingOf(g.map, r.lane);
+  const over = shortWay(g, r);
   if (over) return onCrossing(over, r.d + far);
   const to = goalOf(g, r);
   const left = Math.hypot(to.x - r.x, to.y - r.y);
@@ -90,7 +98,7 @@ export function strayIn(g: Game, r: Raider, ticks: number): Point {
 
 /** Moves somebody who is off the path. The heron is no further back than where he stepped off it, however he is pushed. */
 export function stray(g: Game, r: Raider, v: number) {
-  const over = r.kind === "heron" && crossingOf(g.map, r.lane);
+  const over = shortWay(g, r);
   r.v = v;
   r.stride += v * 0.3;
   const { x } = r;
@@ -99,7 +107,9 @@ export function stray(g: Game, r: Raider, v: number) {
   r.x = to.x;
   r.y = to.y;
   if (Math.abs(r.x - x) > 0.1) r.face = r.x > x ? 1 : -1;
-  if (over && r.d >= over.lands) r.off = 0;
+  if (!over || r.d < over.lands) return;
+  r.off = 0;
+  if (r.kind === "ferret") g.events.push({ t: "surfaced", x: r.x, y: r.y });
 }
 
 /** Whether the moth has got to where she was flying to, or Barnacle to where he was going. */

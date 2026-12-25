@@ -14,7 +14,8 @@ import type { WayProps } from "./ways";
 
 // "Be the fox": its card on the title, and the page a yard is picked on. The night itself is in FoxNight.tsx.
 
-const CARD = { w: 284, h: 340, sharp: 2 };
+/** The card is tall and narrow, so the picture is drawn smaller to get all of it in. */
+const CARD = { w: 270, h: 460, sharp: 1.5 };
 
 /** For its card on the title. */
 export function FoxPicture() {

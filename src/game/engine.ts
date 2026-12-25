@@ -2,6 +2,7 @@ import type { Coming, Game } from "./types";
 import { harvest } from "./beds";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
+import { goldPay } from "./golden";
 import { isPromoted } from "./hands";
 import { warmEggs } from "./hatch";
 import { halved, medalsFor } from "./honours";
@@ -13,10 +14,14 @@ import { sendCart } from "./cart";
 import { isTrying } from "./dared";
 import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
+import { tickDog } from "./dog";
 import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
+import { rollPumpkins } from "./pumpkins";
 import { putBack } from "./raccoon";
+import { clearNests } from "./cuckoo";
+import { freshHay } from "./goat";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
@@ -24,6 +29,7 @@ import { isRaining, rainsIn } from "./river";
 import { HZ, queueFor } from "./rounds";
 import { getUsedToHim } from "./scarecrow";
 import { setPieceOf } from "./setpieces";
+import { dress } from "./showground";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { runTrain } from "./train";
@@ -137,9 +143,11 @@ export function step(g: Game) {
   lightUp(g);
   tickKings(g);
   runTrain(g);
+  tickDog(g);
   moveRaiders(g);
   runBirds(g);
   moveShots(g);
+  rollPumpkins(g);
   clearAway(g);
   if (isPromoted(g.towers)) restat(g);
   // The last egg is not lost while the thief who has it can still be caught.
@@ -169,6 +177,7 @@ function settle(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     perkPay(g);
+    goldPay(g);
     warmEggs(g);
     getUsedToHim(g);
     if (marketAfter(g, g.round)) g.owed++;
@@ -179,12 +188,15 @@ function settle(g: Game) {
   if (clear) {
     g.shots.length = 0;
     g.fallen.length = 0;
+    freshHay(g);
+    clearNests(g);
     if (g.round === lastRound(g) && !g.onward) {
       g.phase = "won";
       g.medals = medalsFor(g);
       g.events.push({ t: "won" });
     } else {
       g.phase = "build";
+      dress(g);
       openMarket(g);
       offerDare(g);
     }

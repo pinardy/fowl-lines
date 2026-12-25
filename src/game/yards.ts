@@ -617,10 +617,11 @@ export function pathsOf(map: number): Path[] {
   if (!all) paths.set(map, (all = YARDS[map].lanes.map(layPath)));
   return all;
 }
-/** The open field's yard is a new one for each lot of fences (see openfield.ts). They go by numbers below 0, so that nothing that counts or lists YARDS ever comes across one. */
-export const isField = (map: number): boolean => map < 0;
-export function putYard(map: number, yard: Yard) {
+/** The open field's yard is a new one for each lot of fences (see openfield.ts), with its paths laid already. They go by numbers below 0, so that nothing that counts or lists YARDS ever comes across one. From -1000 down are the boss rush's (see rush.ts). */
+export const isField = (map: number): boolean => map < 0 && map > -1000;
+export function putYard(map: number, yard: Yard, laid?: Path[]) {
   Object.defineProperty(YARDS, map, { value: yard, configurable: true });
+  if (laid) paths.set(map, laid);
 }
 export function forgetYard(map: number) {
   delete (YARDS as Yard[])[map];

@@ -1,5 +1,6 @@
 import type { Coming, Dare, DareId, FlockId, Game } from "./types";
 import { tricksIn } from "./abilities";
+import { isBelow } from "./burrows";
 import { RUSH, failDare, isTrying, lineOn, murkOf } from "./dared";
 import { FLOCK } from "./flock";
 import { halved } from "./honours";
@@ -29,7 +30,7 @@ interface Def {
 }
 
 /** Nobody else is ever left to sleep: the rest do something for the others, or go off for a walk. */
-const SLEEPERS: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "ziggy", "duke"];
+const SLEEPERS: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "ziggy", "duke", "turkey"];
 /** The share of the flock, by what has been spent on it, that can be spared. Less would not be missed. */
 const MISSED = 0.08;
 const SPARED = 0.4;
@@ -187,7 +188,7 @@ export function tickDare(g: Game) {
   lately.left = Math.min(lately.left, left);
   if (g.queue.length) lately.out = g.tick;
   lately.took = g.tick - lately.out;
-  if (isTrying(g, "line") && g.raiders.some((r) => r.d > lineOn(g.map, r.lane, g.dare!.line))) failDare(g, "line");
+  if (isTrying(g, "line") && g.raiders.some((r) => !isBelow(r) && r.d > lineOn(g.map, r.lane, g.dare!.line))) failDare(g, "line");
   if (isTrying(g, "clock") && g.tick > g.dare!.by) failDare(g, "clock");
 }
 

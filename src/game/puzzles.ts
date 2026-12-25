@@ -1,6 +1,7 @@
 import type { Coming, FlockId, Game, Point, RaiderId, Up } from "./types";
 import type { Group } from "./plans";
 import { HZ } from "./rounds";
+import { BOOK_TWO } from "./puzzles2";
 import { YARDS } from "./yards";
 
 // The puzzles: a yard, who is standing in it, what there is to put down or spend, and one lot of raiders, none of whom may
@@ -35,6 +36,10 @@ export interface Puzzle {
   straw?: Point;
   /** The yard's own round that the weather is from. The first is always a fine day. */
   weather?: number;
+  /** One bite out of a vegetable bed is the end of it, as an egg is. */
+  greens?: boolean;
+  /** The trains run before anybody is sent, so that when to send them is up to the player. */
+  trains?: boolean;
   wave: Group[];
 }
 
@@ -295,7 +300,10 @@ export const PUZZLES: Puzzle[] = [
 /** Eggs in the henhouse, for show: the first to go is the end of it. */
 export const NEST = 10;
 
-export const findPuzzle = (id: string): Puzzle | undefined => PUZZLES.find((p) => p.id === id);
+/** The books, in order. The second is in puzzles2.ts. */
+export const BOOKS: readonly (readonly Puzzle[])[] = [PUZZLES, BOOK_TWO];
+
+export const findPuzzle = (id: string): Puzzle | undefined => BOOKS.flat().find((p) => p.id === id);
 /** The puzzle a game is, if it is one. */
 export const puzzleOf = (g: { puzzle?: Game["puzzle"] }): Puzzle | undefined => (g.puzzle ? findPuzzle(g.puzzle.id) : undefined);
 export const yardOf = (p: Puzzle): number => YARDS.findIndex((y) => y.name === p.yard);
@@ -308,11 +316,16 @@ export const comingIn = (p: Puzzle, round: number, tick: number): Coming[] =>
 
 /** How many each one solved opens after it, and how many are open to begin with. */
 const OPENS = 3;
-/** Whether a puzzle can be played yet: it is one of the first few, or one of the few after one that has been solved. */
-export const isOpen = (i: number, solved: readonly string[]): boolean =>
-  i < OPENS || solved.includes(PUZZLES[i].id) || PUZZLES.slice(Math.max(0, i - OPENS), i).some((p) => solved.includes(p.id));
-/** How many have been solved, of those there are. */
-export const solvedOf = (solved: readonly string[]): number => PUZZLES.filter((p) => solved.includes(p.id)).length;
+/** Whether a puzzle in a book can be played yet: it is one of the first few, or one of the few after one that has been solved. */
+export const isOpen = (i: number, solved: readonly string[], book: readonly Puzzle[] = PUZZLES): boolean =>
+  i < OPENS || solved.includes(book[i].id) || book.slice(Math.max(0, i - OPENS), i).some((p) => solved.includes(p.id));
+/** How many have been solved, of those in a book. */
+export const solvedOf = (solved: readonly string[], book: readonly Puzzle[] = PUZZLES): number => book.filter((p) => solved.includes(p.id)).length;
 
-/** Whether something has gone that cannot be got back, an egg or a bird, which is the end of a puzzle. */
-export const isSpoilt = (g: Game): boolean => !!g.puzzle && (g.eggsLost > 0 || g.events.some((e) => e.t === "taken"));
+/** How many of a book have to be solved for the next one to open. */
+export const TURNS_AT = 8;
+/** Whether a book can be opened: enough of the one before it has been solved, or something in it has. */
+export const isBookOpen = (n: number, solved: readonly string[]): boolean => n === 0 || solvedOf(solved, BOOKS[n - 1]) >= TURNS_AT || solvedOf(solved, BOOKS[n]) > 0;
+
+/** Whether something has gone that cannot be got back, an egg or a bird, which is the end of a puzzle. In some of them, so is a bite of the vegetables. */
+export const isSpoilt = (g: Game): boolean => !!g.puzzle && (g.eggsLost > 0 || g.events.some((e) => e.t === "taken" || (e.t === "munch" && !!puzzleOf(g)?.greens)));

@@ -4,7 +4,9 @@ import { RAIDERS } from "../game/raiders";
 import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { lastEaten, scrapsOf } from "./beds";
+import { showGold } from "./golden";
 import type { Particles } from "./particles";
+import { PUMPKIN_BITS } from "./turkey-wren";
 import { showTrick } from "./tricks";
 
 // What each thing that happens looks like.
@@ -89,6 +91,23 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         break;
       case "trick":
         showTrick(p, e);
+        break;
+      case "bark":
+        p.dust(e.x, e.y, "#e9d9b8", 7);
+        break;
+      case "roll":
+        p.dust(e.x, e.y, soil, e.big ? 12 : 6);
+        break;
+      case "bowl":
+        p.spark(e.x, e.y, e.big ? 13 : 8);
+        p.shards(e.x, e.y, PUMPKIN_BITS, 2, 2.2);
+        break;
+      case "splat":
+        p.shards(e.x, e.y - 8, PUMPKIN_BITS, e.big ? 22 : 11, e.big ? 4 : 3);
+        p.dust(e.x, e.y, soil, 5);
+        break;
+      case "hop":
+        p.feathers(e.x, e.y - 44, FLOCK.wren.colors.body, 4, 1.6);
         break;
       case "spared":
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
@@ -263,5 +282,29 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.spark(e.x, e.y - 24, 10);
         if (e.n) p.word(e.x, e.y - 62, `${e.n} up again`, STRAW, 20);
         break;
+      case "burrowed":
+        p.dust(e.x, e.y - 4, soil, 7);
+        break;
+      case "surfaced":
+        p.dust(e.x, e.y - 4, soil, 12);
+        p.shards(e.x, e.y - 8, [soil, "#96703f"], 7, 3);
+        break;
+      case "chewed":
+        p.shards(e.x, e.y - 10, [STRAW, "#fbe7a8", "#c99a2a"], 9, 2.6);
+        break;
+      case "eaten":
+        p.shards(e.x, e.y - 10, [STRAW, "#fbe7a8", "#c99a2a"], 14, 3.2);
+        p.word(e.x, e.y - 74, "Hay eaten", "#f6a08e", 22);
+        break;
+      case "cuckooed":
+        p.ring(e.x, e.y - 16, 44, "#8fdcf0");
+        p.feathers(e.x, e.y - 30, "#6f86a3", 4, 2);
+        break;
+      case "relieved":
+        p.shards(e.x, e.y - 4, ["#7fd0e6", "#c9f0f8", "#2f7f9c"], 12, 3.2);
+        p.ring(e.x, e.y - 14, 38, "#8fdcf0");
+        break;
+      default:
+        showGold(g, e, p);
     }
 }

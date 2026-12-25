@@ -18,6 +18,8 @@ const ORDINARY = RAIDER_ORDER.filter((kind) => !RAIDERS[kind].boss);
 const BOSSES = RAIDER_ORDER.filter((kind) => RAIDERS[kind].boss);
 /** This many faces or fewer go three to a row, and each can be bigger. */
 const FEW = 12;
+/** More than this many go five to a row, or each would have to be smaller. */
+const MANY = 16;
 
 /** Enough to start with, and no more: the game says the rest when it comes up. Each has to fit a phone in a line or two. */
 const STEPS: [picture: ReactNode, name: string, text: string][] = [
@@ -45,7 +47,7 @@ function Gallery<Kind extends string>({
   const few = kinds.length <= FEW;
   const [w, h] = few ? [106, 74] : [76, 58];
   return (
-    <div className="gallery">
+    <div className={`gallery${kinds.length > MANY ? " crowd" : ""}`}>
       <div className={`faces${few ? " few" : ""}`}>
         {kinds.map((kind) => (
           <button key={kind} className={kind === picked ? "on" : ""} onClick={() => setPicked(kind)} aria-pressed={kind === picked}>
@@ -160,7 +162,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
           )}
         </div>
         {/* Nobody on a phone has any keys to press. */}
-        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · G swings a gate · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
+        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A, S, D and H pick a card · Q to ], Z to V tricks · G swings a gate · K sends Bramble · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
         <button className="big" onClick={onClose}>
           Got it
         </button>

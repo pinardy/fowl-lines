@@ -1,17 +1,20 @@
-import type { Bird, Game, Path, Point, RaiderId } from "../game/types";
+import type { Bird, Game, Laid, Path, Point, RaiderId } from "../game/types";
 import { ownRound } from "../game/legs";
 import { COLS, ROWS, endsOf, fencesIn, postAt } from "../game/openfield";
 import { latestRound } from "../game/overlap";
 import { RAIDERS } from "../game/raiders";
 import { kindsIn } from "../game/rounds";
-import { HEIGHT, PATH_HALF, STEP, WIDTH, YARDS, pathOf } from "../game/yards";
+import { OPEN_WAY, SHUT_WAY } from "../game/twoways";
+import { HEIGHT, PATH_HALF, STEP, WIDTH, YARDS, pathOf, pathsOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { paintBale, paintMud } from "./ground";
+import { drawThing, paintPond, ringThing } from "./kit";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, onPath, paintSky, paintSkyline, rect, scatter, washOver } from "./scenery";
 import { fontOf, text } from "./text";
 import { oval } from "./things";
 
-// The open field: long grass and flowers, a pond, whatever fences are up, and the way that has been trodden round them. And
-// what is shown while the player has a fence in hand.
+// The open field: long grass and flowers, a pond or two, whatever else has been put down, and the
+// way that has been trodden round it all. And what is shown while the player has some of that in hand.
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -25,17 +28,20 @@ const TRODDEN = [
   ["#cfb07a", PATH_HALF * 0.95],
 ] as const;
 
-function trace(ctx: Ctx, { xs, ys, n }: Path) {
-  ctx.beginPath();
+function trace(ctx: Ctx, { xs, ys, n }: Path, more: boolean = false) {
+  if (!more) ctx.beginPath();
   ctx.moveTo(xs[0], ys[0]);
   for (let i = 2; i < n; i += 2) ctx.lineTo(xs[i], ys[i]);
   ctx.lineTo(xs[n - 1], ys[n - 1]);
 }
 
-function paintTrodden(ctx: Ctx, path: Path, rnd: () => number) {
+/** `short` is the way through a gate, if there is one, and `from` how far along that leaves the other. */
+function paintTrodden(ctx: Ctx, path: Path, rnd: () => number, short?: Path, from: number = 0) {
   ctx.lineCap = "butt";
   ctx.lineJoin = "round";
   trace(ctx, path);
+  // Both in one go, or there would be a seam where they meet.
+  if (short) trace(ctx, short, true);
   for (const [fill, wide] of TRODDEN) {
     ctx.strokeStyle = fill;
     ctx.lineWidth = wide;
@@ -43,7 +49,12 @@ function paintTrodden(ctx: Ctx, path: Path, rnd: () => number) {
   }
   // Grass that still stands in from the sides, and the marks of a good many feet.
   ctx.lineCap = "round";
-  for (let i = 4; i < path.n - 4; i += 2) {
+  footprints(ctx, path, 4, rnd);
+  if (short) footprints(ctx, short, 4 + Math.round(from / STEP), rnd);
+}
+
+function footprints(ctx: Ctx, path: Path, from: number, rnd: () => number) {
+  for (let i = from; i < path.n - 4; i += 2) {
     const dx = (path.xs[i + 1] - path.xs[i]) / STEP;
     const dy = (path.ys[i + 1] - path.ys[i]) / STEP;
     const side = rnd() > 0.5 ? 1 : -1;
@@ -115,7 +126,7 @@ export function paintMeadow(ctx: Ctx, map: number, moon: boolean = false, fences
   const sky = moon ? MOONLIT : SKIES.day;
   const rnd = scatter(4177);
   const path = pathOf(map);
-  const { ponds } = YARDS[map];
+  const { ponds, mud, bales } = YARDS[map];
   paintSky(ctx, sky);
   if (moon) {
     const star = scatter(23);
@@ -140,29 +151,12 @@ export function paintMeadow(ctx: Ctx, map: number, moon: boolean = false, fences
   rect(ctx, HEDGE - 14, ground, WIDTH - HEDGE + 14, HEIGHT - ground, "#5c9f58");
   rect(ctx, WALL, ground, 30, HEIGHT - ground, "#c9a06c");
   rect(ctx, WALL + 24, ground, 6, HEIGHT - ground, "#b98a5a");
-  for (const p of ponds) {
-    oval(ctx, p.x, p.y + 3, p.rx + 6, p.ry + 5, "#5c9f58");
-    oval(ctx, p.x, p.y, p.rx, p.ry, "#3f86a6");
-    oval(ctx, p.x, p.y + 3, p.rx - 3, p.ry - 5, "#4f9cbd");
-    oval(ctx, p.x + 5, p.y + 7, p.rx * 0.6, p.ry * 0.5, "#58a7c7");
-    ctx.strokeStyle = "rgba(230,245,251,0.55)";
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    for (const [dx, dy] of [[-20, -12], [12, -20], [22, 6], [-10, 14]]) {
-      ctx.beginPath();
-      ctx.moveTo(p.x + dx - 8, p.y + dy);
-      ctx.quadraticCurveTo(p.x + dx, p.y + dy - 4, p.x + dx + 8, p.y + dy);
-      ctx.stroke();
-    }
-    for (let i = 0; i < 6; i++) {
-      const a = -2.75 + i * 0.13;
-      const x = p.x + Math.cos(a) * p.rx;
-      const y = p.y + Math.sin(a) * p.ry + 3;
-      rect(ctx, x - 1, y - 20 - (i % 3) * 5, 2, 20 + (i % 3) * 5, "#4d8f47");
-      rect(ctx, x - 2, y - 26 - (i % 3) * 5, 4, 9, "#7a4f2c");
-    }
-  }
-  paintTrodden(ctx, path, scatter(911));
+  for (const p of ponds) paintPond(ctx, p);
+  const short = YARDS[map].wicket?.ways ? pathsOf(map)[OPEN_WAY] : undefined;
+  const parts = YARDS[map].wicket?.ways?.at ?? 0;
+  paintTrodden(ctx, path, scatter(911), short, parts);
+  const loose = scatter(501);
+  for (const m of mud) if (m.lane === SHUT_WAY || (m.lane === OPEN_WAY && m.from > parts && m.from < pathOf(map, OPEN_WAY).length - YARDS[map].wicket!.ways!.meets)) paintMud(ctx, pathOf(map, m.lane), m, loose);
   // Long grass and flowers wherever nobody has walked. The scatter is always the same, so that only the path seems to move.
   const wet = (x: number, y: number) => ponds.some((p) => ((x - p.x) / (p.rx + 9)) ** 2 + ((y - p.y) / (p.ry + 9)) ** 2 < 1);
   for (let i = 0; i < 520; i++) {
@@ -170,7 +164,7 @@ export function paintMeadow(ctx: Ctx, map: number, moon: boolean = false, fences
     const y = ground + 12 + rnd() * (HEIGHT - ground - 16);
     const what = rnd();
     const hue = Math.floor(rnd() * FLOWERS.length);
-    if (wet(x, y) || onPath(path, x, y)) continue;
+    if (wet(x, y) || onPath(path, x, y) || (short && onPath(short, x, y))) continue;
     if (what < 0.26 && x < HEDGE - 20) {
       // In twos and threes, each on a stalk.
       for (let n = 0; n < 1 + (i % 3); n++) {
@@ -195,11 +189,12 @@ export function paintMeadow(ctx: Ctx, map: number, moon: boolean = false, fences
   rect(ctx, WALL, ground - 2, WIDTH - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, WIDTH + 10, HORIZON - 14, CREAM, CREAM_DEEP);
   drawFences(ctx, fences);
+  for (const bale of bales) paintBale(ctx, bale, loose);
   henhouse(ctx, path.ys[path.n - 1]);
   if (sky.wash) washOver(ctx, sky.wash, 0, ground);
 }
 
-/** What the player has in hand: some fences to go up or come down, and what would come of it. */
+/** What the player has in hand: some fences, or something else, to go up or come down, and what would come of it. */
 export interface FencePen {
   ids: readonly number[];
   up: boolean;
@@ -208,43 +203,59 @@ export interface FencePen {
   path: Path | null;
   why: string;
   bird: Bird | null;
+  /** The shorter way there would be with the gate open, and the place that something is in the way at. */
+  open?: Path | null;
+  spot?: Point | null;
+  /** Something other than a fence: where it would go, or where it is if it would be taken up. */
+  thing?: Laid | null;
+  /** Whether what is in hand goes between the posts, so that they want showing. */
+  posts?: boolean;
 }
 
 const NO = "#e0573f";
 
+function drawWay(ctx: Ctx, path: Path, tick: number, line: string, wash: string) {
+  ctx.save();
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "round";
+  trace(ctx, path);
+  ctx.strokeStyle = wash;
+  ctx.lineWidth = PATH_HALF * 1.7;
+  ctx.stroke();
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.setLineDash([16, 22]);
+  ctx.lineDashOffset = calm?.matches ? 0 : -tick * 0.9;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** On the grass, under everybody: the posts there are to go between, the way they would go, and the bird who is in it. */
 export function drawWouldGo(ctx: Ctx, pen: FencePen, tick: number) {
-  const { path, why, bird, ids } = pen;
-  for (let col = 0; col <= COLS; col++)
+  const { path, open, why, bird, ids, thing, spot, posts = true } = pen;
+  for (let col = 0; posts && col <= COLS; col++)
     for (let row = 1; row < ROWS; row++) {
       const { x, y } = postAt([col, row]);
       oval(ctx, x, y + 2, 9, 9, "rgba(20,8,2,0.35)");
       oval(ctx, x, y, 8, 8, CREAM);
       oval(ctx, x, y, 4, 4, "#8a5a35");
     }
-  if (path && ids.length) {
-    ctx.save();
-    ctx.lineCap = "butt";
-    ctx.lineJoin = "round";
-    trace(ctx, path);
-    ctx.strokeStyle = why ? "rgba(181,57,44,0.45)" : "rgba(255,246,227,0.5)";
-    ctx.lineWidth = PATH_HALF * 1.7;
-    ctx.stroke();
-    ctx.strokeStyle = why ? NO : CREAM;
-    ctx.lineWidth = 7;
-    ctx.lineCap = "round";
-    ctx.setLineDash([16, 22]);
-    ctx.lineDashOffset = calm?.matches ? 0 : -tick * 0.9;
-    ctx.stroke();
-    ctx.restore();
+  if (path && (ids.length || thing)) {
+    // The way through the gate is the colour of corn, and the way there is with it shut goes over it as far as they are the same.
+    if (open && open.length !== path.length) drawWay(ctx, open, tick, why ? NO : STRAW, "rgba(240,194,79,0.4)");
+    drawWay(ctx, path, tick, why ? NO : CREAM, why ? "rgba(181,57,44,0.45)" : "rgba(255,246,227,0.5)");
   }
-  if (bird) {
+  const ring = bird ? { x: bird.x, y: bird.y - 2 } : spot;
+  if (ring) {
     ctx.strokeStyle = NO;
     ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.ellipse(bird.x, bird.y - 2, 32, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(ring.x, ring.y, bird ? 32 : 40, bird ? 14 : 22, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
+  // Under everybody as well, so that whoever is in the way of it can be seen.
+  if (thing) drawThing(ctx, thing, path);
 }
 
 /** Over everybody: the fences in hand. */
@@ -252,6 +263,7 @@ export function drawInPen(ctx: Ctx, pen: FencePen, words: number) {
   const { ids, up, why, at } = pen;
   if (up && !why) drawFences(ctx, ids, "#fff6c9", STRAW);
   else drawFences(ctx, ids, NO, BARN);
+  if (pen.thing) ringThing(ctx, pen.thing, pen.up && !why);
   if (!why || !at) return;
   // On a dark strip, over the finger, or under it near the top. The path beneath is too busy to read them on.
   const size = 21 * words;

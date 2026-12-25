@@ -1,11 +1,15 @@
 import type { Bird, FlockId, Game, Point, RaiderId, Yard } from "./types";
+import { ABILITIES, heldBack, inReach } from "./abilities";
 import { place, spotFor, upgrade } from "./birds";
 import { FLOCK, PINNED, canUpgrade, statsOf } from "./flock";
 import { SHORT, forkOf } from "./fork";
 import { HOLDS, swing } from "./gate";
 import { birdCost, stepCost } from "./market";
 import { inFlood } from "./river";
+import { HZ } from "./rounds";
 import { bringFor } from "./scout";
+import { withRiders } from "./state";
+import { useAbility } from "./tricks";
 import { BOUNDS, STEP, YARDS, isLoft, pathsOf } from "./yards";
 
 // The flock that looks after itself while the player is the fox (fox.ts). It has a few birds to begin with, each yard its
@@ -67,8 +71,8 @@ const SORE = 20;
 
 /** The rosette each of them goes in for, which is the one that helps most here. */
 const PATHS: Partial<Record<FlockId, 0 | 1>> = { henrietta: 1, pip: 0, dot: 1, clover: 0, puddles: 0, ziggy: 0, rusty: 0, duke: 0, tom: 0, goose: 0, owl: 0 };
-/** Who to bring for the two that anybody will do for. */
-const PLAIN: Partial<Record<RaiderId, readonly FlockId[]>> = { fox: ["henrietta", "pip"], weasel: ["clover", "pip"] };
+/** Who to bring for the two that anybody will do for, and for the sow, whom Hector would be best for. There are no turkeys in this flock. */
+const PLAIN: Partial<Record<RaiderId, readonly FlockId[]>> = { fox: ["henrietta", "pip"], weasel: ["clover", "pip"], sow: ["duke", "puddles"] };
 
 /** How far apart the places to look at are. */
 const GRID = 24;
@@ -188,4 +192,21 @@ export function mend(g: Game, raid: number, trouble: readonly RaiderId[], lost: 
 export function mindGate(g: Game) {
   const { gate } = g;
   if (gate && gate.way === SHORT && !gate.worn && gate.left >= HOLDS && g.phase === "wave") swing(g);
+}
+
+/** So many raiders at once are worth a trick, or a single one this tough. */
+const CROWD = 3;
+const TOUGH = 20;
+/** Ticks between looks round, or a trick would go on the first of them to put a nose in. */
+const LOOK_EVERY = HZ;
+
+/** Has the birds do their tricks by themselves, when there are enough raiders about them to be worth it. This is for a flock with a player to it, who has no other hand in a raid (see duel.ts). */
+export function doTricks(g: Game) {
+  if (g.phase !== "wave" || g.tick % LOOK_EVERY) return;
+  for (const b of withRiders(g.towers)) {
+    const trick = ABILITIES[b.kind];
+    if (!trick || heldBack(g, b)) continue;
+    const near = inReach(g, b, Math.min(trick.reach(b), 400));
+    if (near.length >= CROWD || near.some((r) => r.hp + r.bucket >= TOUGH)) useAbility(g, b.id);
+  }
 }

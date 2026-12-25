@@ -1,7 +1,8 @@
-import type { Game, Season } from "./types";
+import type { Game, RaiderId, Season } from "./types";
 import { hardyIn } from "./plans";
 import { puzzleOf } from "./puzzles";
 import { RAIDERS } from "./raiders";
+import { BOUTS, boutPay, isRush, toughBout } from "./rush";
 import { bedPay, queueFor, roundPay, toughness } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
 
@@ -42,17 +43,18 @@ export function legRounds(season: Season): readonly number[] {
 /** The yard's own round that is played as the `n`th of this game. */
 export const ownRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "puzzle">>, n: number): number => (g.puzzle ? (puzzleOf(g)?.weather ?? 1) : !g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
 /** How many rounds there are to hold. */
-export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way" | "puzzle">>): number => (g.puzzle ? 1 : g.season ? LEG : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
+export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way" | "puzzle">>): number => (g.puzzle ? 1 : g.season ? LEG : g.way === "rush" ? BOUTS : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
 
 /** The eggs there would be if none had ever been lost, room for them or not. */
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);
 
 /** In an open field the raiders get tougher sooner than in a yard, as the way to the henhouse gets longer with every round, and by this much a round from this one on. */
-const SOONER = 0.075;
+const SOONER = 0.082;
 const SOONER_FROM = 5;
 
-/** What the health of the raiders in a round is multiplied by. A leg is hard enough without what the yard would add. */
-export function toughIn(g: Game, n: number): number {
+/** What the health of the raiders in a round is multiplied by. A leg is hard enough without what the yard would add. In a boss rush it hangs on who it is, as well. */
+export function toughIn(g: Game, n: number, kind?: RaiderId): number {
+  if (isRush(g)) return toughBout(n, kind);
   if (g.way === "field") return Math.max(toughness(n), 1 + Math.max(0, Math.min(n, FIELD_ROUNDS) - SOONER_FROM) * SOONER);
   const own = ownRound(g, n);
   const tough = toughness(own);
@@ -69,6 +71,7 @@ function madeUp(map: number, from: number, to: number): number {
 const pays = new Map<string, number>();
 /** Corn for holding a round. In a leg it makes up for the ones left out before the next. */
 export function payIn(g: Game, n: number): number {
+  if (isRush(g)) return boutPay(n);
   const own = ownRound(g, n);
   if (!g.season || n >= LEG) return roundPay(own);
   const next = ownRound(g, n + 1);

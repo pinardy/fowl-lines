@@ -1,4 +1,5 @@
 import type { Point, Raider } from "./types";
+import { alongWay, byGate } from "./twoways";
 import { STEP, YARDS, pathsOf } from "./yards";
 
 // A path that forks. A yard with a gate in it has one way in and one henhouse, and two ways between them, which are its
@@ -62,6 +63,7 @@ type Place = Pick<Raider, "lane" | "d">;
 /** How much further along the path `b` is than `a`: less than nothing if it is behind. NaN if they are on different paths just there, and so never in each other's way. */
 export function between(map: number, a: Place, b: Place): number {
   if (a.lane === b.lane) return b.d - a.d;
+  if (YARDS[map].wicket) return alongWay(map, a.lane, b, a.d) - a.d;
   const fork = forkOf(map);
   if (fork && a.d <= fork.at && b.d <= fork.at) return b.d - a.d;
   const one = meets(map, a.lane, b.lane);
@@ -72,6 +74,7 @@ export function between(map: number, a: Place, b: Place): number {
 /** Whether somebody is on a path, or on a stretch that it shares with theirs. */
 export const isAlong = (map: number, lane: number, p: Place): boolean => {
   if (p.lane === lane) return true;
+  if (YARDS[map].wicket) return !Number.isNaN(alongWay(map, lane, p, p.d));
   const fork = forkOf(map);
   const one = meets(map, lane, p.lane);
   return (!!fork && p.d <= fork.at) || (one > 0 && pathsOf(map)[p.lane].length - p.d <= one);
@@ -85,6 +88,7 @@ const POST_ROOM = 62;
 const SIGN_ROOM = 82;
 const BELOW = 24;
 export const nearGate = (map: number, { x, y }: Point): boolean => {
-  const { gate } = YARDS[map];
+  const { gate, wicket } = YARDS[map];
+  if (wicket) return byGate(wicket, { x, y });
   return !!gate && (Math.hypot(gate.x - x, gate.y + BELOW - y) < SIGN_ROOM || Math.hypot(gate.x + gate.post - x, gate.y - y) < POST_ROOM);
 };

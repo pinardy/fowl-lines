@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 import type { Bird, FlockId, Game } from "../game/types";
 import { FLOCK } from "../game/flock";
+import { goldIs } from "../game/golden";
 import { RULES } from "../game/honours";
 import { LEG } from "../game/legs";
 import { LONG, choices, eggsNext, heldSoFar, isOver, nextYard, routeOf } from "../game/season";
@@ -82,7 +83,7 @@ export function LegSheet({ g, onGo, onQuit }: { g: Game; onGo(id: number): void;
         <h2>
           {`${YARDS[g.map].name} is held`}
           <span aria-label={`${eggsNext(g)} eggs`}>
-            <Egg size={40} />
+            <Egg size={40} gold={goldIs(g) === "home"} />
             {g.eggs}
             {eggsNext(g) > g.eggs && <em>{`+${eggsNext(g) - g.eggs}`}</em>}
           </span>
@@ -145,6 +146,7 @@ export function SeasonSheet({ g, best, before, onAgain, onQuit }: { g: Game; bes
           </Tile>
           <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />
           <Tile picture={CRACKED} n={g.eggsLost} name="Eggs lost" />
+          {won && goldIs(g) === "home" && <Tile picture={<Egg gold />} n="Kept" name="Golden egg" />}
         </ul>
         <div className="end-row">
           <button className="big" onClick={onAgain}>

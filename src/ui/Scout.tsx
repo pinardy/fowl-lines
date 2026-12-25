@@ -2,6 +2,7 @@ import type { PointerEvent } from "react";
 import type { FlockId } from "../game/types";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
+import { calledOut } from "../game/rush";
 import type { Warning } from "../game/scout";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -13,12 +14,14 @@ interface Props {
   afford: number;
   /** The rounds are sending themselves, and this one is being held back. */
   holding: boolean;
+  /** It is a boss rush, where nobody counts in rounds. */
+  rush?: boolean;
   onRead(w: Warning): void;
   onPress(kind: FlockId, e: PointerEvent): void;
 }
 
 /** The warnings over the yard about what is coming. */
-export function Scout({ warnings, costOf, afford, holding, onRead, onPress }: Props) {
+export function Scout({ warnings, costOf, afford, holding, rush, onRead, onPress }: Props) {
   return (
     <section className="scout" aria-label="What is coming">
       {warnings.map((w) => (
@@ -26,8 +29,8 @@ export function Scout({ warnings, costOf, afford, holding, onRead, onPress }: Pr
           <RaiderPicture kind={w.kind} w={84} h={66} />
           <div>
             <h3>
-              <em className={w.next ? "soon" : ""}>{w.next ? "Next round" : `Round ${w.round}`}</em>
-              {RAIDERS[w.kind].name}
+              <em className={w.next ? "soon" : ""}>{w.next ? (rush ? "Next" : "Next round") : `Round ${w.round}`}</em>
+              {rush && RAIDERS[w.kind].boss ? calledOut(w.round) : RAIDERS[w.kind].name}
             </h3>
             <p>{w.text}</p>
             {w.bring.length > 0 && (
@@ -62,7 +65,7 @@ export function Scout({ warnings, costOf, afford, holding, onRead, onPress }: Pr
           </button>
         </article>
       ))}
-      {holding && <p className="hold">The next round is waiting for you. Press Send them when you are ready.</p>}
+      {holding && <p className="hold">{rush ? "They are waiting for you." : "The next round is waiting for you."} Press Send them when you are ready.</p>}
     </section>
   );
 }

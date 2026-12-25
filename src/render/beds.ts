@@ -1,6 +1,8 @@
 import type { Bed, Crop, Game, Point } from "../game/types";
 import { BOARDS, PLANT, bedsOf, besideBeds, fullBed, halfBed } from "../game/beds";
+import { isWinter } from "../game/frost";
 import { isOn } from "../game/overlap";
+import { isFallow } from "../game/rush";
 import { isMinded } from "../game/supper";
 import { WIDTH, pathOf, pointAt } from "../game/yards";
 import { CREAM, STRAW } from "../palette";
@@ -202,7 +204,7 @@ export function lastEaten(g: Game, at: Point): Point {
 export function paintBeds(ctx: Ctx, map: number) {
   const beds = bedsOf(map);
   if (!beds.length) return;
-  sunflowers(ctx);
+  if (!isWinter(map)) sunflowers(ctx);
   for (const bed of beds) {
     const half = halfBed(bed);
     const [x, y, w, h] = [bed.x - half.x, bed.y - half.y, half.x * 2, half.y * 2];
@@ -270,6 +272,7 @@ export function cropThings(ctx: Ctx, g: Game, k: number, tick: number, now: numb
   const beds = bedsOf(g.map);
   if (!beds.length) return [];
   if (seen.game !== g || seen.at.some((at) => now < at)) seen = { game: g, had: [...g.beds], at: g.beds.map(() => -COMES_UP) };
+  if (isFallow(g)) return [];
   const murk = isOn(g, "fog") ? MURK : null;
   const light = (murk ? 1 : 0) + (wash ? 2 : 0);
   return beds.flatMap((bed, i) => {

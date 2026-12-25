@@ -1,5 +1,5 @@
 import type { Aim, Bird, Game } from "../game/types";
-import { sellPrice } from "../game/birds";
+import { salePrice } from "../game/birds";
 import { FLOCK, STEPS, canUpgrade } from "../game/flock";
 import { friendOf } from "../game/friends";
 import { isBuried } from "../game/frost";
@@ -11,6 +11,7 @@ import { isUp } from "../game/river";
 import { EggCorner, Stars } from "./Clutch";
 import { Corn, Icon } from "./Icons";
 import { BirdPicture } from "./Pictures";
+import { Portrait } from "./Pair";
 import { TrickCard } from "./Tricks";
 import { useTry } from "./useTry";
 
@@ -27,6 +28,8 @@ interface Props {
   /** Nobody is to be sold: one of the handicaps. */
   keeps: boolean;
   onClose(): void;
+  /** Turns to the other one of a pair. */
+  onPick(id: number): void;
   onUpgrade(id: number, path: number): void;
   /** The step on this path is being thought about, or neither is. It has to stay the same. */
   onTry(path: number | null): void;
@@ -41,17 +44,19 @@ interface Props {
 }
 
 /** What takes the shop's place while a bird is picked: who she aims at, her trick, her two rosettes, and selling her. */
-export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onUpgrade, onTry, onAim, onSell, onTrick, onSit }: Props) {
+export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose, onPick, onUpgrade, onTry, onAim, onSell, onTrick, onSit }: Props) {
   const thinkOf = useTry(g, t, onTry);
   const def = FLOCK[t.kind];
-  const price = sellPrice(t, g);
+  const price = salePrice(g, t);
   const share = Math.round(((hay ? 1 + hayOf(g) : 1) * (dark ? 1 - DARK : 1) - 1) * 100);
   const friend = friendOf(g, t);
+  // Whoever is up on a back keeps her feet dry.
+  const floods = bank && def.ground !== "back";
   const footed = t.s.range > 0 && (dark || hay);
   return (
     <div className="panel">
       <div className="panel-head">
-        <BirdPicture kind={t.kind} w={70} h={64} />
+        <Portrait g={g} t={t} onPick={onPick} />
         <div>
           <b>{def.name}</b>
           <span>{def.role}</span>
@@ -84,7 +89,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
           )}
         </div>
       )}
-      {bank && (
+      {floods && (
         <div className="bank">
           {isUp(g) ? "Soaked: very slow" : "This bank floods"}
           {onMove && (
@@ -159,7 +164,7 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
-      {onMove && !bank && (
+      {onMove && !floods && (
         <button className="shift" onClick={() => onMove(t.id)} aria-label={`Move ${def.name}, free`}>
           Move
         </button>

@@ -1,6 +1,7 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
 import { freshBeds } from "./beds";
 import { daredTough } from "./dared";
+import { newDog } from "./dog";
 import { findTwin } from "./lynx";
 import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
@@ -60,8 +61,14 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     dares: 0,
     lately: { left: 0, out: 0, took: 0 },
     fences: [],
+    kit: [],
+    wicket: { open: false, rest: 0 },
     train: 0,
     puzzle: null,
+    dog: newDog(map),
+    golden: true,
+    hay: [],
+    pumpkins: [],
     events: [],
   };
 }
@@ -88,6 +95,8 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   tally: 0,
   dimUntil: 0,
   sits: 0,
+  broody: 0,
+  rider: null,
 };
 
 /** The same for a raider. */
@@ -133,11 +142,14 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   fed: 0,
   struck: 0,
   swims: 0,
+  herd: 0,
+  gold: false,
+  sated: false,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
 export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
-  const tough = toughIn(g, round) * daredTough(g, round);
+  const tough = toughIn(g, round, kind) * daredTough(g, round);
   const hp = Math.round(RAIDERS[kind].hp * tough);
   const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
   const { x, y } = pointAt(pathOf(g.map, lane), d);

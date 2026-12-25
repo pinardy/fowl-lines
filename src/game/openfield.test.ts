@@ -191,7 +191,7 @@ describe("who comes", () => {
   it("is on the ground if it walks, and goes straight over if it flies", () => {
     const map = fieldWith(COMB)!;
     const queue = Array.from({ length: FIELD_ROUNDS }, (_, i) => queueFor(map, i + 1, 0)).flat();
-    for (const { kind, lane } of queue) expect([kind, lane]).toEqual([kind, ["magpie", "hawk", "rook"].includes(kind) ? YARDS[map].air : 0]);
+    for (const { kind, lane } of queue) expect([kind, lane]).toEqual([kind, ["magpie", "hawk", "rook", "cuckoo"].includes(kind) ? YARDS[map].air : 0]);
     expect(queue.some((c) => c.lane === YARDS[map].air)).toBe(true);
     expect(pathOf(map, YARDS[map].air).length).toBeLessThan(long([]));
   });

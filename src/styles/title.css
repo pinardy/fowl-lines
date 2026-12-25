@@ -126,7 +126,7 @@
 }
 
 .way-list {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 
 /* The two halves of the title. */
@@ -337,6 +337,11 @@
 .phone .yard-list span,
 .phone .way-list span {
   font-size: 27px;
+}
+
+/* The longest name there is just fits. */
+.phone .way-list span {
+  font-size: 24px;
 }
 
 .phone .yard-list em,

@@ -16,21 +16,21 @@
 }
 
 .puzzle-picture canvas:nth-child(2) {
-  left: 6%;
-  bottom: 4%;
+  left: 1%;
+  bottom: 20%;
 }
 
 .puzzle-picture canvas:last-child {
-  right: 4%;
-  bottom: 5%;
+  right: 3%;
+  bottom: 3%;
 }
 
 .puzzle-picture b {
   position: absolute;
   left: 0;
   right: 0;
-  top: 2%;
-  font-size: 150px;
+  top: 3%;
+  font-size: 106px;
   line-height: 1.1;
   text-align: center;
   color: var(--straw);
@@ -60,7 +60,6 @@
 .puzzles header .round-btn {
   width: 62px;
   height: 62px;
-  margin-left: auto;
 }
 
 .puzzle-list {
@@ -178,6 +177,7 @@
 .puzzle-cards .card,
 .phone .puzzle-cards .card {
   display: flex;
+  flex-direction: column;
   justify-content: center;
 }
 
@@ -361,4 +361,11 @@
   height: 80px;
   border-radius: 40px;
   font-size: 28px;
+}
+
+.puzzle-end p {
+  margin: -8px 0 0;
+  font-size: 26px;
+  font-weight: 600;
+  text-align: center;
 }

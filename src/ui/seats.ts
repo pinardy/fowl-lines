@@ -20,14 +20,14 @@ const APART = 64.5;
 /** There is room on the hedge, below the pause button, for as many as there are keys from Q to P. */
 export const ON_HEDGE = 10;
 const HEDGE = { left: 960, top: 72, width: 76 };
-/** The other two, Z and X, are on the henhouse wall, above where the door is in any yard. */
-const WALL = { left: 1, top: 58, width: 60 };
+/** The others are down the henhouse wall: three in the corner above where the door is in any yard, and the last at the foot of it, below them all. */
+const WALL = { left: 1, width: 60, tops: [3, 65, 127, 656] };
 
 const KINDS = FLOCK_ORDER.filter((kind) => ABILITIES[kind]);
 
 /** The place that is always hers. */
 export function seatOf(kind: FlockId): Seat {
   const n = KINDS.indexOf(kind);
-  const { left, top, width } = n < ON_HEDGE ? HEDGE : WALL;
-  return { left, top: top + (n % ON_HEDGE) * APART, width, height: TALL };
+  if (n < ON_HEDGE) return { left: HEDGE.left, top: HEDGE.top + n * APART, width: HEDGE.width, height: TALL };
+  return { left: WALL.left, top: WALL.tops[n - ON_HEDGE], width: WALL.width, height: TALL };
 }

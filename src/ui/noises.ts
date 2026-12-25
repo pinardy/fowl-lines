@@ -78,13 +78,28 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   whistle: ["look"],
   rattle: ["roll"],
   struck: [["wallop", 120]],
+  bark: ["yip"],
+  goldOut: ["yip", "bell3"],
+  goldBack: ["bell3", "cheep"],
+  goldGone: ["crack", "down"],
+  goldPaid: [["crate", 200]],
+  burrowed: [["dirt", 120]],
+  surfaced: [["dirt", 120], ["yip", 200]],
+  chewed: [["peck", 160]],
+  eaten: ["down"],
+  cuckooed: ["dizzy"],
+  relieved: ["pick", "cheep"],
+  roll: [["roll", 200]],
+  bowl: [["wallop", 110]],
+  splat: [["splat", 110]],
+  hop: ["cheep"],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],
 };
 
 /** What each trick sounds like, if not like a throw. */
-const TRICKS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop", goose: "dizzy", owl: "look" };
+const TRICKS: Partial<Record<FlockId, SfxName>> = { henrietta: "splat", pip: "pick", dot: "look", clover: "splat", goldie: "bell3", rusty: "super", tom: "wallop", goose: "dizzy", owl: "look", turkey: "swingHeavy", wren: "pick" };
 
 /** Makes the noise for something that has happened, if there is one. The market's bell is rung as its sheet goes up. */
 export function hear(e: GameEvent) {

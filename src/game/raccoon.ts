@@ -2,6 +2,7 @@ import type { Bird, Game, Raider } from "./types";
 import { FLOCK } from "./flock";
 import { carried, isAloft } from "./state";
 import { HZ } from "./rounds";
+import { flyOff } from "./wren";
 
 // The raccoon, who has no interest in eggs if there is a chicken to be had. While he has her she is not in the flock at
 // all: she is kept on him, just as she was, and the flock is worked out without her. So nobody else has to know about it,
@@ -23,7 +24,7 @@ const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[
 
 /** Takes the nearest bird in reach, if there is one. Returns whether the flock is one short. */
 export function snatch(g: Game, r: Raider): boolean {
-  if (r.kind !== "raccoon" || r.bird || r.d < NO_SNATCH || r.stunUntil > g.tick || isAloft(g, r)) return false;
+  if (r.kind !== "raccoon" || r.bird || r.gold || r.d < NO_SNATCH || r.stunUntil > g.tick || isAloft(g, r)) return false;
   let prey: Bird | null = null;
   let best = ARM;
   for (const b of g.towers) {
@@ -56,7 +57,9 @@ export function carryOff(g: Game, r: Raider) {
   const b = r.bird;
   if (!b) return;
   r.bird = null;
-  const corn = Math.floor(b.spent * CONSOLATION);
+  // The Wren on her back lets go in time, if there is anybody else for her to sit on.
+  const both = b.spent + (b.rider && !flyOff(g, b) ? b.rider.spent : 0);
+  const corn = Math.floor(both * CONSOLATION);
   g.corn += corn;
   g.events.push({ t: "taken", x: r.x, y: r.y, kind: b.kind, corn });
 }

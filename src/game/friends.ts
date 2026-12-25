@@ -38,6 +38,7 @@ export const FRIENDSHIPS: readonly Friendship[] = [
   { pair: ["rusty", "pip"], says: "Rusty crows sooner", gives: (s, kind) => kind === "rusty" && (s.every *= 0.7) },
   { pair: ["dot", "owl"], says: "Olive grounds flyers", gives: (s, kind) => kind === "owl" && (s.ground += 2) },
   { pair: ["tom", "goose"], says: "Mabel hauls them back", gives: (s, kind) => kind === "goose" && (s.haul += 10) },
+  { pair: ["goldie", "turkey"], says: "Bigger pumpkins", gives: (s, kind) => kind === "turkey" && (s.dmg *= 1.25) },
 ];
 
 /** What these two are to each other, if anything. */

@@ -5,6 +5,7 @@ import { FLOCK } from "../game/flock";
 import { plightOf, type Plight } from "../game/plight";
 import { RAIDERS } from "../game/raiders";
 import { beakful } from "../game/rook";
+import { bossTakes, isRush } from "../game/rush";
 import { bringFor } from "../game/scout";
 import { Corn, Egg, Icon } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -69,6 +70,14 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
       <path d="M8.6 13.6 L11 15 M11.8 10.6 L13.8 12.2" stroke="#b9551a" strokeWidth="1.5" strokeLinecap="round" />
     </>,
   ],
+  grazing: [
+    "Eating the hay",
+    <>
+      <path d="M2.5 7 H21.5 V20 H2.5 Z" fill="#f0c24f" stroke="#a87c1f" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M8 7 V20 M16 7 V20" stroke="#8a5a22" strokeWidth="1.8" />
+      <path d="M15 1.5 A6.4 6.4 0 0 0 23.5 9.5 V1.5 Z" fill="#fff6e3" stroke="#a87c1f" strokeWidth="1.4" />
+    </>,
+  ],
 };
 
 /** What a rook is after, or has already: corn, and no eggs. */
@@ -87,11 +96,11 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
   const { name, eggs, blurb } = RAIDERS[r.kind];
   const bring = bringFor(r.kind);
   const left = Math.max(1, Math.ceil(r.hp));
-  const takes = r.loot || eggs;
+  const takes = r.loot || (isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : eggs);
   const all = takes > 50;
   const robs = !!RAIDERS[r.kind].robs;
   // What it has already got hold of, which is lost if it gets back to the hedge.
-  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
+  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.gold ? "Has the golden egg" : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
   return (
     <div className="panel raider">
       <div className="mugshot">
@@ -117,8 +126,8 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
           <Beak g={g} r={r} />
         ) : (
           <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
-            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} />}
-            {r.bird ? "−1" : all ? "All" : `−${takes}`}
+            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} gold={r.gold} />}
+            {r.bird || r.gold ? "−1" : all ? "All" : `−${takes}`}
           </span>
         )}
         <span role="img" aria-label={`Pays ${pays(g, r)} corn`}>

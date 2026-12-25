@@ -6,6 +6,8 @@ import { queenie } from "./queenie";
 import { barnacle, barnaclePace } from "./barnacle";
 import { beaver } from "./beaver";
 import { boar } from "./boar";
+import { cuckoo } from "./cuckoo";
+import { ferretPace } from "./ferret";
 import { billhook } from "./billhook";
 import { burdock, burdockPace, startled } from "./burdock";
 import { gale, galePace } from "./gale";
@@ -75,6 +77,8 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   whitewolf,
   billhook,
   burdock,
+  // No boss, but she has a turn of her own like them.
+  cuckoo,
 };
 
 /** Knocked out of whatever he was about to do. He has to work himself up to it all over again. */
@@ -87,6 +91,7 @@ export const BOSS_DAZED: typeof BOSS_TURNS = {
   boar: putOff,
   whitewolf: putOff,
   burdock: startled,
+  cuckoo: putOff,
 };
 
 /** What the pace of some of them is multiplied by, for what they are up to. */
@@ -97,6 +102,7 @@ export const BOSS_PACE: Partial<Record<RaiderId, (g: Game, r: Raider) => number>
   lynx: lynxPace,
   burdock: burdockPace,
   barnacle: barnaclePace,
+  ferret: ferretPace,
 };
 
 /** How far off somebody can be got at by one who is winding up, for the ring that warns of it. */

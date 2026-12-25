@@ -1,5 +1,6 @@
 import type { RaiderId } from "./types";
 import { RAIDERS } from "./raiders";
+import { boutIn, isShowGround } from "./rush";
 import { isField } from "./yards";
 
 // What each yard does with the rounds. Long Meadow plays the script in rounds.ts as it is written. The others have
@@ -456,6 +457,7 @@ const paired = (groups: readonly Group[]): readonly Group[] =>
 
 /** What comes in a round of a yard, given what the script has for that round. */
 export function planFor(map: number, round: number, script: readonly Group[]): readonly Group[] {
+  if (isShowGround(map)) return boutIn(round);
   const plan = isField(map) ? OPEN_FIELD : PLANS[map];
   if (!plan) return script;
   if (plan.own[round]) return paired(crowned(plan.own[round], plan.boss));
@@ -465,7 +467,7 @@ export function planFor(map: number, round: number, script: readonly Group[]): r
 }
 
 /** What some are worth on top of their own health: a bucket, five piglets, and spines. */
-const EXTRA: Partial<Record<RaiderId, number>> = { bucket: 8, sow: 25, hedgehog: 10 };
+const EXTRA: Partial<Record<RaiderId, number>> = { bucket: 8, sow: 25, hedgehog: 10, goat: 6 };
 
 /** A full moon: about as much trouble as the round would have been, but nearly all of it wolves, in packs, with foxes tagging along. */
 export function wolfPack(groups: readonly Group[], lanes: number): Group[] {

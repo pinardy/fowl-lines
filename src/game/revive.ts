@@ -11,8 +11,12 @@ import { mendSeason } from "./season";
 
 const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
 
-/** A bird that was written down. One under a raccoon's arm is as much a bird as the rest. */
-const wake = (b: Bird): Bird => fill<Bird>(NEW_BIRD, b);
+/** A bird that was written down. One under a raccoon's arm is as much a bird as the rest, and so is one on another's back. */
+const wake = (b: Bird): Bird => {
+  const up = fill<Bird>(NEW_BIRD, b);
+  if (up.rider) up.rider = wake(up.rider);
+  return up;
+};
 
 /** A game that was written down, perhaps by an older version, with whatever has been added to games since filled in. */
 export function revive(kept: Game): Game {
@@ -21,6 +25,8 @@ export function revive(kept: Game): Game {
   const g: Game = { ...newGame(kept.map), ...kept, events: [] };
   // Nobody was keeping count for the medals in an old game, so it cannot say it never lost an egg.
   g.watched = kept.watched === true;
+  // Before there was a golden egg the first to get in would have had it, so there is one only if nobody ever has.
+  g.golden = kept.golden ?? (g.watched && !g.eggsLost && g.eggs > 0);
   g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));
@@ -30,6 +36,7 @@ export function revive(kept: Game): Game {
   g.season = mendSeason(kept.season, g.map);
   g.guest = g.season && kept.guest ? wake(kept.guest) : null;
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
+  g.pumpkins = (kept.pumpkins ?? []).map((p) => ({ ...p, s: fill<Stats>(PLAIN, p.s) }));
   if (kept.scarecrow === undefined) findHimRoom(g);
   mendMarket(g);
   mendDare(g);

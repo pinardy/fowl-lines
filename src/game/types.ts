@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren";
 
 export interface Palette {
   body: string;
@@ -65,11 +65,14 @@ export type RaiderId =
   | "ratking"
   | "raccoon"
   | "hedgehog"
-  | "rook";
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
+  | "rook"
+  | "ferret"
+  | "goat"
+  | "cuckoo";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
-/** Where a bird can be put. */
-export type Ground = "grass" | "path" | "water";
+/** Where a bird can be put: the last of them is on somebody else. */
+export type Ground = "grass" | "path" | "water" | "back";
 /** Which raider in reach a bird throws at. */
 export type Aim = "first" | "last" | "strong" | "close";
 /** How many steps of the red and of the blue rosette have been bought. */
@@ -157,6 +160,11 @@ export interface Stats {
   daunt: number;
   /** The stars that are counted in (see hands.ts). */
   stars: number;
+  /** Hector: his pumpkins follow the path round corners, and roll back again, each 0 or 1 (see pumpkins.ts). */
+  bends: number;
+  again: number;
+  /** Wren: nothing leaves her bird dizzy. 0 or 1. */
+  nerve: number;
 }
 
 export interface Upgrade {
@@ -322,6 +330,28 @@ export interface Yard {
   tip?: string;
   /** In the open: which of the lanes is only for what flies. */
   air?: number;
+  /** In the open: the gate, if there is one among the fences. */
+  wicket?: Wicket;
+}
+
+/** What there is to put down in an open field besides fences (see kit.ts), and one of them where it is. */
+export type KitId = "pond" | "mud" | "hay" | "gate";
+export interface Laid extends Point {
+  kind: KitId;
+}
+
+/** Of the two ways through an open field with a gate in it: how far along both they part, how far along the open one the gate is, and how far from the henhouse they meet again (see twoways.ts). */
+export interface TwoWays {
+  at: number;
+  gate: number;
+  meets: number;
+}
+
+/** The gate in an open field, by the middle of it: whether it goes across and not down, how long the way is with it shut and with it open, and the two ways, or null if it makes no difference. */
+export interface Wicket extends Point {
+  flat: boolean;
+  long: readonly [shut: number, open: number];
+  ways: TwoWays | null;
 }
 
 /** A path worked out as points an even step apart. */
@@ -396,6 +426,10 @@ export interface Bird extends Point {
   dimUntil: number;
   /** Rounds still to be held before the egg under her hatches, or 0 without one (see hatch.ts). */
   sits: number;
+  /** There is a cuckoo's egg under her until this tick, and she will not get off it (see cuckoo.ts). 0 without one. */
+  broody: number;
+  /** The Wren who sits on this bird's back, or null. She is in the yard, but not in `towers` (see wren.ts). */
+  rider: Bird | null;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -416,6 +450,23 @@ export interface Scarecrow extends Point {
   wasX: number;
   wasY: number;
   rounds: number;
+}
+
+/** The sheepdog, who is nobody's bird either (see dog.ts). */
+export interface Sheepdog extends Point {
+  /** At home by the henhouse, on her way out, waiting where she was sent for somebody to come by, herding, or on her way back. */
+  doing: "home" | "out" | "wait" | "herd" | "back";
+  /** Ticks she has been doing it. */
+  t: number;
+  face: 1 | -1;
+  /** Ticks until she has her breath back. */
+  rest: number;
+  /** The path she was sent to and how far along it, and the raider she was sent after, or 0. */
+  lane: number;
+  d: number;
+  after: number;
+  /** How many times she has been sent out. */
+  trips: number;
 }
 
 export interface Raider extends Point {
@@ -492,6 +543,12 @@ export interface Raider extends Point {
   fed: number;
   /** A train has hit it, and will not again before this tick. */
   struck: number;
+  /** Ticks it still has to run from the sheepdog (see dog.ts). */
+  herd: number;
+  /** It is running for the hedge with the golden egg (see golden.ts). */
+  gold: boolean;
+  /** A goat who has had her hay, or a cuckoo who has laid. Neither does it twice. */
+  sated: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -531,6 +588,29 @@ export interface Shot extends Point {
   hit: number[];
   skips: number;
   lob: Lob | null;
+  s: Stats;
+}
+
+/** One of Hector's pumpkins, on its way down the path (see pumpkins.ts). */
+export interface Pumpkin extends Point {
+  id: number;
+  /** The Hector who rolled it. */
+  from: number;
+  /** The path it is on, how far along, which way it is going, and how much further it goes and how far it has come. */
+  lane: number;
+  d: number;
+  way: 1 | -1;
+  left: number;
+  came: number;
+  /** Where he stood from the place it came on to the path at, and the ticks since it left him. */
+  ox: number;
+  oy: number;
+  t: number;
+  /** How far round it has turned. */
+  spin: number;
+  big: boolean;
+  /** The raiders it has hit on its way this way. */
+  hit: number[];
   s: Stats;
 }
 
@@ -608,7 +688,23 @@ export type GameEvent =
   /** A dare has been held, for this much corn, or is lost. */
   | { t: "dared"; won: boolean; n: number }
   /** A train is about to come, has got to a crossing, and has hit somebody. */
-  | { t: "whistle" | "rattle" | "struck"; x: number; y: number };
+  | { t: "whistle" | "rattle" | "struck"; x: number; y: number }
+  /** The sheepdog has got to where she was sent, and somebody is there. */
+  | { t: "bark"; x: number; y: number }
+  /** The golden egg has been taken, or won back, or is gone for good. */
+  | { t: "goldOut" | "goldBack" | "goldGone"; x: number; y: number }
+  /** It is still there after a round, and has paid this much. */
+  | { t: "goldPaid"; n: number }
+  /** A ferret has gone down a burrow, or is up out of the other end. */
+  | { t: "burrowed" | "surfaced"; x: number; y: number }
+  /** A goat has had a mouthful of hay, or the last of a bale. */
+  | { t: "chewed" | "eaten"; x: number; y: number }
+  /** A bird has been left with a cuckoo's egg, or it has been taken off her. */
+  | { t: "cuckooed" | "relieved"; x: number; y: number }
+  /** Hector has set a pumpkin rolling, it has bowled into somebody, and it has gone to bits. */
+  | { t: "roll" | "bowl" | "splat"; x: number; y: number; big: boolean }
+  /** Wren has hopped on to another bird. */
+  | { t: "hop"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -631,7 +727,7 @@ export interface Coming {
 }
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
-export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
+export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry" | "golden";
 export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
 
 /** What there is to be dared to do (see dares.ts). */
@@ -736,15 +832,26 @@ export interface Game {
   lately: { left: number; out: number; took: number };
   /** The fences that are up in an open field, by number (see openfield.ts). */
   fences: number[];
+  /** What else has been put down in one, and how the gate there is, if that is part of it: open or shut, and the ticks until it can be swung again (see wicket.ts). */
+  kit: Laid[];
+  wicket: { open: boolean; rest: number };
   /** Ticks into the railway's timetable, which goes round and round for as long as there is a round out. 0 where there is no railway. */
   train: number;
   /** Which puzzle this is, if it is one (see puzzles.ts). */
   puzzle: Puzzling | null;
+  /** The sheepdog. Ask for her through `dogOf`, as she is not in every sort of game. */
+  dog: Sheepdog | null;
+  /** The golden egg is in the henhouse. It is not one of `eggs`. Ask `goldIs` in golden.ts, as not every game has one. */
+  golden: boolean;
+  /** The mouthfuls that goats have had out of each hay bale since the yard was last quiet, in the order the yard has them (see hay.ts). */
+  hay: number[];
+  /** Hector's pumpkins, while they roll. */
+  pumpkins: Pumpkin[];
   events: GameEvent[];
 }
 
 /** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
-export type Way = "yard" | "puzzle" | "fox" | "field";
+export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {

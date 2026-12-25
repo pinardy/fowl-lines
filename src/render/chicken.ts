@@ -2,6 +2,7 @@ import type { Breed, ChickenDef, Palette, Rank } from "../game/types";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, STRAW } from "../palette";
 import { drawGoose, drawOwl } from "./goose-owl";
 import { drawStar, oval } from "./things";
+import { drawTurkey, drawWren } from "./turkey-wren";
 
 // The chickens are drawn the way the Exploding Chickens logo is: flat shapes, no outlines.
 // An oval body with a darker belly patch, a round head, a scalloped comb, a wedge of a beak,
@@ -28,6 +29,8 @@ interface Rig {
   /** How wide she is in a picture, and how far her middle is from between her feet, if not as wide as a chicken. */
   wide?: number;
   mid?: number;
+  /** How tall, if it is not her head that is the top of her. */
+  tall?: number;
 }
 
 export const RIGS: Record<Breed, Rig> = {
@@ -36,6 +39,8 @@ export const RIGS: Record<Breed, Rig> = {
   chick: { hipY: 10, hipDX: 6, leg: 12, bodyUp: 15, rx: 18, ry: 16.5, headX: 4, headUp: 19, headR: 13.5, beak: 0.72, wing: 14, legW: 2.6, toe: 5.5 },
   goose: { hipY: 19, hipDX: 8, leg: 22, bodyUp: 19, rx: 32, ry: 21, headX: 25, headUp: 50, headR: 11, beak: 1.3, wing: 36, legW: 3.8, toe: 7, wide: 104, mid: 4 },
   owl: { hipY: 5, hipDX: 8, leg: 7, bodyUp: 27, rx: 26, ry: 29, headX: 1, headUp: 25, headR: 22, beak: 0.5, wing: 29, legW: 3.4, toe: 5, wide: 64, mid: 0 },
+  turkey: { hipY: 21, hipDX: 9, leg: 25, bodyUp: 25, rx: 29, ry: 27, headX: 25, headUp: 36, headR: 9.5, beak: 1, wing: 31, legW: 3.8, toe: 9, wide: 112, mid: -13, tall: 106 },
+  wren: { hipY: 8, hipDX: 4, leg: 10, bodyUp: 11, rx: 14.5, ry: 13, headX: 8, headUp: 12, headR: 9.5, beak: 1, wing: 15, legW: 2.1, toe: 4.5, wide: 50, mid: 2 },
 };
 
 type Eye = "open" | "angry" | "hurt" | "closed" | "happy";
@@ -283,6 +288,8 @@ function head(ctx: Ctx, def: ChickenDef, r: Rig, p: Pose, c: Palette) {
 export function drawChicken(ctx: Ctx, def: ChickenDef, p: Pose, palette?: Palette, rosette: Rank = 0) {
   if (def.breed === "goose") return drawGoose(ctx, def, p, palette, rosette);
   if (def.breed === "owl") return drawOwl(ctx, def, p, palette, rosette);
+  if (def.breed === "turkey") return drawTurkey(ctx, def, p, palette, rosette);
+  if (def.breed === "wren") return drawWren(ctx, def, p, palette, rosette);
   const r = RIGS[def.breed];
   const c = palette ?? def.colors;
   const L = def.look;

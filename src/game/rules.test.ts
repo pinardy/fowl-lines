@@ -4,6 +4,7 @@ import type { Game, GameEvent } from "./types";
 import { place, sell, spotFor, upgrade } from "./birds";
 import { playOn, sendEarly, sendRound, step } from "./engine";
 import { newGame } from "./fresh";
+import { GOLD_PAYS } from "./golden";
 import { FEW, HURRIED, MEDALS, RULES, bestBird, medalsFor } from "./honours";
 import { loseEggs } from "./mischief";
 import { EARLY_SHARE, MOST_OUT, earlyCorn, latestRound, roundsOut, shareLeft, whyNotEarly } from "./overlap";
@@ -27,7 +28,7 @@ function tick(g: Game): number[] {
 }
 /** A yard with a round out, and as many more on top of it. */
 function out(more: number, from: number = 0, rules: Game["rules"] = []): Game {
-  const g = newGame(0, rules);
+  const g = { ...newGame(0, rules), golden: false };
   g.round = from;
   sendRound(g);
   for (let i = 0; i < more; i++) expect(sendEarly(g)).toBe(true);
@@ -327,7 +328,7 @@ describe("medals", () => {
     for (let i = 0; i <= FEW; i++) crowd.push(place(g, "pip", 100 + i * 45, 690)!.id);
     crowd.forEach((id) => sell(g, id));
     expect(g.towers).toHaveLength(0);
-    expect(finish(saved(g)).medals).toEqual(["held", "eggs"]);
+    expect(finish(saved(g)).medals).toEqual(["held", "eggs", "golden"]);
     const few = newGame(0);
     few.corn = RICH;
     for (let i = 0; i < FEW; i++) place(few, "pip", 100 + i * 45, 690);
@@ -386,8 +387,8 @@ describe("handicaps", () => {
       while (g.phase === "wave") step(g);
       return g.corn - corn;
     };
-    expect(run([])).toBe(8 * RAIDERS.fox.corn + roundPay(1));
-    expect(run(["lean"])).toBe(8 * 2 + roundPay(1) / 2);
+    expect(run([])).toBe(8 * RAIDERS.fox.corn + roundPay(1) + GOLD_PAYS);
+    expect(run(["lean"])).toBe(8 * 2 + roundPay(1) / 2 + GOLD_PAYS / 2);
     expect(earlyCorn(out(0, 9, ["lean"]))).toBe(Math.floor(earlyCorn(out(0, 9)) / 2));
   });
 
