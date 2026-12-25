@@ -160,7 +160,7 @@ export function HowTo({ onClose }: { onClose(): void }) {
           )}
         </div>
         {/* Nobody on a phone has any keys to press. */}
-        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · G swings a gate · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
+        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A and S pick a card · Q to P, Z and X tricks · G swings a gate · K sends Bramble · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
         <button className="big" onClick={onClose}>
           Got it
         </button>

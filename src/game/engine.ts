@@ -13,6 +13,7 @@ import { sendCart } from "./cart";
 import { isTrying } from "./dared";
 import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
+import { tickDog } from "./dog";
 import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
@@ -138,6 +139,7 @@ export function step(g: Game) {
   lightUp(g);
   tickKings(g);
   runTrain(g);
+  tickDog(g);
   moveRaiders(g);
   runBirds(g);
   moveShots(g);

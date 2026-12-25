@@ -90,6 +90,9 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "trick":
         showTrick(p, e);
         break;
+      case "bark":
+        p.dust(e.x, e.y, "#e9d9b8", 7);
+        break;
       case "spared":
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
         p.shards(e.x, e.y - 10, [CREAM, CREAM_DEEP], 5, 2.5);

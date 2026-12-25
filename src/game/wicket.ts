@@ -1,4 +1,4 @@
-import type { Game, RaiderId } from "./types";
+import type { Game, Raider, RaiderId } from "./types";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { heading } from "./state";
@@ -20,6 +20,12 @@ const NEARLY = 14;
 
 export const hasWicket = (g: Game): boolean => !!YARDS[g.map].wicket;
 export const canSwing = (g: Game): boolean => hasWicket(g) && (g.phase === "build" || (g.phase === "wave" && g.wicket.rest <= 0));
+
+/** How far back somebody can be herded: to the gate, if it has been shut behind them, and not through it. */
+export function shutBehind(g: Game, { lane, d }: Pick<Raider, "lane" | "d">): number {
+  const ways = YARDS[g.map].wicket?.ways;
+  return ways && !g.wicket.open && (lane === OPEN_WAY || lane === BACK_WAY) && d >= ways.gate - NEARLY ? ways.gate : 0;
+}
 
 /** The player swings it. Returns whether it went. Nobody goes anywhere by it until the next tick. */
 export function swingWicket(g: Game): boolean {

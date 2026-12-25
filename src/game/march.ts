@@ -4,6 +4,7 @@ import { charge } from "./boar";
 import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
+import { driven } from "./dog";
 import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
 import { leanOn, tickGate } from "./gate";
@@ -97,11 +98,12 @@ function walk(g: Game, r: Raider, v: number) {
   const way = heading(r);
   r.v = v * way;
   r.d += r.v;
-  r.stride += v * 0.3;
+  r.stride += Math.abs(v) * 0.3;
   const at = placeOf(g, r, r.d);
   r.x = at.x;
   r.y = at.y;
-  r.face = faceAlong(at, way, r.face);
+  // Whoever is being herded has turned tail.
+  r.face = faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
 }
 
 /** At one end of the path or the other: through the hedge with what it took, or into the henhouse. */
@@ -133,7 +135,7 @@ export function moveRaiders(g: Game) {
     (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
-    const sups = sup(g, r, tom ? 0 : v);
+    const sups = sup(g, r, tom || r.herd > 0 ? 0 : v);
     if (sups) v = 0;
     if (tom) {
       v = 0;
@@ -143,7 +145,7 @@ export function moveRaiders(g: Game) {
       nibble(g, r);
     } else if (!sups) r.bite = -1;
     const was = r.d;
-    walk(g, r, mindHim(g, r, v));
+    walk(g, r, r.herd > 0 ? driven(g, r, v) : mindHim(g, r, v));
     leanOn(g, r, was);
     charge(g, r);
     pounce(g, r);

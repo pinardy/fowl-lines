@@ -78,6 +78,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   whistle: ["look"],
   rattle: ["roll"],
   struck: [["wallop", 120]],
+  bark: ["yip"],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],

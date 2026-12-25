@@ -5,6 +5,7 @@ import { canMove, setAim, upgrade } from "../game/birds";
 import { canLight } from "../game/braziers";
 import { isTrying } from "../game/dared";
 import { takeDare } from "../game/dares";
+import { dogOf } from "../game/dog";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newField } from "../game/fencing";
 import { newGame } from "../game/fresh";
@@ -36,6 +37,7 @@ import { Particles } from "../render/particles";
 import { HIM } from "../render/scarecrow";
 import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
+import { DogButton } from "./Bramble";
 import { BrazierPanel, FIRE } from "./Brazier";
 import { useRobbed } from "./CornChip";
 import { FenceButton, useFences } from "./Fences";
@@ -141,7 +143,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const { gone, sellAny, undo } = useUndo(g);
 
   const fences = useFences({ game, particles, begin: !first.round && !first.fences.length, onChange: redraw });
-  const { placing, moving, pointer, hold, pickUp, pressCard, pressGuest, onYard } = useHand({
+  const { placing, sending, moving, pointer, hold, pickUp, pressCard, pressGuest, pressDog, callDog, onYard } = useHand({
     game,
     particles,
     speed: frozen ? 0 : speed,
@@ -229,7 +231,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         setSheet("lost");
     }
   };
-  useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, pen: fences.on ? fences.pen : null, trying, onEvent, onChange: redraw });
+  useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, sending, pen: fences.on ? fences.pen : null, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
     if (selected && selected !== HIM && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
@@ -243,6 +245,10 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // The bosses have a tune of their own.
   const tune = bossAbout(g) ? "boss" : YARDS[g.map].time;
   useEffect(() => setMuted(store.muted), [store.muted]);
+  const sentDog = !!dogOf(g)?.trips;
+  useEffect(() => {
+    if (sentDog) onStore((s) => (s.herded ? {} : { herded: true }));
+  }, [sentDog, onStore]);
   useEffect(() => startMusic(tune), [tune]);
   useEffect(() => setEnergy(busy ? 1 : 0), [busy]);
   const hushed = frozen || (sheet !== null && sheet !== "how" && sheet !== "market");
@@ -381,7 +387,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     onEscape() {
       if (sheet === "won" || sheet === "lost") return;
       if (sheet) setSheet(null);
-      else if (placing) hold(null);
+      else if (placing || sending) hold(null);
       else if (fences.on) fences.set(false);
       else if (selected) setSelected(0);
       else setSheet("pause");
@@ -396,6 +402,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     onUndo: undoSale,
     onBrazier: () => canLight(g) && hold(placing === FIRE ? null : FIRE),
     onGate: swingGate,
+    onDog: callDog,
     onCard: (kind) => canBuy(g, kind) && hold(placing === kind ? null : kind),
     onTrick: (kind) => ABILITIES[kind] && busy && doKind(kind),
   });
@@ -412,13 +419,13 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const keeps = g.rules.includes("keeps");
   const full = crowded(g);
   const afford = affordable(g) & ~full;
-  const coming = !sheet && !placing && !fences.on && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
-  const tricks = busy && !placing ? tricksIn(g) : [];
-  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, met: store.met, picked: chosen });
+  const coming = !sheet && !placing && !sending && !fences.on && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
+  const tricks = busy && !placing && !sending ? tricksIn(g) : [];
+  const hint = sheet || sending ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, met: store.met, picked: chosen, sentDog: store.herded });
   const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing || fences.on);
   return (
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>
-      <canvas ref={canvas} className={`field${placing || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
+      <canvas ref={canvas} className={`field${placing || sending || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
       {frozen && <div className="frost" />}
       <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
         <FenceButton
@@ -454,8 +461,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {born && !sheet && <Hatched who={born} onDone={greeted} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
-      {!placing && <GateButton g={g} onSwing={swingGate} />}
-      {!placing && !fences.on && <WicketButton g={g} onSwing={swingGate} />}
+      {!placing && !fences.on && !sheet && <DogButton g={g} held={sending} onPress={pressDog} />}
+      {!placing && !sending && <GateButton g={g} onSwing={swingGate} />}
+      {!placing && !sending && !fences.on && <WicketButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
       <aside className={`side${fences.on || chosen || fire || quarry || straw ? " picked" : ""}`}>
         {fences.on ? (

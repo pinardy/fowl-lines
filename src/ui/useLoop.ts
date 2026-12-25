@@ -17,6 +17,7 @@ import { isShowGround } from "../game/rush";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
+import { dogGhost } from "../render/herding";
 import type { FencePen } from "../render/meadow";
 import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
@@ -24,6 +25,7 @@ import { strawGhost } from "../render/scarecrow";
 import { clearSprites } from "../render/sprites";
 import { blank } from "../render/things";
 import { fireGhost } from "../render/winter";
+import { dogState } from "./Bramble";
 import { FIRE, type Held } from "./Brazier";
 import { STRAWMAN } from "./Scarecrow";
 import { isSmall, useFit } from "./stage";
@@ -52,6 +54,8 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
+  /** The sheepdog is about to be sent somewhere. */
+  sending?: boolean;
   /** The fences in hand, in an open field, if there are any. */
   pen?: MutableRefObject<FencePen> | null;
   /** Which path of the picked bird is being thought about, if either. */
@@ -77,7 +81,7 @@ function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${g.wicket.open}${g.wicket.rest > 0}|${!!g.cart}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${g.wicket.open}${g.wicket.rest > 0}|${!!g.cart}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}|${dogState(g)}`,
     `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
@@ -134,7 +138,7 @@ export function useLoop(given: Given) {
 
     /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, frozen, placing, moving, pen, trying, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, sending, pen, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -150,7 +154,7 @@ export function useLoop(given: Given) {
         drawn = 0;
       }
       const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
-      const due = sheet ? waited : steps > 0 || placing !== null || !!pen || (frozen && waited);
+      const due = sheet ? waited : steps > 0 || placing !== null || !!sending || !!pen || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;
@@ -165,6 +169,7 @@ export function useLoop(given: Given) {
         ghost: placing && placing !== FIRE && placing !== STRAWMAN ? { kind: placing, spot: moved ? moveSpot(g, moved, x, y) : moving === GUEST && g.guest ? guestSpot(g, x, y) : spotFor(g, placing, x, y), show } : null,
         moving: moved,
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
+        dog: sending ? dogGhost(g, x, y, show) : null,
         straw: placing === STRAWMAN ? strawGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.
         marks: (g.phase === "build" || frozen) && !sheet && !placing && !pen,

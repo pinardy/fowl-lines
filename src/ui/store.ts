@@ -40,6 +40,8 @@ export interface Store {
   rush: { best: number; won: boolean };
   /** The rush that was going on. */
   parade: Game | null;
+  /** The sheepdog has been sent somewhere, so there is no more need to say how. */
+  herded: boolean;
 }
 
 /** Changes some of what is kept, worked out from what is there now. */
@@ -47,7 +49,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -75,6 +77,7 @@ export function readStore(from?: unknown): Store {
     out.foxed = !!raw.foxed;
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
+    out.herded = !!raw.herded;
     for (const slot of ["game", "away", "open", "parade"] as const) {
       const game = raw[slot];
       if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !(YARDS[game.map] || game.way === "field")) continue;

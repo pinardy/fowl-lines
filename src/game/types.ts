@@ -440,6 +440,23 @@ export interface Scarecrow extends Point {
   rounds: number;
 }
 
+/** The sheepdog, who is nobody's bird either (see dog.ts). */
+export interface Sheepdog extends Point {
+  /** At home by the henhouse, on her way out, waiting where she was sent for somebody to come by, herding, or on her way back. */
+  doing: "home" | "out" | "wait" | "herd" | "back";
+  /** Ticks she has been doing it. */
+  t: number;
+  face: 1 | -1;
+  /** Ticks until she has her breath back. */
+  rest: number;
+  /** The path she was sent to and how far along it, and the raider she was sent after, or 0. */
+  lane: number;
+  d: number;
+  after: number;
+  /** How many times she has been sent out. */
+  trips: number;
+}
+
 export interface Raider extends Point {
   id: number;
   kind: RaiderId;
@@ -514,6 +531,8 @@ export interface Raider extends Point {
   fed: number;
   /** A train has hit it, and will not again before this tick. */
   struck: number;
+  /** Ticks it still has to run from the sheepdog (see dog.ts). */
+  herd: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -630,7 +649,9 @@ export type GameEvent =
   /** A dare has been held, for this much corn, or is lost. */
   | { t: "dared"; won: boolean; n: number }
   /** A train is about to come, has got to a crossing, and has hit somebody. */
-  | { t: "whistle" | "rattle" | "struck"; x: number; y: number };
+  | { t: "whistle" | "rattle" | "struck"; x: number; y: number }
+  /** The sheepdog has got to where she was sent, and somebody is there. */
+  | { t: "bark"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -765,6 +786,8 @@ export interface Game {
   train: number;
   /** Which puzzle this is, if it is one (see puzzles.ts). */
   puzzle: Puzzling | null;
+  /** The sheepdog. Ask for her through `dogOf`, as she is not in every sort of game. */
+  dog: Sheepdog | null;
   events: GameEvent[];
 }
 

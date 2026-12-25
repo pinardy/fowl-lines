@@ -1,4 +1,5 @@
 import type { Bird, FlockId, Game } from "../game/types";
+import { isReady, minds } from "../game/dog";
 import { FLOCK, himOrHer } from "../game/flock";
 import { forkOf } from "../game/fork";
 import { SIT_FOR, canSit } from "../game/hatch";
@@ -10,7 +11,7 @@ import { kingAbout } from "../game/ratking";
 import { atRisk, damNext, rainsNext } from "../game/river";
 import { warnings } from "../game/scout";
 import { windOf } from "../game/wind";
-import { YARDS } from "../game/yards";
+import { YARDS, pathOf, toHenhouse } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
 import type { Tool } from "./Fences";
 import { STRAWMAN } from "./Scarecrow";
@@ -23,6 +24,8 @@ const WHERE = { path: "on the path", water: "on the water", grass: "on the grass
 const LEARNT = 5;
 /** And what the wind does. */
 const WINDY = 3;
+/** How much of the path is left when it is time to hear about the dog. */
+const FAR_IN = 0.6;
 
 interface Hands {
   placing: Held | null;
@@ -40,6 +43,8 @@ interface Hands {
   met: readonly string[];
   /** The bird whose panel is open. */
   picked?: Bird;
+  /** The sheepdog has been sent somewhere before. */
+  sentDog?: boolean;
 }
 
 /** What to say about sending the next round on top of this one. */
@@ -50,7 +55,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? ` ${rainsNext(g) ? "It will rain" : "Brook is coming"}, and the bank will flood.` : ""}`;
 }
 
-export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, met, picked }: Hands): string {
+export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, met, picked, sentDog = true }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
   if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
@@ -79,6 +84,8 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
   if (!busy && windOf(g) && g.round < WINDY) return `The wind has turned. Throws go further ${windOf(g)} next round.`;
   if (picked?.sits) return "She throws at half speed until the egg hatches.";
+  // Once somebody has got far enough to want herding, and only until it has been done once.
+  if (busy && !sentDog && isReady(g) && g.raiders.some((r) => minds(g, r) && toHenhouse(g.map, r.lane, r.d) < pathOf(g.map, r.lane).length * FAR_IN)) return "Tap Bramble, then the path. She herds raiders back.";
   // Only until it has been done once.
   if (picked && !g.sat && canSit(g, picked)) return `Give her an egg to sit on, and in ${SIT_FOR} rounds a free bird hatches.`;
   return "";
