@@ -1,4 +1,5 @@
 import type { Coming, Game, Raider, RaiderId } from "./types";
+import { isTrying, murkOf } from "./dared";
 import { halved } from "./honours";
 import { lastRound, ownRound } from "./legs";
 import { RAIDERS } from "./raiders";
@@ -32,7 +33,7 @@ export function roundsOut(g: Game): [first: number, last: number] {
 export function isOn(g: Game, piece: SetPieceId): boolean {
   if (g.phase !== "wave") return false;
   for (let round = g.round + 1; round <= latestRound(g); round++) if (setPieceOf(g.map, ownRound(g, round)) === piece) return true;
-  return false;
+  return isTrying(g, "murk") && murkOf(g.map) === piece;
 }
 
 /** Whether anybody from this round, or one before it, is still behind the hedge or in the yard. */

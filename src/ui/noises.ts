@@ -90,6 +90,9 @@ export function hear(e: GameEvent) {
   else if (e.t === "trick") sound(TRICKS[e.kind] ?? "throw");
   else if (e.t === "in") {
     if (e.eggs) sound("crack");
+  } else if (e.t === "dared") {
+    sound(e.won ? "bell3" : "down");
+    if (e.won) sound("crate");
   } else if (e.t === "round") {
     sound(e.boss ? "yip" : "round");
     if (e.early !== undefined) sound("crate");

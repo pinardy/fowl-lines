@@ -9,7 +9,7 @@ import { Egg } from "./Icons";
 import { Medal, Plate } from "./Medals";
 import { SETTLE } from "./Market";
 import { BirdPicture, RaiderPicture, YardPicture } from "./Pictures";
-import { CRACKED, HOUSE, Tile } from "./Score";
+import { CRACKED, Dares, HOUSE, Tile } from "./Score";
 import type { Store } from "./store";
 
 // The long season: its card on the title, the bird who comes along, the sheet between one yard and the next, and the one at the end.
@@ -136,6 +136,7 @@ export function SeasonSheet({ g, best, before, onAgain, onQuit }: { g: Game; bes
               <Plate id={r.id} size={32} />
             </span>
           ))}
+          <Dares n={g.dares} />
         </p>
         <Route g={g} />
         <ul className="score">

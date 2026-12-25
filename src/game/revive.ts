@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, Stats } from "./types";
+import { mendDare } from "./dares";
 import { PLAIN } from "./flock";
 import { NEW_BIRD, NEW_RAIDER, newGame } from "./fresh";
 import { isRule } from "./honours";
@@ -28,6 +29,7 @@ export function revive(kept: Game): Game {
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));
   if (kept.scarecrow === undefined) findHimRoom(g);
   mendMarket(g);
+  mendDare(g);
   restat(g);
   openMarket(g);
   g.events = [];

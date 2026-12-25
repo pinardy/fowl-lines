@@ -586,7 +586,9 @@ export type GameEvent =
   /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
   | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number }
   /** A plant has been eaten, and then the last one in a bed. Burdock has had a whole bed to himself. */
-  | { t: "munch" | "bare" | "gobbled"; x: number; y: number };
+  | { t: "munch" | "bare" | "gobbled"; x: number; y: number }
+  /** A dare has been held, for this much corn, or is lost. */
+  | { t: "dared"; won: boolean; n: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -611,6 +613,27 @@ export interface Coming {
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
 export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
 export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
+
+/** What there is to be dared to do (see dares.ts). */
+export type DareId = "tricks" | "line" | "rush" | "tough" | "clock" | "both" | "sleep" | "murk";
+
+export interface Dare {
+  id: DareId;
+  /** The round it is for, and the last one it goes on through. */
+  round: number;
+  last: number;
+  /** Corn for holding it. */
+  pay: number;
+  /** On offer; taken, and good so far; or lost, though the round is not over. */
+  state: "open" | "taken" | "lost";
+  /** Whoever is to sleep. */
+  kind: FlockId | null;
+  /** How far from the henhouse the line across the path is. */
+  line: number;
+  /** The seconds there are for it, and the tick they are up. */
+  secs: number;
+  by: number;
+}
 
 /** What can be had on market day (see market.ts). */
 export type PerkId =
@@ -685,6 +708,12 @@ export interface Game {
   scarecrow: Scarecrow | null;
   /** How many plants are left in each vegetable bed, in the order the yard has them. */
   beds: number[];
+  /** The dare there is, those there have been since they last began again, and how many have been held. */
+  dare: Dare | null;
+  dared: DareId[];
+  dares: number;
+  /** How the last raiders got on, for a dare to go by: how near the henhouse any but a boss came, the tick the last was out of the hedge, and how many they were about for after that. */
+  lately: { left: number; out: number; took: number };
   events: GameEvent[];
 }
 

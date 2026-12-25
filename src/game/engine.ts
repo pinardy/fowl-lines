@@ -10,6 +10,8 @@ import { lastRound, ownRound, payIn } from "./legs";
 import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
+import { isTrying } from "./dared";
+import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { relight } from "./moth";
 import { perkPay } from "./perks";
@@ -38,6 +40,7 @@ import { runBirds } from "./turns";
 export function sendRound(g: Game): boolean {
   if (g.phase !== "build") return false;
   callRound(g, g.round + 1);
+  if (isTrying(g, "both")) sendEarly(g);
   return true;
 }
 
@@ -57,8 +60,12 @@ function callRound(g: Game, round: number, early?: number) {
   const dry = !isRaining(g);
   g.phase = "wave";
   g.sent = round;
+  if (quiet) beginDare(g);
   const own = ownRound(g, round);
-  const fresh = queueFor(g.map, own, g.tick).map((c) => ({ ...c, round }));
+  const fresh = rushed(
+    g,
+    queueFor(g.map, own, g.tick).map((c) => ({ ...c, round })),
+  );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
   for (const b of everyBird(g)) {
@@ -136,6 +143,7 @@ export function step(g: Game) {
     g.events.push({ t: "lost" });
     return;
   }
+  tickDare(g);
   if (g.phase === "wave") settle(g);
 }
 
@@ -160,6 +168,7 @@ function settle(g: Game) {
     getUsedToHim(g);
     if (marketAfter(g, g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
+    endDare(g);
   }
   if (g.round > from) harvest(g, from + 1);
   if (clear) {
@@ -172,6 +181,7 @@ function settle(g: Game) {
     } else {
       g.phase = "build";
       openMarket(g);
+      offerDare(g);
     }
   }
   // The fog lifts with the round it came with.

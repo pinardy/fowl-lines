@@ -3,6 +3,7 @@ import type { Game, GameEvent } from "../game/types";
 import { heldBack, restLeft, tricksIn } from "../game/abilities";
 import { moveSpot, spotFor } from "../game/birds";
 import { pays } from "../game/blows";
+import { secondsLeft } from "../game/dares";
 import { step } from "../game/engine";
 import { whyNotSwing } from "../game/gate";
 import { toGo } from "../game/mischief";
@@ -61,7 +62,7 @@ function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${!!g.cart}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
     `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }

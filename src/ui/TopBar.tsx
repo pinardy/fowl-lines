@@ -1,5 +1,6 @@
 import type { PointerEvent } from "react";
 import type { Game } from "../game/types";
+import { isTrying } from "../game/dared";
 import { isWinter } from "../game/frost";
 import { lastRound } from "../game/legs";
 import { isOn } from "../game/overlap";
@@ -9,6 +10,7 @@ import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
 import { BrazierButton, type Held } from "./Brazier";
 import { CornChip } from "./CornChip";
+import { DareMark } from "./Dare";
 import { Edges, Eggs } from "./Eggs";
 import { Rest } from "./Freeze";
 import { Icon } from "./Icons";
@@ -37,6 +39,8 @@ interface Props {
 /** Along the top of the yard: the counters, whatever is special about just now, and the buttons for the music, the sound and a rest. */
 export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen, onMarket, onFreeze, onMenu }: Props) {
   const winter = isWinter(g.map);
+  // The mark for it says as much.
+  const murk = isTrying(g, "murk");
   const music = store.music && !store.muted;
   return (
     <>
@@ -47,7 +51,9 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
         <div className="chip round" title={YARDS[g.map].name}>
           {"Round "}
           <b>{roundName(g)}</b>
-          {!g.onward && (
+          {g.dare && g.phase === "wave" ? (
+            <DareMark g={g} />
+          ) : !g.onward && (
             <span>
               {" / "}
               {lastRound(g)}
@@ -56,9 +62,9 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
         </div>
         <MarketCorner g={g} onOpen={onMarket} onShow={onMenu} />
         {winter && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
-        {isOn(g, "fog") && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
+        {isOn(g, "fog") && !murk && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
         {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
-        {isOn(g, "lamps") && <div className="chip piece lamps">{SET_PIECES.lamps.name}</div>}
+        {isOn(g, "lamps") && !murk && <div className="chip piece lamps">{SET_PIECES.lamps.name}</div>}
         {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className={`hud right${frozen ? " frozen" : ""}`}>
