@@ -1,5 +1,5 @@
 import type { Point, Raider } from "./types";
-import { YARDS, pathsOf } from "./yards";
+import { STEP, YARDS, pathsOf } from "./yards";
 
 // A path that forks. A yard with a gate in it has one way in and one henhouse, and two ways between them, which are its
 // two `lanes`: first the short one, then the long one. They are the same path as far as the fork, point for point, and
@@ -38,6 +38,22 @@ export function forkOf(map: number): Fork | null {
   return fork;
 }
 
+const joins = new Map<string, number>();
+/** How far from the henhouse two of a yard's ways are one path, which is nothing if they never are. Beaches have a path each, and those join up one after another. */
+export function meets(map: number, a: number, b: number): number {
+  // What flies over an open field is never in anybody's way. And its number is used again for other fences, so nothing about it is worth remembering.
+  if (YARDS[map].air !== undefined) return 0;
+  const key = `${map}:${Math.min(a, b)}:${Math.max(a, b)}`;
+  let far = joins.get(key);
+  if (far === undefined) {
+    const [p, q] = [pathsOf(map)[a], pathsOf(map)[b]];
+    let k = 0;
+    while (k < Math.min(p.n, q.n) && Math.hypot(p.xs[p.n - 1 - k] - q.xs[q.n - 1 - k], p.ys[p.n - 1 - k] - q.ys[q.n - 1 - k]) <= SAME) k++;
+    joins.set(key, (far = Math.max(0, k - 1) * STEP));
+  }
+  return far;
+}
+
 /** The ways into a yard, which is not always as many as there are ways through it. */
 export const waysIn = (map: number): number => (YARDS[map].gate || YARDS[map].air !== undefined ? 1 : YARDS[map].lanes.length);
 
@@ -47,16 +63,18 @@ type Place = Pick<Raider, "lane" | "d">;
 export function between(map: number, a: Place, b: Place): number {
   if (a.lane === b.lane) return b.d - a.d;
   const fork = forkOf(map);
-  if (!fork) return NaN;
-  if (a.d <= fork.at && b.d <= fork.at) return b.d - a.d;
+  if (fork && a.d <= fork.at && b.d <= fork.at) return b.d - a.d;
+  const one = meets(map, a.lane, b.lane);
   const left = (p: Place) => pathsOf(map)[p.lane].length - p.d;
-  return left(a) <= fork.meets && left(b) <= fork.meets ? left(a) - left(b) : NaN;
+  return one > 0 && left(a) <= one && left(b) <= one ? left(a) - left(b) : NaN;
 }
 
 /** Whether somebody is on a path, or on a stretch that it shares with theirs. */
 export const isAlong = (map: number, lane: number, p: Place): boolean => {
+  if (p.lane === lane) return true;
   const fork = forkOf(map);
-  return p.lane === lane || (!!fork && (p.d <= fork.at || pathsOf(map)[p.lane].length - p.d <= fork.meets));
+  const one = meets(map, lane, p.lane);
+  return (!!fork && p.d <= fork.at) || (one > 0 && pathsOf(map)[p.lane].length - p.d <= one);
 };
 
 /**

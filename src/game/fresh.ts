@@ -132,6 +132,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   table: -1,
   fed: 0,
   struck: 0,
+  swims: 0,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

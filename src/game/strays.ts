@@ -1,4 +1,5 @@
 import type { Bird, Game, Point, Pond, Raider } from "./types";
+import { swimsTo } from "./sea";
 import { STEP, YARDS, pathOf, pointAt } from "./yards";
 
 // The two bosses who leave the path: the heron, who wades straight over a pond, and the moth, who flies at lanterns. What
@@ -69,8 +70,9 @@ export const hasTakenOff = (r: Raider): boolean => (r.kind === "moth" && r.off >
 /** The lantern the moth has her eye on, if it is still there. */
 export const lampOf = (g: Game, r: Raider): Bird | undefined => g.towers.find((b) => b.id === r.lamp);
 
-/** Where the moth is flying to. */
+/** Where the moth is flying to, or Barnacle making for. */
 function goalOf(g: Game, r: Raider): Point {
+  if (r.kind === "barnacle") return swimsTo(g.map, r);
   const lamp = r.off === GOING_BACK ? undefined : lampOf(g, r);
   return lamp ? { x: lamp.x, y: lamp.y } : pointAt(pathOf(g.map, r.lane), r.d);
 }
@@ -100,7 +102,7 @@ export function stray(g: Game, r: Raider, v: number) {
   if (over && r.d >= over.lands) r.off = 0;
 }
 
-/** Whether the moth has got to where she was flying to. */
+/** Whether the moth has got to where she was flying to, or Barnacle to where he was going. */
 export function isThere(g: Game, r: Raider): boolean {
   const to = goalOf(g, r);
   return Math.hypot(to.x - r.x, to.y - r.y) < 0.5;

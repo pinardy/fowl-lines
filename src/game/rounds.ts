@@ -2,6 +2,7 @@ import type { Coming, RaiderId } from "./types";
 import { waysIn } from "./fork";
 import { planFor, wolfPack, type Group } from "./plans";
 import { RAIDERS } from "./raiders";
+import { waysOpen } from "./sea";
 import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS } from "./yards";
 
@@ -197,7 +198,7 @@ function groupsIn(map: number, round: number): readonly Group[] {
   const piece = setPieceOf(map, round);
   if (piece === "moon") return wolfPack(groups, waysIn(map));
   // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.
-  return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, cartLane(map, round)]] : groups;
+  return piece === "cart" && round > ROUNDS ? [...groups, ["fox", 20, 0.4, 2, waysOpen(map, round, waysIn(map)).indexOf(cartLane(map, round))]] : groups;
 }
 
 /** Raiders' health is multiplied by this. */
@@ -238,14 +239,14 @@ export function headsIn(map: number, round: number): Heads[] {
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
   const { loft, air } = YARDS[map];
-  const lanes = waysIn(map);
+  const ways = waysOpen(map, round, waysIn(map));
   // Whoever can climb or fly goes along the beams, if there are any, and everybody else along the floor.
-  const wayOf = (kind: RaiderId, i: number): number => (loft === undefined ? (i + (round >> 1)) % lanes : RAIDERS[kind].climbs || RAIDERS[kind].flies ? loft : 0);
+  const wayOf = (kind: RaiderId, i: number): number => (loft === undefined ? ways[(i + (round >> 1)) % ways.length] : RAIDERS[kind].climbs || RAIDERS[kind].flies ? loft : 0);
   const queue: Coming[] = [];
   // In the open, whatever flies goes straight over everything.
   const overhead = (kind: RaiderId) => (RAIDERS[kind].flies ? air : undefined);
   const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
   for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))
-    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: overhead(kind) ?? lane ?? wayOf(kind, i) });
+    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: overhead(kind) ?? (lane === undefined ? wayOf(kind, i) : ways[lane % ways.length]) });
   return queue.sort((a, b) => a.at - b.at);
 }

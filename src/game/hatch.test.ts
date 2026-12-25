@@ -171,7 +171,7 @@ describe("whoever hatches", () => {
   });
 
   it("is always somebody there is a place for", () => {
-    const dry = YARDS.findIndex((y) => !y.ponds.length && !y.river);
+    const dry = YARDS.findIndex((y) => !y.ponds.length && !y.river && !y.sea);
     if (dry >= 0) for (let seed = 1; seed < 400; seed++) expect(from(seed, {}, dry)).not.toBe("puddles");
     const g = ready(0, { rules: ["pairs"] });
     for (const kind of ["henrietta", "ziggy", "duke"] as const) for (let x = 200; x < 900 && !isFull(g, kind); x += 20) for (let y = 100; y < 680 && !isFull(g, kind); y += 20) place(g, kind, x, y);

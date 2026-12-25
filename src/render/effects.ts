@@ -11,6 +11,8 @@ import { showTrick } from "./tricks";
 
 /** Where the path meets the henhouse. A yard's paths all end at the same door. */
 const doorY = (map: number): number => pathOf(map).ys[pathOf(map).n - 1];
+/** Where a word goes about somebody who has got away: by the hedge, or on the beach. */
+const byWayOut = (g: Game, x: number, gap: number): number => (YARDS[g.map].sea ? Math.max(190, Math.min(WIDTH - gap, x)) : WIDTH - gap);
 const SOIL: Record<Daylight, string> = { day: "#7a5233", dusk: "#7a5233", night: "#4a3d52" };
 
 export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) {
@@ -146,6 +148,10 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "bay":
         for (const size of [50, 80, 110]) p.ring(e.x, e.y - 60, size, "#e6f7fc", 0, 10 + size / 4);
         break;
+      case "dive":
+        p.drops(e.x, e.y - 8, "#e6f7fc", 18);
+        p.ring(e.x, e.y, 52, "#e6f7fc");
+        break;
       case "freeze":
         p.ring(e.x, e.y, 90, "#e6f7fc", 0, 20);
         p.stars(e.x, e.y - 10, "#ffffff", 14);
@@ -166,7 +172,7 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 12, 34, CREAM);
         break;
       case "fled":
-        p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        p.word(byWayOut(g, e.x, 150), Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
       case "leaves":
         p.shards(e.x, e.y, ["#439350", "#79c06c"], 4, 2.6);
@@ -198,8 +204,8 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.ring(e.x, e.y - 16, 40, CREAM);
         break;
       case "taken":
-        p.word(WIDTH - 220, Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
-        if (e.corn) p.word(WIDTH - 220, Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
+        p.word(byWayOut(g, e.x, 220), Math.max(120, e.y - 72), `${FLOCK[e.kind].name} is gone`, "#f6a08e", 22);
+        if (e.corn) p.word(byWayOut(g, e.x, 220), Math.max(148, e.y - 44), `+${e.corn}`, STRAW, 20);
         break;
       case "curled":
         p.shards(e.x, e.y - 14, ["#e4c79c", "#7d5a3d"], 5, 2.2);
@@ -217,7 +223,7 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.shards(e.x, e.y - 24, [STRAW, "#c99a2a"], 6, 2.6);
         break;
       case "flown":
-        p.word(WIDTH - 150, Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
+        p.word(byWayOut(g, e.x, 150), Math.max(60, e.y - 46), "Got away", "#f6a08e", 20);
         break;
       case "swing":
         p.dust(e.x + 60, e.y, soil, 4);

@@ -15,6 +15,7 @@ import { besideCrossing, onRails } from "./railway";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
+import { isWashed, whyNotSwim } from "./sea";
 import { strawNear } from "./scarecrow";
 import { birdOf, carried, everyBird, has } from "./state";
 import { inTree } from "./trees";
@@ -56,7 +57,9 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   if (onRails(g.map, x, y)) return { ...spot, why: "Not on the railway" };
   if (def.ground === "water") {
     if (!onPond(-16)) {
-      if (!isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };
+      const swim = whyNotSwim(g.map, x, y);
+      if (swim) return { ...spot, why: swim };
+      if (swim === null && !isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };
       if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
     }
   } else {
@@ -65,7 +68,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
     if (underSails(g.map, spot)) return { ...spot, why: "Under the sails" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
     if (inBed(g.map, x, y)) return { ...spot, why: "Not on the vegetables" };
-    if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
+    if (onPond(9) || inRiver(g.map, x, y) || isWashed(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
   const why = inTheWay(g, kind, x, y);
   return { ...spot, ok: !why, why };

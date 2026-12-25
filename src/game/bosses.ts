@@ -3,6 +3,7 @@ import { JAB_REACH, heron } from "./heron";
 import { lynx, lynxPace } from "./lynx";
 import { moth, mothPace } from "./moth";
 import { queenie } from "./queenie";
+import { barnacle, barnaclePace } from "./barnacle";
 import { beaver } from "./beaver";
 import { boar } from "./boar";
 import { billhook } from "./billhook";
@@ -64,6 +65,7 @@ export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>>
   bruin,
   gale,
   stoker,
+  barnacle,
   heron,
   moth,
   lynx,
@@ -94,6 +96,7 @@ export const BOSS_PACE: Partial<Record<RaiderId, (g: Game, r: Raider) => number>
   moth: mothPace,
   lynx: lynxPace,
   burdock: burdockPace,
+  barnacle: barnaclePace,
 };
 
 /** How far off somebody can be got at by one who is winding up, for the ring that warns of it. */

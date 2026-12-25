@@ -1,5 +1,6 @@
 import type { Raider } from "./types";
 import { waysIn } from "./fork";
+import { waysOpen } from "./sea";
 import { ROUNDS, YARDS, isField } from "./yards";
 
 // Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
@@ -35,6 +36,7 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 12: "cart", 17: "moon", 21: "cart", 27: "moon" },
   // The cart waits for the train like anybody with any sense.
   { 9: "cart", 14: "fog", 18: "moon", 22: "cart", 27: "fog" },
+  { 8: "cart", 11: "fog", 17: "cart", 22: "moon", 27: "cart" },
 ];
 
 /** And in the open field. */
@@ -59,4 +61,7 @@ export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">, own: nu
 /** Seconds the cart has to itself before the round comes after it. */
 export const HEAD_START = 7;
 /** Which path the cart takes: in a yard with two, the one the quick ones have. */
-export const cartLane = (map: number, round: number): number => (YARDS[map].loft === undefined ? ((round >> 1) + 1) % waysIn(map) : 0);
+export const cartLane = (map: number, round: number): number => {
+  const ways = waysOpen(map, round, waysIn(map));
+  return YARDS[map].loft === undefined ? ways[((round >> 1) + 1) % ways.length] : 0;
+};

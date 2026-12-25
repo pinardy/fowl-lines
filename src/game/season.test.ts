@@ -230,7 +230,7 @@ describe("from one leg to the next", () => {
   it("does not offer anybody who could not stand in the next yard, or who is outdone", () => {
     for (const map of YARDS.keys()) {
       expect(canStand(map, "henrietta")).toBe(true);
-      expect(canStand(map, "puddles")).toBe(YARDS[map].ponds.length > 0 || !!YARDS[map].river);
+      expect(canStand(map, "puddles")).toBe(YARDS[map].ponds.length > 0 || !!YARDS[map].river || !!YARDS[map].sea);
     }
     const g = newSeason();
     g.corn = 1e6;

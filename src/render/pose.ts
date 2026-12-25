@@ -7,6 +7,7 @@ import { BUILDS } from "../game/beaver";
 import { SPREADS } from "../game/gale";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
+import { MAKING_OFF } from "../game/sea";
 import { isOnWing, isUnder } from "../game/state";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
 import { awayPose } from "./sorties";
@@ -169,7 +170,7 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     loot: r.loot > 0 || r.beak > 0,
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
-    dash: r.dash > 0 || !!r.leap,
+    dash: r.dash > 0 || !!r.leap || (r.kind === "barnacle" && r.off === MAKING_OFF),
     look: 0,
     bird: r.bird?.kind,
     sits: isSitting(r),

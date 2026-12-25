@@ -8,6 +8,7 @@ import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { doorLift } from "./barn";
+import { boardBy } from "./boats";
 import { drawRaiderPicture, raiderRoom } from "./pose";
 import { blank, drawBar, fillRound, oval } from "./things";
 
@@ -161,14 +162,21 @@ export function drawGaps(ctx: Ctx, g: Game) {
     const faces = kinds.length + (lane === cart ? 1 : 0);
     if (!faces) return;
     const wide = 14 + faces * 46;
-    const left = WIDTH - 6 - wide;
-    const top = at.y - PATH_HALF + 2;
     const tall = PATH_HALF * 2 - 4;
+    const { left, top, points } = YARDS[g.map].sea ? boardBy(g.map, lane, wide, tall) : { left: WIDTH - 6 - wide, top: at.y - PATH_HALF + 2, points: "left" };
+    at.y = top + tall / 2;
     ctx.fillStyle = INK;
     ctx.beginPath();
-    ctx.moveTo(left + 4, at.y - 13);
-    ctx.lineTo(left - 14, at.y);
-    ctx.lineTo(left + 4, at.y + 13);
+    if (points === "up") {
+      ctx.moveTo(left + wide / 2 - 13, top + 4);
+      ctx.lineTo(left + wide / 2, top - 14);
+      ctx.lineTo(left + wide / 2 + 13, top + 4);
+    }
+    if (points === "left") {
+      ctx.moveTo(left + 4, at.y - 13);
+      ctx.lineTo(left - 14, at.y);
+      ctx.lineTo(left + 4, at.y + 13);
+    }
     ctx.fill();
     fillRound(ctx, left - 3, top - 3, wide + 6, tall + 6, 13, INK);
     fillRound(ctx, left, top, wide, tall, 10, CREAM);
