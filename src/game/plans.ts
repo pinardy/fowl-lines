@@ -1,5 +1,6 @@
 import type { RaiderId } from "./types";
 import { RAIDERS } from "./raiders";
+import { isField } from "./yards";
 
 // What each yard does with the rounds. Long Meadow plays the script in rounds.ts as it is written. The others have
 // their first sixteen or so written out here, so that new raiders are met one at a time, and after that play the
@@ -318,6 +319,34 @@ const WINDMILL_HILL: Plan = {
   boss: "gale",
 };
 
+/** The open field, which is over in twenty rounds. A long way round is no use against what flies, so there is some of that all along, and never much. */
+const OPEN_FIELD: Plan = {
+  own: {
+    1: [["fox", 10, 1.2]],
+    2: [["fox", 16, 0.8]],
+    3: [["weasel", 7, 1], ["fox", 14, 0.6, 3]],
+    4: [["magpie", 4, 2], ["fox", 24, 0.45, 2]],
+    5: [["bucket", 10, 1], ["weasel", 16, 0.45, 3]],
+    6: [["stoat", 8, 1.2], ["fox", 30, 0.3, 3]],
+    7: [["magpie", 7, 1], ["bucket", 16, 0.6, 2]],
+    8: [["badger", 10, 0.9], ["weasel", 24, 0.35, 3]],
+    9: [["mole", 5, 1.8], ["hawk", 3, 2.4, 3], ["fox", 44, 0.2, 3]],
+    10: [["wolf", 10, 0.8], ["bucket", 14, 0.6, 3]],
+    11: [["hedgehog", 8, 1.2], ["badger", 11, 0.8, 2], ["magpie", 9, 0.8, 6]],
+    12: [["wolf", 12, 0.7], ["stoat", 12, 0.7, 2], ["fox", 34, 0.22, 4]],
+    13: [["reynard", 1, 1], ["weasel", 26, 0.4, 4], ["badger", 6, 1.8, 6]],
+    14: [["raccoon", 3, 3.5], ["hawk", 7, 1.3, 3], ["bucket", 28, 0.4, 4]],
+    15: [["sow", 3, 4], ["badger", 12, 1, 2], ["mole", 8, 1.2, 5]],
+    16: [["wolf", 10, 1.2], ["fox", 40, 0.25, 3]],
+    17: [["ratking", 1, 1, 4], ["skunk", 6, 2], ["wolf", 10, 1, 3], ["magpie", 18, 0.45, 5]],
+    18: [["rook", 5, 1.6], ["wolf", 15, 0.8, 2], ["stoat", 10, 1, 5]],
+    19: [["hawk", 12, 0.9], ["badger", 16, 0.8, 2], ["sow", 3, 4, 3], ["hedgehog", 8, 1.4, 5]],
+    20: [["bruin", 1, 1, 2], ["hawk", 7, 1.3, 10], ["wolf", 11, 1.3, 14], ["badger", 6, 1.7, 20]],
+  },
+  swap: {},
+  share: 1,
+};
+
 /** In the order of the yards. Long Meadow has none. */
 const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS, KITCHEN_GARDEN, WINDMILL_HILL];
 
@@ -362,7 +391,7 @@ const paired = (groups: readonly Group[]): readonly Group[] =>
 
 /** What comes in a round of a yard, given what the script has for that round. */
 export function planFor(map: number, round: number, script: readonly Group[]): readonly Group[] {
-  const plan = PLANS[map];
+  const plan = isField(map) ? OPEN_FIELD : PLANS[map];
   if (!plan) return script;
   if (plan.own[round]) return paired(crowned(plan.own[round], plan.boss));
   if (round <= SAME_UNTIL) return script;

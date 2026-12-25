@@ -59,6 +59,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     dared: [],
     dares: 0,
     lately: { left: 0, out: 0, took: 0 },
+    fences: [],
     events: [],
   };
 }

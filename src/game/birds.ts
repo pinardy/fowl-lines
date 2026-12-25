@@ -10,13 +10,14 @@ import { isHatching } from "./hatch";
 import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
 import { underSails } from "./mill";
+import { seatNow } from "./openfield";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
 import { strawNear } from "./scarecrow";
 import { birdOf, carried, everyBird, has } from "./state";
 import { inTree } from "./trees";
-import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, nearestLane, pathOf, pointAt } from "./yards";
+import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, isField, nearestLane, pathOf, pointAt } from "./yards";
 
 // What the player does with the birds: puts them down, sells them, buys them rosettes, and moves them out of the wet.
 
@@ -147,7 +148,13 @@ export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
   !birdOf(g, bird.id) &&
   !isFull(g, bird.kind) &&
   !(bird.sits > 0 && isHatching(g)) &&
-  !inTheWay(g, bird.kind, bird.x, bird.y);
+  isFree(g, bird);
+
+/** Whether her place is still there to come back to. In an open field, the path may be there by now. */
+function isFree(g: Game, bird: Bird): boolean {
+  const seat = seatNow(g, bird);
+  return !!seat && !inTheWay(g, bird.kind, seat.x, seat.y);
+}
 
 /**
  * Undoes a sale. She is the very same bird, health, rest and all, for the very same corn. No time has gone by for her, so
@@ -156,6 +163,8 @@ export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
 export function takeBack(g: Game, sold: Sold): boolean {
   if (!canTakeBack(g, sold)) return false;
   const b = sold.bird;
+  // One who stands on the path is on it still, if it has moved.
+  Object.assign(b, seatNow(g, b));
   g.corn -= sold.paid;
   // In the order they were bought, as they always are.
   g.towers = [...g.towers, b].sort((a, c) => a.id - c.id);
@@ -191,8 +200,8 @@ export function setAim(g: Game, id: number, aim: Aim) {
   if (b) b.aim = aim;
 }
 
-/** Whether a bird can be picked up and put down somewhere dry: only from the bank, and only between rounds. */
-export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && onBank(g.map, b);
+/** Whether a bird can be picked up and put down somewhere else: only between rounds, and only from the bank, or anywhere in an open field, or there would be no moving the path once there were birds beside it. */
+export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && (onBank(g.map, b) || isField(g.map));
 
 /** Where a bird on the bank would go if she were put down here, and why not if she cannot. */
 export function moveSpot(g: Game, b: Bird, x: number, y: number): Spot {

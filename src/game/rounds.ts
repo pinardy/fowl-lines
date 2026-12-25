@@ -237,13 +237,15 @@ export function headsIn(map: number, round: number): Heads[] {
  * would always come the same way. A corn cart is let get a little way ahead of them.
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
-  const { loft } = YARDS[map];
+  const { loft, air } = YARDS[map];
   const lanes = waysIn(map);
   // Whoever can climb or fly goes along the beams, if there are any, and everybody else along the floor.
   const wayOf = (kind: RaiderId, i: number): number => (loft === undefined ? (i + (round >> 1)) % lanes : RAIDERS[kind].climbs || RAIDERS[kind].flies ? loft : 0);
   const queue: Coming[] = [];
+  // In the open, whatever flies goes straight over everything.
+  const overhead = (kind: RaiderId) => (RAIDERS[kind].flies ? air : undefined);
   const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
   for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))
-    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: lane ?? wayOf(kind, i) });
+    for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: overhead(kind) ?? lane ?? wayOf(kind, i) });
   return queue.sort((a, b) => a.at - b.at);
 }

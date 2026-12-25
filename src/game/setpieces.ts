@@ -1,6 +1,6 @@
 import type { Raider } from "./types";
 import { waysIn } from "./fork";
-import { ROUNDS, YARDS } from "./yards";
+import { ROUNDS, YARDS, isField } from "./yards";
 
 // Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
 // are is fixed for each yard, so there is nothing here to save. Whether one is on now is `isOn` in overlap.ts, and the
@@ -35,9 +35,12 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 12: "cart", 17: "moon", 21: "cart", 27: "moon" },
 ];
 
+/** And in the open field. */
+const IN_THE_OPEN: (typeof WHEN)[number] = { 8: "cart", 12: "fog", 16: "moon" };
+
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */
 export function setPieceOf(map: number, round: number): SetPieceId | null {
-  const when = WHEN[map];
+  const when = isField(map) ? IN_THE_OPEN : WHEN[map];
   if (!when) return null;
   if (round <= ROUNDS) return when[round] ?? null;
   const past = round - ROUNDS;

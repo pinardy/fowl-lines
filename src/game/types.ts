@@ -308,6 +308,8 @@ export interface Yard {
   winds?: readonly Breeze[];
   /** What is different about this yard, for the first hint. */
   tip?: string;
+  /** In the open: which of the lanes is only for what flies. */
+  air?: number;
 }
 
 /** A path worked out as points an even step apart. */
@@ -714,6 +716,8 @@ export interface Game {
   dares: number;
   /** How the last raiders got on, for a dare to go by: how near the henhouse any but a boss came, the tick the last was out of the hedge, and how many they were about for after that. */
   lately: { left: number; out: number; took: number };
+  /** The fences that are up in an open field, by number (see openfield.ts). */
+  fences: number[];
   events: GameEvent[];
 }
 

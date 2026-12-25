@@ -10,6 +10,8 @@ import { ROUNDS, YARDS } from "./yards";
 
 /** Rounds in a leg. */
 export const LEG = 10;
+/** Rounds in an open field. They are all its own (see plans.ts). */
+export const FIELD_ROUNDS = 20;
 /** Eggs that are given back after each. */
 export const EGGS_BACK = 3;
 /** The first of a yard's own rounds in the first leg of a season, and in the last. The others are an even step apart, up to the yard's last. */
@@ -38,13 +40,18 @@ export function legRounds(season: Season): readonly number[] {
 /** The yard's own round that is played as the `n`th of this game. */
 export const ownRound = (g: Pick<Game, "season">, n: number): number => (!g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
 /** How many rounds there are to hold. */
-export const lastRound = (g: Pick<Game, "season">): number => (g.season ? LEG : ROUNDS);
+export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way">>): number => (g.season ? LEG : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
 
 /** The eggs there would be if none had ever been lost, room for them or not. */
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);
 
+/** In an open field the raiders get tougher sooner than in a yard, as the way to the henhouse gets longer with every round, and by this much a round from this one on. */
+const SOONER = 0.075;
+const SOONER_FROM = 5;
+
 /** What the health of the raiders in a round is multiplied by. */
 export function toughIn(g: Game, n: number): number {
+  if (g.way === "field") return Math.max(toughness(n), 1 + Math.max(0, Math.min(n, FIELD_ROUNDS) - SOONER_FROM) * SOONER);
   const tough = toughness(ownRound(g, n));
   return g.season ? 1 + (tough - 1) * between(GROWN, through(g.season)) : tough;
 }

@@ -39,7 +39,7 @@ export function forkOf(map: number): Fork | null {
 }
 
 /** The ways into a yard, which is not always as many as there are ways through it. */
-export const waysIn = (map: number): number => (YARDS[map].gate ? 1 : YARDS[map].lanes.length);
+export const waysIn = (map: number): number => (YARDS[map].gate || YARDS[map].air !== undefined ? 1 : YARDS[map].lanes.length);
 
 type Place = Pick<Raider, "lane" | "d">;
 

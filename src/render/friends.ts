@@ -4,7 +4,7 @@ import { friendOf, friendsFor } from "../game/friends";
 import { liftOf } from "../game/ground";
 import { backDoor, isAlone, isWarm } from "../game/perks";
 import { has } from "../game/state";
-import { PATH_HALF, YARDS, pathOf, pointAt } from "../game/yards";
+import { PATH_HALF, YARDS, isAir, pathOf, pointAt } from "../game/yards";
 import { CREAM, STRAW } from "../palette";
 
 // What best friends and the things from the market look like out in the yard: hearts, the line between two friends,
@@ -103,6 +103,7 @@ export function drawBackDoor(ctx: Ctx, g: Game) {
   ctx.setLineDash([7, 7]);
   ctx.beginPath();
   YARDS[g.map].lanes.forEach((_, lane) => {
+    if (isAir(g.map, lane)) return;
     const at = pointAt(pathOf(g.map, lane), backDoor(g.map, lane));
     ctx.moveTo(at.x - at.dy * PATH_HALF, at.y + at.dx * PATH_HALF);
     ctx.lineTo(at.x + at.dy * PATH_HALF, at.y - at.dx * PATH_HALF);

@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Game } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RULES, bestBird } from "../game/honours";
-import { ROUNDS, YARDS } from "../game/yards";
+import { lastRound } from "../game/legs";
+import { YARDS } from "../game/yards";
 import { Corn } from "./Icons";
 import { Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -72,7 +73,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
             </div>
           </li>
         )}
-        <Tile picture={HOUSE} n={g.onward ? g.round : `${g.round}/${ROUNDS}`} name="Rounds">
+        <Tile picture={HOUSE} n={g.onward ? g.round : `${g.round}/${lastRound(g)}`} name="Rounds">
           {record ? <em>New best</em> : best > g.round && <em className="old">{`Best ${best}`}</em>}
         </Tile>
         <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />

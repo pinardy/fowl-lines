@@ -32,6 +32,7 @@ import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
 import { drawWayOpen, gateThings } from "./gate";
 import { drawBaleRing } from "./ground";
+import { drawFlyway, drawInPen, drawWouldGo, type FencePen } from "./meadow";
 import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
@@ -74,6 +75,8 @@ interface View {
   fire?: FireGhost | null;
   /** And for the scarecrow. */
   straw?: StrawGhost | null;
+  /** And for fences, in an open field. */
+  pen?: FencePen | null;
   /** Whether to mark whoever could have a next step. */
   marks: boolean;
   /** Like `tick`, but it goes on while the yard is stopped. */
@@ -551,6 +554,8 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   drawLamps(ctx, g, tick);
   drawWayOpen(ctx, g, tick);
   drawBedRings(ctx, g, him && (!straw?.show || straw.ok) ? him : null, tick);
+  drawFlyway(ctx, g);
+  if (view.pen) drawWouldGo(ctx, view.pen, view.now);
   if (ghost && FLOCK[ghost.kind].ground === "grass")
     for (const bale of YARDS[g.map].bales) {
       if (!g.towers.some((b) => onBale(g.map, b) && Math.hypot(b.x - bale.x, b.y - bale.y) < 40)) drawBaleRing(ctx, bale, tick);
@@ -716,4 +721,5 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   const said = ghost ? drawHopes(ctx, g, ghost, tick, view.words, view.moving) : null;
   drawGaps(ctx, g);
   drawInHand(ctx, g, view, said);
+  if (view.pen) drawInPen(ctx, view.pen, view.words);
 }

@@ -1,5 +1,6 @@
 import type { Bird, Coming, Game, Raider, Stats } from "./types";
 import { mendDare } from "./dares";
+import { lay } from "./fencing";
 import { PLAIN } from "./flock";
 import { NEW_BIRD, NEW_RAIDER, newGame } from "./fresh";
 import { isRule } from "./honours";
@@ -15,6 +16,8 @@ const wake = (b: Bird): Bird => fill<Bird>(NEW_BIRD, b);
 
 /** A game that was written down, perhaps by an older version, with whatever has been added to games since filled in. */
 export function revive(kept: Game): Game {
+  // What yard an open field is hangs on its fences, and not on what it was called at the time.
+  if (kept.way === "field") kept = lay(kept);
   const g: Game = { ...newGame(kept.map), ...kept, events: [] };
   // Nobody was keeping count for the medals in an old game, so it cannot say it never lost an egg.
   g.watched = kept.watched === true;

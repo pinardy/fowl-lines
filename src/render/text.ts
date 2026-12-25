@@ -8,7 +8,7 @@ const FONT = '"Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
 
 // Font strings are built once per weight and size rather than on every draw.
 const fontCache = new Map<number, string>();
-function fontOf(weight: number, size: number): string {
+export function fontOf(weight: number, size: number): string {
   const key = weight * 4096 + Math.round(size * 4);
   let f = fontCache.get(key);
   if (!f) fontCache.set(key, (f = `${weight} ${Math.round(size * 4) / 4}px ${FONT}`));

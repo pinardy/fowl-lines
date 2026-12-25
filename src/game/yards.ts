@@ -484,6 +484,16 @@ export function pathsOf(map: number): Path[] {
   if (!all) paths.set(map, (all = YARDS[map].lanes.map(layPath)));
   return all;
 }
+/** The open field's yard is a new one for each lot of fences (see openfield.ts). They go by numbers below 0, so that nothing that counts or lists YARDS ever comes across one. */
+export const isField = (map: number): boolean => map < 0;
+export function putYard(map: number, yard: Yard) {
+  Object.defineProperty(YARDS, map, { value: yard, configurable: true });
+}
+export function forgetYard(map: number) {
+  delete (YARDS as Yard[])[map];
+  paths.delete(map);
+}
+
 export const pathOf = (map: number, lane: number = 0): Path => pathsOf(map)[lane];
 
 /** The place `d` units along a path, and which way the path goes there. */
@@ -522,6 +532,9 @@ export function faceAt(map: number, { x, y }: Point): 1 | -1 {
 /** Whether a lane is the one along the beams, where nobody can be put down and nothing lies about. */
 export const isLoft = (map: number, lane: number): boolean => YARDS[map].loft === lane;
 
+/** Whether a lane is only for what flies, and nothing on the ground is ever on it. */
+export const isAir = (map: number, lane: number): boolean => YARDS[map].air === lane;
+
 const feet = new Map<number, number>();
 /** How far along the floor the beams come down. */
 export function footOf(map: number): number {
@@ -540,6 +553,6 @@ export const toHenhouse = (map: number, lane: number, d: number): number => path
 export function nearestLane(map: number, x: number, y: number) {
   return pathsOf(map)
     .map((path, lane) => ({ lane, ...nearestOn(path, x, y) }))
-    .filter(({ lane }) => !isLoft(map, lane))
+    .filter(({ lane }) => !isLoft(map, lane) && !isAir(map, lane))
     .reduce((a, b) => (b.gap < a.gap ? b : a));
 }
