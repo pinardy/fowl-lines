@@ -1,0 +1,493 @@
+/* Be the fox: picking a yard, the shop for raiders, the line, and what is said along the way. */
+.fox-yards header h2 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+  color: var(--straw);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.fox-yards .fox-back {
+  width: 64px;
+  height: 64px;
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--cream-deep);
+}
+
+.fox-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.fox-stars path {
+  fill: #a8937a;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.fox-stars .lit path {
+  fill: var(--straw);
+}
+
+/* Won so far, over the corner of the picture. */
+.yard-list .fox-stars {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 3px 7px;
+  border-radius: 20px;
+  background: var(--table-deep);
+  line-height: 0;
+}
+
+/* The shop. */
+.fox-side {
+  gap: 8px;
+}
+
+.fox-purse {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 50px;
+  margin-left: 4px;
+  border-radius: 25px;
+  background: var(--table-deep);
+}
+
+.fox-purse b {
+  font-size: 34px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fox-pack {
+  flex: 1;
+  min-height: 0;
+  margin-left: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.fox-pack.many {
+  grid-template-rows: repeat(6, 1fr);
+}
+
+.fox-pack button {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #cfdba4;
+  color: var(--ink);
+  box-shadow: 0 3px 0 #94a568;
+}
+
+.fox-pack button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #94a568;
+}
+
+.fox-pack button.poor {
+  background: #9d9a83;
+  box-shadow: 0 3px 0 #7f7c67;
+}
+
+.fox-pack .poor canvas {
+  opacity: 0.5;
+}
+
+.fox-pack button.fresh {
+  outline: 4px solid var(--straw);
+  outline-offset: -1px;
+}
+
+.fox-pack button > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 23px;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fox-pack i,
+.fox-pack u {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  text-decoration: none;
+}
+
+.fox-go {
+  flex: none;
+  height: 78px;
+  margin-left: 4px;
+}
+
+.fox-go b,
+.phone .fox-go b {
+  font-size: 32px;
+}
+
+/* The two tricks. */
+.fox-tricks {
+  flex: 1;
+  min-height: 0;
+  margin-left: 4px;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+}
+
+.fox-tricks button {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: #bfae95;
+  color: var(--ink);
+  box-shadow: 0 5px 0 #9c8b74;
+  overflow: hidden;
+}
+
+.fox-tricks button.ready {
+  background: var(--straw);
+  box-shadow: 0 5px 0 var(--straw-deep);
+}
+
+.fox-tricks button.ready:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--straw-deep);
+}
+
+/* What is left of its rest is a curtain that goes up. */
+.fox-tricks button::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--rest);
+  background: #2b1a1240;
+}
+
+.fox-tricks svg {
+  width: 170px;
+  height: 142px;
+}
+
+.fox-tricks b {
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.fox-tricks span {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.fox-tricks em {
+  position: absolute;
+  z-index: 1;
+  right: 10px;
+  top: 10px;
+  min-width: 54px;
+  height: 54px;
+  border-radius: 27px;
+  background: var(--table-deep);
+  color: var(--cream);
+  font-style: normal;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 54px;
+}
+
+.speed.fox-speed {
+  flex: none;
+  flex-direction: row;
+  gap: 8px;
+  width: auto;
+  height: 78px;
+  margin-left: 4px;
+  font-size: 28px;
+}
+
+/* The line, along the bottom of the yard. */
+.fox-line {
+  position: absolute;
+  left: 76px;
+  bottom: 10px;
+  max-width: 880px;
+  display: flex;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 20px;
+  background: #2b1a12d9;
+}
+
+.fox-line button {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 14px;
+  background: #cfdba4;
+  color: var(--ink);
+}
+
+.fox-line button canvas {
+  display: block;
+  margin: 2px auto 26px;
+}
+
+.fox-line button b {
+  position: absolute;
+  right: 7px;
+  bottom: 2px;
+  font-size: 25px;
+  line-height: 28px;
+}
+
+.fox-line .gap,
+.fox-line .more {
+  background: var(--table-lit);
+  color: var(--cream);
+}
+
+.fox-line .more {
+  border: 3px dashed #fff6e380;
+}
+
+.fox-line .gap svg,
+.fox-line .more svg {
+  display: block;
+  margin: 0 auto 14px;
+}
+
+.fox-line.empty {
+  padding: 14px 26px;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+/* One short thing to know, above the line. */
+.fox-note {
+  position: absolute;
+  left: 76px;
+  bottom: 116px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  max-width: 880px;
+  padding: 4px 22px;
+  border-radius: 20px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px #14080259;
+  font-size: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fox-note b {
+  font-size: 27px;
+}
+
+/* Some of them are white. */
+.fox-note.foe {
+  background: #cfdba4;
+}
+
+.fox-note.foe canvas {
+  flex: none;
+}
+
+.fox-note.news {
+  bottom: 24px;
+  gap: 26px;
+  min-height: 78px;
+  background: var(--table-deep);
+  color: var(--cream);
+}
+
+.fox-note.news span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fox-note.news b {
+  font-size: 34px;
+}
+
+.fox-note.news .new {
+  color: var(--ink);
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: var(--straw);
+}
+
+.fox-note.news .new b {
+  font-size: 26px;
+}
+
+/* Under a bird who is new, or has learnt something. */
+.fox-new {
+  position: absolute;
+  width: 84px;
+  height: 34px;
+  margin: -17px 0 0 -42px;
+  border-radius: 50%;
+  border: 5px solid var(--straw);
+  box-shadow: 0 0 0 3px #2b1a1299;
+  pointer-events: none;
+  animation: fox-new 1s ease-in-out infinite;
+}
+
+@keyframes fox-new {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+.fox-haul .fox-stars {
+  margin-left: 4px;
+}
+
+/* What it takes to play, once. */
+.sheet.fox-how {
+  width: 940px;
+  gap: 20px;
+}
+
+.fox-how ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.fox-how li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.fox-how li > :first-child {
+  height: 130px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fox-how li > canvas:first-child {
+  height: 110px !important;
+  margin: 10px 0;
+}
+
+.fox-how li span svg {
+  width: 116px;
+}
+
+.fox-how li b {
+  margin: 8px 0 4px;
+  font-size: 28px;
+  color: var(--straw);
+}
+
+.fox-how li p {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--cream);
+  text-wrap: balance;
+}
+
+.fox-how .big {
+  align-self: center;
+  min-width: 260px;
+  height: 80px;
+  border-radius: 40px;
+  font-size: 28px;
+}
+
+/* How it went. */
+.sheet.fox-end,
+.phone .sheet.fox-end {
+  width: 660px;
+  gap: 16px;
+}
+
+.fox-end .fox-stars {
+  justify-content: center;
+  gap: 10px;
+}
+
+.fox-end .fox-stars svg:nth-child(2) {
+  margin-top: -8px;
+}
+
+.fox-end .fox-total,
+.phone .sheet .fox-total {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 34px;
+}
+
+.fox-total b {
+  font-size: 62px;
+  line-height: 1;
+  color: var(--cream);
+}
+
+.fox-total em {
+  margin-left: 8px;
+  padding: 4px 16px;
+  border-radius: 22px;
+  background: var(--straw);
+  color: var(--ink);
+  font-size: 25px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.fox-total em.old {
+  background: var(--table-lit);
+  color: var(--cream);
+}
+
+/* A wide side panel takes three across. */
+.phone.roomy .fox-pack {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+}
+
+.phone .fox-yards header h2 {
+  font-size: 48px;
+}
+
+.phone .fox-yards .fox-back {
+  width: 80px;
+  height: 80px;
+}

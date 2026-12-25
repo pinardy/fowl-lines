@@ -143,7 +143,8 @@ const FACES = 3;
 /** Between rounds in a yard with more than one way in, a board across each gap with who is about to come through it. */
 export function drawGaps(ctx: Ctx, g: Game) {
   const { lanes } = YARDS[g.map];
-  if (g.phase !== "build" || waysIn(g.map) < 2) return;
+  // A fox knows who he is sending.
+  if (g.phase !== "build" || waysIn(g.map) < 2 || g.way === "fox") return;
   const round = latestRound(g) + 1;
   const own = ownRound(g, round);
   const key = `${g.map}:${own}`;

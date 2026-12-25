@@ -50,6 +50,8 @@ interface Given {
   moving: number;
   /** Which path of the picked bird is being thought about, if either. */
   trying: number | null;
+  /** Moves the game on by a tick, if there is more to that than usual. */
+  onTick?(): void;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -101,7 +103,8 @@ export function useLoop(given: Given) {
       } else if (!sheet) {
         owed += passed * speed;
         while (owed >= TICK && steps < MOST_STEPS) {
-          step(g);
+          if (latest.current.onTick) latest.current.onTick();
+          else step(g);
           passOn(g);
           particles.current.step();
           owed -= TICK;

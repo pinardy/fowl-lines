@@ -31,6 +31,8 @@ export interface Store {
   solved: string[];
   /** For each yard, the most eggs got out of it in one go by being the fox. */
   stolen: number[];
+  /** What a fox does has been explained. */
+  foxed: boolean;
   /** The open field that was going on, and how far one has ever been held. */
   open: Game | null;
   field: { best: number; won: boolean };
@@ -41,7 +43,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), open: null, field: { best: 0, won: false } });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false } });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -66,6 +68,7 @@ export function readStore(from?: unknown): Store {
     if (raw.season && typeof raw.season == "object") out.season = { best: Number(raw.season.best) || 0, won: !!raw.season.won, ruled: only(raw.season.ruled, isRule) };
     out.solved = only(raw.solved, (id): id is string => typeof id == "string");
     if (Array.isArray(raw.stolen)) raw.stolen.forEach((v, i) => i < out.stolen.length && (out.stolen[i] = Number(v) || 0));
+    out.foxed = !!raw.foxed;
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     for (const slot of ["game", "away", "open"] as const) {
       const game = raw[slot];
