@@ -3,6 +3,7 @@ import type { Game, Scarecrow } from "../game/types";
 import { isWinter } from "../game/frost";
 import { canMoveHim } from "../game/moving";
 import { hasMagpie } from "../game/scarecrow";
+import { isMinded } from "../game/supper";
 import { drawStraw } from "../render/scarecrow";
 import { Icon } from "./Icons";
 
@@ -39,7 +40,7 @@ export function ScarecrowPanel({ g, him, onClose, onMove }: { g: Game; him: Scar
         </button>
         <b>Scarecrow</b>
       </div>
-      <p className="blurb">{magpie ? "Raiders are used to him here. Time to move him." : "Raiders on foot stop short here. Flyers go round."}</p>
+      <p className="blurb">{magpie ? "Raiders are used to him here. Time to move him." : g.beds.some((_, i) => isMinded(g, i)) ? "Nobody eats from the bed beside him." : "Raiders on foot stop short here. Flyers go round."}</p>
       {canMoveHim(g) ? (
         <button className="shift" onClick={onMove} aria-label="Move the scarecrow, free">
           Move

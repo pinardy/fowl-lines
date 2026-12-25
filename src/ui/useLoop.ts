@@ -3,6 +3,7 @@ import type { Game, GameEvent } from "../game/types";
 import { heldBack, restLeft, tricksIn } from "../game/abilities";
 import { moveSpot, spotFor } from "../game/birds";
 import { pays } from "../game/blows";
+import { secondsLeft } from "../game/dares";
 import { step } from "../game/engine";
 import { whyNotSwing } from "../game/gate";
 import { toGo } from "../game/mischief";
@@ -15,6 +16,7 @@ import { GUEST, guestSpot } from "../game/season";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
+import type { FencePen } from "../render/meadow";
 import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { strawGhost } from "../render/scarecrow";
@@ -48,8 +50,12 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
+  /** The fences in hand, in an open field, if there are any. */
+  pen?: MutableRefObject<FencePen> | null;
   /** Which path of the picked bird is being thought about, if either. */
   trying: number | null;
+  /** Moves the game on by a tick, if there is more to that than usual. */
+  onTick?(): void;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -61,7 +67,7 @@ function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${!!g.cart}|${cryFor(g)}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
+    `${g.eggs}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${!!g.cart}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}`,
     `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
@@ -101,7 +107,8 @@ export function useLoop(given: Given) {
       } else if (!sheet) {
         owed += passed * speed;
         while (owed >= TICK && steps < MOST_STEPS) {
-          step(g);
+          if (latest.current.onTick) latest.current.onTick();
+          else step(g);
           passOn(g);
           particles.current.step();
           owed -= TICK;
@@ -115,7 +122,7 @@ export function useLoop(given: Given) {
 
     /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, frozen, placing, moving, trying, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, pen, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -128,7 +135,7 @@ export function useLoop(given: Given) {
         drawn = 0;
       }
       const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
-      const due = sheet ? waited : steps > 0 || placing !== null || (frozen && waited);
+      const due = sheet ? waited : steps > 0 || placing !== null || !!pen || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;
@@ -145,7 +152,8 @@ export function useLoop(given: Given) {
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
         straw: placing === STRAWMAN ? strawGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.
-        marks: (g.phase === "build" || frozen) && !sheet && !placing,
+        marks: (g.phase === "build" || frozen) && !sheet && !placing && !pen,
+        pen: sheet ? null : pen?.current,
         now: awake,
         trying,
       });

@@ -48,6 +48,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   dam: ["thump", "dirt"],
   bay: ["yip"],
   freeze: ["guard"],
+  dive: ["splat", "down"],
   spoon: ["swingHeavy"],
   tumble: [["yip", 200]],
   spring: ["yip"],
@@ -71,6 +72,12 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   worn: ["crack", "down"],
   rested: ["cheep"],
   butt: ["wallop", "guard"],
+  munch: [["peck", 120]],
+  bare: ["down"],
+  gobbled: ["crack"],
+  whistle: ["look"],
+  rattle: ["roll"],
+  struck: [["wallop", 120]],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],
@@ -87,6 +94,9 @@ export function hear(e: GameEvent) {
   else if (e.t === "trick") sound(TRICKS[e.kind] ?? "throw");
   else if (e.t === "in") {
     if (e.eggs) sound("crack");
+  } else if (e.t === "dared") {
+    sound(e.won ? "bell3" : "down");
+    if (e.won) sound("crate");
   } else if (e.t === "round") {
     sound(e.boss ? "yip" : "round");
     if (e.early !== undefined) sound("crate");

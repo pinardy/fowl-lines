@@ -354,6 +354,215 @@ export const YARDS: readonly Yard[] = [
     mud: [{ lane: 0, from: 760, to: 920 }],
     gate: { x: 642, y: 360, post: 44 },
   },
+  {
+    name: "Kitchen Garden",
+    grade: "Medium",
+    time: "day",
+    corn: 260,
+    eggs: 20,
+    blurb: "Vegetables pay corn, if nobody eats them.",
+    tip: "Raiders stop to eat from the beds. What is left pays corn.",
+    lanes: [
+      [
+        [1070, 230],
+        [270, 230],
+        [270, 415],
+        [800, 415],
+        [800, 600],
+        [40, 600],
+      ],
+    ],
+    // Beside a bed, to show what he is for.
+    scarecrow: { x: 700, y: 492 },
+    ponds: [{ x: 898, y: 480, rx: 48, ry: 60 }],
+    bales: [
+      { x: 636, y: 322 },
+      { x: 350, y: 322 },
+      { x: 440, y: 506 },
+    ],
+    mud: [],
+    // Low ones below the path and tall ones above it, so that nobody on it is hidden.
+    beds: [
+      { crop: "cabbage", x: 806, y: 298, across: 4, down: 3 },
+      { crop: "strawberry", x: 476, y: 298, across: 4, down: 3 },
+      { crop: "pumpkin", x: 184, y: 330, across: 3, down: 4 },
+      { crop: "carrot", x: 606, y: 483, across: 4, down: 3 },
+      { crop: "bean", x: 290, y: 536, across: 4, down: 3 },
+    ],
+  },
+  {
+    name: "Windmill Hill",
+    grade: "Hard",
+    time: "day",
+    corn: 380,
+    eggs: 20,
+    blurb: "The wind turns every round, and carries throws with it.",
+    tip: "The wind carries throws, and turns every round.",
+    // Down off the hill, along the foot of it in front of the mill, and up again to the henhouse.
+    lanes: [
+      [
+        [1070, 240],
+        [880, 240],
+        [880, 610],
+        [570, 610],
+        [570, 510],
+        [300, 510],
+        [300, 290],
+        [40, 290],
+      ],
+    ],
+    scarecrow: { x: 802, y: 330 },
+    ponds: [
+      { x: 420, y: 625, rx: 86, ry: 44 },
+      { x: 166, y: 440, rx: 62, ry: 48 },
+    ],
+    bales: [
+      { x: 800, y: 470 },
+      { x: 420, y: 412 },
+      { x: 200, y: 196 },
+    ],
+    mud: [{ lane: 0, from: 640, to: 780 }],
+    mill: { x: 640, y: 430 },
+    // Never the same twice running, not even in a season, where only ten of them turn up.
+    winds: [
+      "up", "right", "down", "left", "down", "right", "up", "left", "up", "right",
+      "down", "right", "left", "right", "down", "up", "down", "left", "right", "left",
+      "up", "left", "up", "down", "up", "left", "right", "up", "down", "left",
+    ],
+  },
+  {
+    name: "The Railway",
+    grade: "Medium",
+    time: "dusk",
+    corn: 340,
+    eggs: 20,
+    blurb: "The train knocks raiders off the crossings.",
+    tip: "Hold raiders on a crossing when the train comes.",
+    // Over the line three times, once each way and once more.
+    lanes: [
+      [
+        [1070, 205],
+        [430, 205],
+        [430, 400],
+        [690, 400],
+        [690, 600],
+        [40, 600],
+      ],
+    ],
+    rails: [
+      { x: 731, y: 118 },
+      { x: 327, y: 724 },
+    ],
+    scarecrow: { x: 884, y: 288 },
+    ponds: [
+      { x: 588, y: 503, rx: 54, ry: 35 },
+      { x: 186, y: 402, rx: 70, ry: 44 },
+    ],
+    bales: [
+      { x: 762, y: 306 },
+      { x: 510, y: 304 },
+      { x: 384, y: 502 },
+      { x: 800, y: 500 },
+    ],
+    mud: [{ lane: 0, from: 1370, to: 1490 }],
+  },
+  {
+    name: "The Island",
+    grade: "Hard",
+    time: "day",
+    corn: 380,
+    eggs: 20,
+    blurb: "They row to one of three beaches.",
+    tip: "A boat waits off the beach where they will land next.",
+    // From the north, the east and the south. The first two join in the middle, the third a little further on.
+    lanes: [
+      [
+        [640, 128],
+        [640, 220],
+        [380, 220],
+        [380, 480],
+        [180, 480],
+        [180, 270],
+        [40, 270],
+      ],
+      [
+        [858, 300],
+        [740, 300],
+        [740, 480],
+        [180, 480],
+        [180, 270],
+        [40, 270],
+      ],
+      [
+        [790, 640],
+        [790, 580],
+        [270, 580],
+        [270, 480],
+        [180, 480],
+        [180, 270],
+        [40, 270],
+      ],
+    ],
+    scarecrow: { x: 806, y: 386 },
+    // A lagoon, that the sea has got into. There is not much room round it.
+    ponds: [{ x: 555, y: 350, rx: 104, ry: 58 }],
+    bales: [
+      { x: 440, y: 290 },
+      { x: 806, y: 486 },
+      { x: 118, y: 390 },
+    ],
+    mud: [{ lane: 1, from: 330, to: 450 }],
+    sea: {
+      shore: [
+        [-40, 118],
+        [60, 116],
+        [140, 112],
+        [196, 122],
+        [217, 170],
+        [215, 250],
+        [215, 340],
+        [220, 402],
+        [244, 434],
+        [282, 441],
+        [318, 434],
+        [342, 402],
+        [345, 330],
+        [343, 240],
+        [346, 170],
+        [370, 126],
+        [430, 112],
+        [510, 104],
+        [580, 116],
+        [640, 132],
+        [700, 114],
+        [780, 108],
+        [842, 134],
+        [872, 190],
+        [868, 246],
+        [856, 300],
+        [872, 354],
+        [890, 430],
+        [886, 520],
+        [872, 590],
+        [840, 632],
+        [790, 640],
+        [736, 634],
+        [660, 648],
+        [560, 654],
+        [460, 642],
+        [360, 654],
+        [274, 650],
+        [234, 622],
+        [226, 566],
+        [204, 526],
+        [150, 519],
+        [70, 524],
+        [-40, 520],
+      ],
+      // The north is 0, the east 1 and the south 2. By the full moon they come from all sides.
+      lands: [[1], [2], [0], [2], [0], [1], [0], [1], [2], [1], [2], [0], [2], [0, 1], [1], [0], [0, 2], [2], [1, 2], [0], [1, 0], [0, 1, 2], [1, 2], [1], [0, 1], [2, 1], [0], [0, 2], [1, 2], [2, 0]],
+    },
+  },
 ];
 
 /** Rounds to hold to win a yard. */
@@ -408,6 +617,16 @@ export function pathsOf(map: number): Path[] {
   if (!all) paths.set(map, (all = YARDS[map].lanes.map(layPath)));
   return all;
 }
+/** The open field's yard is a new one for each lot of fences (see openfield.ts). They go by numbers below 0, so that nothing that counts or lists YARDS ever comes across one. */
+export const isField = (map: number): boolean => map < 0;
+export function putYard(map: number, yard: Yard) {
+  Object.defineProperty(YARDS, map, { value: yard, configurable: true });
+}
+export function forgetYard(map: number) {
+  delete (YARDS as Yard[])[map];
+  paths.delete(map);
+}
+
 export const pathOf = (map: number, lane: number = 0): Path => pathsOf(map)[lane];
 
 /** The place `d` units along a path, and which way the path goes there. */
@@ -446,6 +665,9 @@ export function faceAt(map: number, { x, y }: Point): 1 | -1 {
 /** Whether a lane is the one along the beams, where nobody can be put down and nothing lies about. */
 export const isLoft = (map: number, lane: number): boolean => YARDS[map].loft === lane;
 
+/** Whether a lane is only for what flies, and nothing on the ground is ever on it. */
+export const isAir = (map: number, lane: number): boolean => YARDS[map].air === lane;
+
 const feet = new Map<number, number>();
 /** How far along the floor the beams come down. */
 export function footOf(map: number): number {
@@ -464,6 +686,6 @@ export const toHenhouse = (map: number, lane: number, d: number): number => path
 export function nearestLane(map: number, x: number, y: number) {
   return pathsOf(map)
     .map((path, lane) => ({ lane, ...nearestOn(path, x, y) }))
-    .filter(({ lane }) => !isLoft(map, lane))
+    .filter(({ lane }) => !isLoft(map, lane) && !isAir(map, lane))
     .reduce((a, b) => (b.gap < a.gap ? b : a));
 }

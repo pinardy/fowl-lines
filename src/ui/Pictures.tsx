@@ -3,9 +3,12 @@ import type { FlockId, RaiderId } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { HEIGHT, WIDTH } from "../game/yards";
 import { paintBeams } from "../render/barn";
+import { paintCrops } from "../render/beds";
 import { RIGS } from "../render/chicken";
 import { paintYard } from "../render/field";
 import { paintGate } from "../render/gate";
+import { paintWind } from "../render/wind";
+import { paintRailway } from "../render/railway";
 import { drawBirdPicture, drawRaiderPicture, raiderRoom } from "../render/pose";
 
 // Small still pictures of birds, raiders and yards, each on a canvas of its own.
@@ -80,8 +83,8 @@ function paintNext() {
 /** Pixels to a unit in a yard's picture, which is a good deal bigger than the others. */
 const YARD_SHARP = 2;
 
-/** `first` is for the one that matters most, which goes to the front of the queue. */
-export const YardPicture = memo(function YardPicture({ map, w, first }: { map: number; w: number; first?: boolean }) {
+/** `first` is for the one that matters most, which goes to the front of the queue, and `over` paints whatever else is in it. */
+export const YardPicture = memo(function YardPicture({ map, w, first, over }: { map: number; w: number; first?: boolean; over?(ctx: CanvasRenderingContext2D): void }) {
   const h = Math.round((w * HEIGHT) / WIDTH);
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -95,6 +98,10 @@ export const YardPicture = memo(function YardPicture({ map, w, first }: { map: n
       paintYard(ctx, map);
       paintBeams(ctx, map);
       paintGate(ctx, map);
+      paintCrops(ctx, map);
+      paintWind(ctx, map);
+      paintRailway(ctx, map);
+      over?.(ctx);
     };
     if (first) waiting.unshift(paint);
     else waiting.push(paint);
@@ -104,6 +111,6 @@ export const YardPicture = memo(function YardPicture({ map, w, first }: { map: n
       const i = waiting.indexOf(paint);
       if (i >= 0) waiting.splice(i, 1);
     };
-  }, [map, w, h, first]);
+  }, [map, w, h, first, over]);
   return <canvas ref={ref} width={w} height={h} aria-hidden="true" />;
 });

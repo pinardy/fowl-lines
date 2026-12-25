@@ -150,7 +150,7 @@ describe("what is on the stall", () => {
     });
     expect(offered(0, { had: [...FLOCK_ORDER] }).has("faces")).toBe(false);
     // Puddles does not count where there is no water. A river will do.
-    const dry = YARDS.findIndex((yard) => !yard.ponds.length && !yard.river);
+    const dry = YARDS.findIndex((yard) => !yard.ponds.length && !yard.river && !yard.sea);
     const had = FLOCK_ORDER.filter((kind) => kind !== "puddles").slice(3);
     if (dry >= 0) expect(offered(dry, { had }).has("faces")).toBe(false);
     expect(offered(0, { had }).has("faces")).toBe(true);

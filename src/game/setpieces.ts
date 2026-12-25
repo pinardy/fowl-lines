@@ -1,6 +1,7 @@
 import type { Raider } from "./types";
 import { waysIn } from "./fork";
-import { ROUNDS, YARDS } from "./yards";
+import { waysOpen } from "./sea";
+import { ROUNDS, YARDS, isField } from "./yards";
 
 // Rounds that change the rules while they are out: fog, a full moon, and a cart of corn to see home. Which rounds they
 // are is fixed for each yard, so there is nothing here to save. Whether one is on now is `isOn` in overlap.ts, and the
@@ -30,11 +31,20 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 11: "lamps", 17: "cart", 22: "lamps", 27: "cart" },
   // Which way the cart goes is up to the gate as well.
   { 8: "cart", 16: "cart", 19: "fog", 23: "moon", 27: "cart" },
+  { 11: "cart", 19: "fog", 23: "moon", 27: "cart" },
+  // Fog does not lie where there is always a wind.
+  { 12: "cart", 17: "moon", 21: "cart", 27: "moon" },
+  // The cart waits for the train like anybody with any sense.
+  { 9: "cart", 14: "fog", 18: "moon", 22: "cart", 27: "fog" },
+  { 8: "cart", 11: "fog", 17: "cart", 22: "moon", 27: "cart" },
 ];
+
+/** And in the open field. */
+const IN_THE_OPEN: (typeof WHEN)[number] = { 8: "cart", 12: "fog", 16: "moon" };
 
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */
 export function setPieceOf(map: number, round: number): SetPieceId | null {
-  const when = WHEN[map];
+  const when = isField(map) ? IN_THE_OPEN : WHEN[map];
   if (!when) return null;
   if (round <= ROUNDS) return when[round] ?? null;
   const past = round - ROUNDS;
@@ -51,4 +61,7 @@ export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">, own: nu
 /** Seconds the cart has to itself before the round comes after it. */
 export const HEAD_START = 7;
 /** Which path the cart takes: in a yard with two, the one the quick ones have. */
-export const cartLane = (map: number, round: number): number => (YARDS[map].loft === undefined ? ((round >> 1) + 1) % waysIn(map) : 0);
+export const cartLane = (map: number, round: number): number => {
+  const ways = waysOpen(map, round, waysIn(map));
+  return YARDS[map].loft === undefined ? ways[((round >> 1) + 1) % ways.length] : 0;
+};

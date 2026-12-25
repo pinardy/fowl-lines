@@ -76,6 +76,30 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  burdock: {
+    text: "The last boss, and he takes every egg if he gets in. The more he eats, the faster he goes, so let others eat first.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
+  gale: {
+    text: "The last boss, and she takes every egg if she gets in. She flies where the wind is behind her, and walks the rest of the way.",
+    bring: ["ziggy", "duke", "rusty"],
+    ahead: 3,
+    grave: true,
+  },
+  stoker: {
+    text: "The last boss, and he takes every egg. He rides in by rail and jumps off at the middle crossing.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
+  barnacle: {
+    text: "The last boss, and he takes every egg if he gets in. When he is hurt he swims off, and lands on the next beach.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
   billhook: {
     text: "The last boss, and he takes every egg if he gets in. He butts the gate the other way as he comes to it, so leave it open to the short way.",
     bring: ["ziggy", "duke", "puddles"],

@@ -45,7 +45,6 @@
 .title-buttons {
   display: flex;
   gap: 8px;
-  margin-left: auto;
   align-self: flex-start;
 }
 
@@ -94,16 +93,76 @@
   opacity: 0.55;
 }
 
-.yard-list {
+/* Two rows of yards. On a phone they are pushed along sideways, and half of the next one shows, so that it is plain there are more. */
+.yard-list,
+.way-list {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(var(--across), 1fr);
-  grid-auto-rows: 1fr;
   gap: 14px 12px;
 }
 
-.yard-list button {
+.yard-list {
+  grid-template: repeat(2, 1fr) / none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--across) - 1) * 12px) / var(--across));
+  margin: 0 -46px;
+  padding: 0 46px 6px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.yard-list::-webkit-scrollbar {
+  display: none;
+}
+
+.phone .yard-list {
+  margin: 0 -30px;
+  padding: 0 30px 6px;
+  grid-auto-columns: calc((100% - 4 * 12px) / 4.45);
+}
+
+.way-list {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* The two halves of the title. */
+.halves {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 5px;
+  border-radius: 36px;
+  background: var(--table-deep);
+}
+
+.halves button {
+  height: 54px;
+  padding: 0 24px;
+  border-radius: 27px;
+  color: var(--cream);
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.halves button.on {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.phone .halves button {
+  height: 64px;
+  border-radius: 32px;
+  padding: 0 30px;
+  font-size: 28px;
+}
+
+.yard-list button,
+.way-list button {
   position: relative;
   min-width: 0;
   min-height: 0;
@@ -116,12 +175,15 @@
   box-shadow: 0 5px 0 var(--cream-deep);
 }
 
-.yard-list button.on {
+.yard-list button.on,
+.way-list button.on {
   background: var(--straw);
   box-shadow: 0 5px 0 var(--straw-deep);
 }
 
 .yard-list button > canvas,
+.way-list button > canvas,
+.way-picture,
 .slices {
   flex: 1;
   width: 100%;
@@ -131,7 +193,8 @@
   object-fit: cover;
 }
 
-.yard-list span {
+.yard-list span,
+.way-list span {
   flex: none;
   font-size: 21px;
   font-weight: 600;
@@ -174,7 +237,8 @@
 }
 
 /* In the corner: held, or how far it got. */
-.yard-list em {
+.yard-list em,
+.way-list em {
   position: absolute;
   right: 12px;
   top: 12px;
@@ -191,7 +255,8 @@
   text-align: center;
 }
 
-.yard-list .medal {
+.yard-list .medal,
+.way-list .medal {
   position: absolute;
   right: 12px;
   top: 12px;
@@ -269,11 +334,13 @@
   display: none;
 }
 
-.phone .yard-list span {
+.phone .yard-list span,
+.phone .way-list span {
   font-size: 27px;
 }
 
-.phone .yard-list em {
+.phone .yard-list em,
+.phone .way-list em {
   font-size: 25px;
 }
 

@@ -1,0 +1,376 @@
+/* A dare: its card beside the Send button, the mark for it in the round's counter, and how it turned out. */
+.dare-picture {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--table);
+}
+
+.dare-picture.grass {
+  background: #a9bd6c;
+}
+
+.dare-picture.night {
+  background: #35427c;
+}
+
+.dare-picture.sky {
+  background: #7ba0b8;
+}
+
+.dare-picture > svg,
+.dare-picture > canvas,
+.dare-picture .heads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.dare-picture > canvas {
+  left: 1px;
+  top: 8%;
+  width: 90% !important;
+  height: 90% !important;
+}
+
+.dare-picture .heads canvas {
+  position: absolute;
+  width: 80% !important;
+  height: 60% !important;
+}
+
+.dare-picture .one canvas {
+  left: 9%;
+  top: 8%;
+}
+
+.dare-picture .one canvas:not(:last-child) {
+  display: none;
+}
+
+.dare-picture:has(.one + svg path[d^="M14 -4"]) .one canvas {
+  left: 3%;
+  top: 26%;
+  height: 70% !important;
+}
+
+.dare-picture .crowd canvas {
+  width: 64% !important;
+  height: 48% !important;
+}
+
+.dare-picture .crowd canvas:nth-child(1) {
+  left: 0;
+  top: 6%;
+}
+
+.dare-picture .crowd canvas:nth-child(2) {
+  left: 38%;
+  top: 14%;
+}
+
+.dare-picture .crowd canvas:nth-child(3) {
+  left: -5%;
+  top: 42%;
+}
+
+.dare-picture .crowd canvas:nth-child(4) {
+  left: 34%;
+  top: 50%;
+}
+
+.dare {
+  position: absolute;
+  height: 74px;
+  padding: 7px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 4px #14080266;
+  white-space: nowrap;
+  animation: dare-in 0.3s ease-out;
+}
+
+.dare:active {
+  transform: translateY(2px);
+}
+
+.dare-says {
+  padding-left: 9px;
+  text-align: right;
+}
+
+.dare-says b {
+  display: block;
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.dare-says > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.dare small {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--barn-deep);
+}
+
+/* Folded away on the hedge. */
+.dare.tag {
+  width: 78px;
+  height: auto;
+  padding: 6px;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dare-says em {
+  margin-right: 8px;
+  padding: 1px 9px;
+  border-radius: 10px;
+  background: var(--barn);
+  color: var(--cream);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.dare.taken {
+  background: var(--leaf);
+  box-shadow: 0 4px 0 #1f6650;
+}
+
+.dare.taken small {
+  color: var(--cream);
+}
+
+.dare i {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--cream);
+  box-shadow: 0 0 0 3px var(--cream);
+}
+
+@keyframes dare-in {
+  0% {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+
+.phone .dare {
+  height: 88px;
+  border-radius: 21px;
+}
+
+.phone .dare .dare-picture {
+  width: 74px;
+  height: 74px;
+  border-radius: 15px;
+}
+
+.phone .dare-says b {
+  font-size: 27px;
+}
+
+.phone .dare small {
+  font-size: 25px;
+}
+
+.phone .dare.tag {
+  width: 80px;
+  height: auto;
+}
+
+.phone .dare.tag .dare-picture {
+  width: 68px;
+  height: 68px;
+}
+
+.phone .dare.tag small {
+  font-size: 24px;
+}
+
+.phone .dare-says em {
+  font-size: 22px;
+  border-radius: 14px;
+}
+
+.phone .dare i {
+  width: 36px;
+  height: 36px;
+}
+
+/* It stands where the number of rounds there are does the rest of the time. */
+.dare-mark {
+  position: relative;
+  margin: -4px -8px -4px 3px;
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px #7fd6a4;
+}
+
+.dare-mark .dare-picture {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.dare-mark.lost {
+  box-shadow: 0 0 0 3px #a08f82;
+  animation: shake 0.65s ease-out;
+}
+
+.dare-mark.lost .dare-picture {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.dare-mark.lost::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 5px;
+  margin-left: -2.5px;
+  border-radius: 3px;
+  background: #e0523f;
+  transform: rotate(45deg);
+}
+
+.dare-mark u {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.dare-mark u.soon {
+  background: var(--barn);
+  color: var(--cream);
+}
+
+.phone .dare-mark {
+  margin-right: -10px;
+}
+
+/* In a winter yard there is not room for all of it along the top. The weather can be seen in the yard. */
+.phone .hud.tight .round .dare-mark,
+.phone .hud.tight .round .dare-picture {
+  display: block;
+}
+
+.phone .hud.tight:has(.dare-mark) .piece {
+  display: none;
+}
+
+.phone .dare-mark .dare-picture {
+  width: 46px;
+  height: 46px;
+}
+
+.phone .dare-mark u {
+  font-size: 28px;
+}
+
+.dare-call {
+  position: absolute;
+  left: 520px;
+  top: 316px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 26px 10px 10px;
+  border-radius: 24px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 5px #14080266;
+  white-space: nowrap;
+  font-size: 34px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: dare-call 2.2s ease-out both;
+}
+
+.dare-call span:last-child:not(.dare-picture) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--barn-deep);
+}
+
+.dare-call.lost {
+  background: var(--table-deep);
+  color: var(--cream-deep);
+}
+
+.dare-call.lost .dare-picture {
+  filter: grayscale(1) brightness(0.75);
+}
+
+@keyframes dare-call {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.08);
+  }
+  20% {
+    transform: translateX(-50%);
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-14px);
+  }
+}
+
+/* How many were held, at the end. */
+.end-yard .dares {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  color: var(--straw);
+  font-weight: 600;
+}
+
+/* Tricks are not to be used while there is a dare on that says so, and look it, but they are there all the same. */
+.tricks.dared button.ready {
+  background: #dccfb6;
+  box-shadow: 0 3px 0 #a8987d;
+}

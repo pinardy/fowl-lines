@@ -1,14 +1,18 @@
 import type { Game, PathPoint, Point, Raider, Scarecrow } from "./types";
+import { inBed } from "./beds";
 import { nearGate } from "./fork";
 import { isSliding } from "./frost";
 import { baleNear } from "./ground";
+import { underSails } from "./mill";
 import { RAIDERS } from "./raiders";
+import { onRails } from "./railway";
 import { inFlood, inRiver } from "./river";
 import { HZ } from "./rounds";
+import { isWashed } from "./sea";
 import { onFoot } from "./state";
 import { strayIn } from "./strays";
 import { inTree } from "./trees";
-import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, isLoft, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
+import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, isAir, isLoft, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 
 // The scarecrow: where he stands to begin with, and what everybody makes of him. Whoever is on foot stops short, once
 // each, the first time they come near him. Whoever has wings goes round. A boss has seen a scarecrow before. The player
@@ -85,7 +89,7 @@ export function mindHim(g: Game, r: Raider, v: number): number {
 /** Where on each path everybody on foot would stop, with him at a place. There is none on a path that he is too far from, or that is all ice near him, or up on the beams. */
 export function stopsBy(g: Game, him: Point): Point[] {
   return pathsOf(g.map).flatMap((path, lane) => {
-    if (isLoft(g.map, lane)) return [];
+    if (isLoft(g.map, lane) || isAir(g.map, lane)) return [];
     for (let d = 0; d <= path.length; d += 4) {
       const at = pointAt(path, d);
       if (Math.hypot(at.x - him.x, at.y - him.y) <= NOTICED && !isSliding(g, { lane, d } as Raider)) return [{ x: at.x, y: at.y }];
@@ -101,7 +105,10 @@ export const strawNear = (g: Game, x: number, y: number): boolean => !!g.scarecr
 export function isGrass(map: number, { x, y }: Point): boolean {
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return false;
   if (YARDS[map].ponds.some((pond) => ((x - pond.x) / (pond.rx + 9)) ** 2 + ((y - pond.y) / (pond.ry + 9)) ** 2 <= 1)) return false;
-  return nearestLane(map, x, y).gap >= PATH_HALF + 13 && !baleNear(map, x, y) && !nearGate(map, { x, y }) && !inTree(map, x, y) && !inRiver(map, x, y) && !inFlood(map, x, y);
+  if (nearestLane(map, x, y).gap < PATH_HALF + 13) return false;
+  const taken = baleNear(map, x, y) || nearGate(map, { x, y }) || onRails(map, x, y) || inTree(map, x, y) || inBed(map, x, y) || underSails(map, { x, y });
+  const wet = inRiver(map, x, y) || inFlood(map, x, y) || isWashed(map, x, y);
+  return !taken && !wet;
 }
 
 /** How far from the middle of the path a place is looked for, and how far along it that begins: not far in, where there are few birds to make use of him. */

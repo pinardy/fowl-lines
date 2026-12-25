@@ -1,14 +1,17 @@
 import { memo } from "react";
-import type { Phase } from "../game/types";
+import type { Breeze, Phase } from "../game/types";
 import { RAIDERS } from "../game/raiders";
 import type { Heads } from "../game/rounds";
 import { SET_PIECES, type SetPieceId } from "../game/setpieces";
 import { Corn, Icon } from "./Icons";
 import { RaiderPicture } from "./Pictures";
+import { WindSign } from "./Wind";
 
 interface Props {
   /** What is different about the next round, if anything is. */
   coming: SetPieceId | null;
+  /** Which way the wind blows in the round that is shown, if the yard has any. */
+  wind: Breeze | null;
   /** The last round sent. */
   last: number;
   /** Who is in the next round, or left of what is out: whichever is to be shown. */
@@ -35,15 +38,16 @@ interface Props {
 const MOST = 6;
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
-export const Send = memo(function Send({ coming, last, heads, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
+export const Send = memo(function Send({ coming, wind, last, heads, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
   const busy = phase === "wave";
   const ahead = !busy || armed;
   const piece = ahead ? coming : null;
-  const says = `${ahead ? "Next" : "Now"}: ${[...(piece ? [SET_PIECES[piece].name] : []), ...heads.map(([kind, n]) => `${RAIDERS[kind].name} ${n}`)].join(", ")}`;
+  const says = `${ahead ? "Next" : "Now"}: ${[...(piece ? [SET_PIECES[piece].name] : []), ...(wind ? [`wind blowing ${wind}`] : []), ...heads.map(([kind, n]) => `${RAIDERS[kind].name} ${n}`)].join(", ")}`;
   const rest = heads.length > MOST ? heads.slice(MOST - 1).reduce((sum, [, n]) => sum + n, 0) : 0;
   return (
     <div className="send">
       <div className={`next${heads.length > 3 ? " many" : ""}${busy && armed ? " armed" : ""}`} role="img" aria-label={says}>
+        {wind && <WindSign wind={wind} />}
         {piece ? (
           <em className={`piece ${piece}`}>
             {/* In a crowd there is no room for both words of it on a small phone. */}
@@ -59,7 +63,7 @@ export const Send = memo(function Send({ coming, last, heads, phase, left, pay, 
             )}
           </em>
         ) : (
-          <span>{ahead ? "Next" : "Now"}</span>
+          !wind && <span>{ahead ? "Next" : "Now"}</span>
         )}
         {heads.map(([kind, n], i) => (
           <div key={kind} className={`${RAIDERS[kind].boss ? "boss" : ""}${rest && i >= MOST - 1 ? " extra" : ""}`} title={RAIDERS[kind].name}>

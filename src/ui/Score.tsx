@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import type { Game } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RULES, bestBird } from "../game/honours";
-import { ROUNDS, YARDS } from "../game/yards";
+import { lastRound } from "../game/legs";
+import { YARDS } from "../game/yards";
+import { Corn } from "./Icons";
 import { Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
@@ -34,6 +36,15 @@ export function Tile({ picture, n, name, children }: { picture: ReactNode; n: Re
   );
 }
 
+/** One quiet number, if there is one. */
+export const Dares = ({ n }: { n: number }) =>
+  n > 0 && (
+    <span className="dares">
+      <Corn size={22} />
+      {n === 1 ? "1 dare" : `${n} dares`}
+    </span>
+  );
+
 /** `best` is the furthest the yard has ever been held, and `record` whether this game is the one that did it. */
 export function Score({ g, best, record }: { g: Game; best: number; record: boolean }) {
   const star = bestBird(g);
@@ -46,6 +57,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
             <Plate id={r.id} size={32} />
           </span>
         ))}
+        <Dares n={g.dares} />
       </p>
       <ul className="score">
         {star && (
@@ -61,7 +73,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
             </div>
           </li>
         )}
-        <Tile picture={HOUSE} n={g.onward ? g.round : `${g.round}/${ROUNDS}`} name="Rounds">
+        <Tile picture={HOUSE} n={g.onward ? g.round : `${g.round}/${lastRound(g)}`} name="Rounds">
           {record ? <em>New best</em> : best > g.round && <em className="old">{`Best ${best}`}</em>}
         </Tile>
         <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />

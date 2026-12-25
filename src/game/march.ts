@@ -1,6 +1,7 @@
 import type { Bird, Game, Raider } from "./types";
 import { hurt, shove, show } from "./blows";
 import { charge } from "./boar";
+import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { nibble, rollCart } from "./cart";
 import { between } from "./fork";
@@ -22,8 +23,10 @@ import { ownRound } from "./legs";
 import { mindHim, placeOf } from "./scarecrow";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
-import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
+import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
+import { sup } from "./supper";
 import { stray } from "./strays";
+import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
@@ -51,6 +54,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
   if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
+  if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
   return r.dash > 0 ? v : v * (1 - grip);
@@ -125,17 +129,20 @@ export function moveRaiders(g: Game) {
     (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
     let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
     const tom = tomAhead(g, r, toms);
+    const sups = sup(g, r, tom ? 0 : v);
+    if (sups) v = 0;
     if (tom) {
       v = 0;
       bite(g, r, tom);
     } else if (g.cart && v > 0 && thieves.includes(r)) {
       v = Math.min(v, crawl);
       nibble(g, r);
-    } else r.bite = -1;
+    } else if (!sups) r.bite = -1;
     const was = r.d;
     walk(g, r, mindHim(g, r, v));
     leanOn(g, r, was);
     charge(g, r);
+    pounce(g, r);
     comeDown(g, r);
     if (snatch(g, r)) restat(g);
     else arrive(g, r);

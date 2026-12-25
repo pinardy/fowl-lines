@@ -1,4 +1,5 @@
 import type { Aim, Bird, FlockId, Game, Spot } from "./types";
+import { inBed } from "./beds";
 import { FLOCK, SCRATCH_EVERY, SELL_BACK, canUpgrade, statsOf } from "./flock";
 import { nearGate } from "./fork";
 import { NEW_BIRD } from "./fresh";
@@ -8,13 +9,17 @@ import { baleNear } from "./ground";
 import { isHatching } from "./hatch";
 import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
+import { underSails } from "./mill";
+import { seatNow } from "./openfield";
+import { besideCrossing, onRails } from "./railway";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
+import { isWashed, whyNotSwim } from "./sea";
 import { strawNear } from "./scarecrow";
 import { birdOf, carried, everyBird, has } from "./state";
 import { inTree } from "./trees";
-import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, nearestLane, pathOf, pointAt } from "./yards";
+import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, faceAt, isField, nearestLane, pathOf, pointAt } from "./yards";
 
 // What the player does with the birds: puts them down, sells them, buys them rosettes, and moves them out of the wet.
 
@@ -42,22 +47,28 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   if (def.ground === "path") {
     if (near.gap > PATH_HALF + 26) return { ...spot, why: `${def.name} goes on the path` };
     if (near.d < 150 || near.d > path.length - 110) return { ...spot, why: "Too near the end of the path" };
-    const mid = pointAt(path, near.d);
-    Object.assign(spot, { x: mid.x, y: mid.y, d: near.d });
+    const d = besideCrossing(g.map, near.lane, near.d);
+    const mid = pointAt(path, d);
+    Object.assign(spot, { x: mid.x, y: mid.y, d });
     const why = nearGate(g.map, mid) ? "Too near the gate" : inTheWay(g, kind, mid.x, mid.y);
     return { ...spot, ok: !why, why };
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
+  if (onRails(g.map, x, y)) return { ...spot, why: "Not on the railway" };
   if (def.ground === "water") {
     if (!onPond(-16)) {
-      if (!isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };
+      const swim = whyNotSwim(g.map, x, y);
+      if (swim) return { ...spot, why: swim };
+      if (swim === null && !isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };
       if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
     }
   } else {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
     if (nearGate(g.map, spot)) return { ...spot, why: "Too near the gate" };
+    if (underSails(g.map, spot)) return { ...spot, why: "Under the sails" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
-    if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
+    if (inBed(g.map, x, y)) return { ...spot, why: "Not on the vegetables" };
+    if (onPond(9) || inRiver(g.map, x, y) || isWashed(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }
   const why = inTheWay(g, kind, x, y);
   return { ...spot, ok: !why, why };
@@ -96,6 +107,8 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   if (kind === "goldie" && g.phase === "wave") startLate(bird);
   g.corn -= cost;
   if (g.gift === kind) g.gift = null;
+  const inHand = g.puzzle?.hand.indexOf(kind) ?? -1;
+  if (inHand >= 0) g.puzzle!.hand.splice(inHand, 1);
   if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
   g.peak = Math.max(g.peak, everyBird(g).length);
@@ -143,7 +156,13 @@ export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
   !birdOf(g, bird.id) &&
   !isFull(g, bird.kind) &&
   !(bird.sits > 0 && isHatching(g)) &&
-  !inTheWay(g, bird.kind, bird.x, bird.y);
+  isFree(g, bird);
+
+/** Whether her place is still there to come back to. In an open field, the path may be there by now. */
+function isFree(g: Game, bird: Bird): boolean {
+  const seat = seatNow(g, bird);
+  return !!seat && !inTheWay(g, bird.kind, seat.x, seat.y);
+}
 
 /**
  * Undoes a sale. She is the very same bird, health, rest and all, for the very same corn. No time has gone by for her, so
@@ -152,6 +171,8 @@ export const canTakeBack = (g: Game, { bird, paid, from }: Sold): boolean =>
 export function takeBack(g: Game, sold: Sold): boolean {
   if (!canTakeBack(g, sold)) return false;
   const b = sold.bird;
+  // One who stands on the path is on it still, if it has moved.
+  Object.assign(b, seatNow(g, b));
   g.corn -= sold.paid;
   // In the order they were bought, as they always are.
   g.towers = [...g.towers, b].sort((a, c) => a.id - c.id);
@@ -187,8 +208,8 @@ export function setAim(g: Game, id: number, aim: Aim) {
   if (b) b.aim = aim;
 }
 
-/** Whether a bird can be picked up and put down somewhere dry: only from the bank, and only between rounds. */
-export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && onBank(g.map, b);
+/** Whether a bird can be picked up and put down somewhere else: only between rounds, and only from the bank, or anywhere in an open field, or there would be no moving the path once there were birds beside it. */
+export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && (onBank(g.map, b) || isField(g.map));
 
 /** Where a bird on the bank would go if she were put down here, and why not if she cannot. */
 export function moveSpot(g: Game, b: Bird, x: number, y: number): Spot {

@@ -159,6 +159,11 @@ export function BirdPanel({ g, t, dark, hay, corn, keeps, bank, onMove, onClose,
       ) : (
         <p className="blurb">{def.blurb}</p>
       )}
+      {onMove && !bank && (
+        <button className="shift" onClick={() => onMove(t.id)} aria-label={`Move ${def.name}, free`}>
+          Move
+        </button>
+      )}
       <div className="parting">
         <EggCorner g={g} t={t} onSit={onSit} />
         {!def.once && keeps && <p className="not-sold">For keeps: no selling.</p>}

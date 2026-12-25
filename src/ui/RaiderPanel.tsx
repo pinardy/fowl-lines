@@ -61,6 +61,14 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
       <circle cx="3.4" cy="11" r="1.9" fill="#2b1a12" />
     </>,
   ],
+  eating: [
+    "Eating from a bed",
+    <>
+      <path d="M15 8 L14 1.5 M15.6 8.4 L20 3 M16 9 L22.5 10" stroke="#4d9a4c" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M3 21.5 Q6 9 13.5 7 Q18 8.5 16.8 11.6 Q14 17.5 3 21.5 Z" fill="#e8792a" />
+      <path d="M8.6 13.6 L11 15 M11.8 10.6 L13.8 12.2" stroke="#b9551a" strokeWidth="1.5" strokeLinecap="round" />
+    </>,
+  ],
 };
 
 /** What a rook is after, or has already: corn, and no eggs. */

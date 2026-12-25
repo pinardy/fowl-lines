@@ -50,7 +50,7 @@ export interface Perk {
 }
 
 /** Whether a bird can be put anywhere in this yard at all. */
-export const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river;
+export const canHave = (g: Game, kind: FlockId): boolean => FLOCK[kind].ground !== "water" || YARDS[g.map].ponds.length > 0 || !!YARDS[g.map].river || !!YARDS[g.map].sea;
 /** The rounds there are still to go, playing on not counted. */
 const toCome = (g: Game): number => (g.onward ? MARKET_LATER : lastRound(g) - g.round);
 

@@ -1,4 +1,5 @@
-import type { Game } from "./types";
+import type { Coming, Game } from "./types";
+import { harvest } from "./beds";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
 import { isPromoted } from "./hands";
@@ -9,9 +10,12 @@ import { lastRound, ownRound, payIn } from "./legs";
 import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
+import { isTrying } from "./dared";
+import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { relight } from "./moth";
 import { perkPay } from "./perks";
+import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
 import { putBack } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
@@ -22,6 +26,7 @@ import { getUsedToHim } from "./scarecrow";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
+import { runTrain } from "./train";
 import { tickAbilities } from "./tricks";
 import { runBirds } from "./turns";
 
@@ -33,10 +38,11 @@ import { runBirds } from "./turns";
 // raider (blows, aim, shots, sorties, abilities), `restat`, whose turn it is (march, turns, tricks), and this. What the
 // player does is in birds, braziers, moving (the scarecrow) and market.
 
-/** Starts the next round, when the last one is over. */
-export function sendRound(g: Game): boolean {
+/** Starts the next round, when the last one is over. `line` is who comes in it, if that is not for the yard to say (see fox.ts). */
+export function sendRound(g: Game, line?: Coming[]): boolean {
   if (g.phase !== "build") return false;
-  callRound(g, g.round + 1);
+  callRound(g, g.round + 1, undefined, line);
+  if (isTrying(g, "both")) sendEarly(g);
   return true;
 }
 
@@ -51,13 +57,19 @@ export function sendEarly(g: Game): boolean {
   return true;
 }
 
-function callRound(g: Game, round: number, early?: number) {
+function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   const quiet = g.phase === "build";
   const dry = !isRaining(g);
   g.phase = "wave";
   g.sent = round;
+  if (quiet) beginDare(g);
   const own = ownRound(g, round);
-  const fresh = queueFor(g.map, own, g.tick).map((c) => ({ ...c, round }));
+  const puzzle = puzzleOf(g);
+  const who = line ?? (puzzle ? comingIn(puzzle, round, g.tick) : queueFor(g.map, own, g.tick));
+  const fresh = rushed(
+    g,
+    who.map((c) => ({ ...c, round })),
+  );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
   for (const b of everyBird(g)) {
@@ -124,17 +136,19 @@ export function step(g: Game) {
   relight(g);
   lightUp(g);
   tickKings(g);
+  runTrain(g);
   moveRaiders(g);
   runBirds(g);
   moveShots(g);
   clearAway(g);
   if (isPromoted(g.towers)) restat(g);
   // The last egg is not lost while the thief who has it can still be caught.
-  if (g.eggs <= 0 && !eggsOut(g)) {
+  if ((g.eggs <= 0 && !eggsOut(g)) || isSpoilt(g)) {
     g.phase = "lost";
     g.events.push({ t: "lost" });
     return;
   }
+  tickDare(g);
   if (g.phase === "wave") settle(g);
 }
 
@@ -159,7 +173,9 @@ function settle(g: Game) {
     getUsedToHim(g);
     if (marketAfter(g, g.round)) g.owed++;
     g.events.push({ t: "held", n: g.round, bonus });
+    endDare(g);
   }
+  if (g.round > from) harvest(g, from + 1);
   if (clear) {
     g.shots.length = 0;
     g.fallen.length = 0;
@@ -170,6 +186,7 @@ function settle(g: Game) {
     } else {
       g.phase = "build";
       openMarket(g);
+      offerDare(g);
     }
   }
   // The fog lifts with the round it came with.

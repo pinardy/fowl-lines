@@ -3,8 +3,14 @@ import { inRiver } from "../game/river";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { paintBarn, paintHay } from "./barn";
+import { paintBeds } from "./beds";
 import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
+import { paintHill } from "./mill";
+import { paintMeadow } from "./meadow";
+import { onRails } from "../game/railway";
+import { paintLine, paintTunnel } from "./railway";
+import { paintIsland } from "./island";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
 import { blank, oval } from "./things";
@@ -64,6 +70,8 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
   if (yard.frost) return paintWinterYard(ctx, map, moon);
   if (yard.loft !== undefined) return paintBarn(ctx, map);
+  if (yard.air !== undefined) return paintMeadow(ctx, map, moon);
+  if (yard.sea) return paintIsland(ctx, map, moon);
   const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
@@ -102,6 +110,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   rect(ctx, WALL + 24, ground, 6, HEIGHT - ground, "#b98a5a");
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
+  paintHill(ctx, map);
   for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
   paintRiver(ctx, map, scatter(311 + map));
   layPaths(ctx, map, EARTH);
@@ -119,6 +128,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const loose = scatter(501 + map * 31);
   for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
   paintFord(ctx, map, scatter(733 + map));
+  paintLine(ctx, map, scatter(877 + map));
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {
     const x = WALL + 34 + rnd() * (w - WALL - 34);
@@ -127,7 +137,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
     for (const p of yard.ponds) {
       if (((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1) wet = true;
     }
-    if (wet || inRiver(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
+    if (wet || inRiver(map, x, y) || onRails(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
     if (rnd() < 0.22 && x < HEDGE) {
       oval(ctx, x, y, 2.6, 2.6, CREAM);
       oval(ctx, x, y, 1.1, 1.1, STRAW);
@@ -149,7 +159,9 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   // The fence, the henhouse, and the evening over all of it. The paths all end at the one door.
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
+  paintTunnel(ctx, map);
   henhouse(ctx, paths[0].ys[paths[0].n - 1]);
+  paintBeds(ctx, map);
   if (sky.wash) washOver(ctx, sky.wash, 0, ground);
 }
 
@@ -157,6 +169,8 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
 function paintHedge(ctx: Ctx, map: number, moon: boolean) {
   if (YARDS[map].frost) return paintWinterHedge(ctx, moon);
   if (YARDS[map].loft !== undefined) return paintHay(ctx);
+  // There is nothing there but the sea.
+  if (YARDS[map].sea) return;
   const rnd = scatter(1234);
   const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);

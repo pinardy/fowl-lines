@@ -89,7 +89,7 @@ const tidy = (corn: number): number => Math.round(corn / 5) * 5;
 
 /** What a bird costs to buy, and what one costs now, which is nothing for whoever has just hatched. */
 const fullCost = (g: Game, kind: FlockId): number => (has(g, "faces") && !g.had.includes(kind) ? tidy(FLOCK[kind].cost * NEW_FACE) : FLOCK[kind].cost);
-export const birdCost = (g: Game, kind: FlockId): number => (g.gift === kind ? 0 : fullCost(g, kind));
+export const birdCost = (g: Game, kind: FlockId): number => (g.gift === kind || g.puzzle?.hand.includes(kind) ? 0 : fullCost(g, kind));
 
 /** Whether there is corn for one more of a kind of bird, and room for her under the handicaps. */
 export const canBuy = (g: Game, kind: FlockId): boolean => g.corn >= birdCost(g, kind) && !isFull(g, kind);

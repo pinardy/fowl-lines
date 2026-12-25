@@ -3,7 +3,10 @@ import type { Bird, FlockId, Game, GameEvent, MedalId, PerkId } from "../game/ty
 import { ABILITIES, heldBack, tricksIn } from "../game/abilities";
 import { canMove, setAim, upgrade } from "../game/birds";
 import { canLight } from "../game/braziers";
+import { isTrying } from "../game/dared";
+import { takeDare } from "../game/dares";
 import { playOn, sendEarly, sendRound } from "../game/engine";
+import { newField } from "../game/fencing";
 import { newGame } from "../game/fresh";
 import { swing } from "../game/gate";
 import { inDark, onBale } from "../game/ground";
@@ -19,6 +22,7 @@ import { headsIn, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { isOver, newSeason, nextLeg } from "../game/season";
 import { setPieceOf } from "../game/setpieces";
+import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { YARDS } from "../game/yards";
@@ -31,8 +35,10 @@ import { useAlarm } from "./alarm";
 import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
 import { useRobbed } from "./CornChip";
+import { FenceButton, useFences } from "./Fences";
 import { GateButton } from "./Gate";
 import { Hatched, type Newcomer } from "./Clutch";
+import { DareCall, DareCard, useLook, type Outcome } from "./Dare";
 import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
@@ -44,7 +50,7 @@ import { GuestButton, LegSheet, SeasonSheet } from "./Season";
 import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
-import { copyGame, freshSeed, isRecord, live, record, slotOf, type Change, type Store } from "./store";
+import { copyGame, freshSeed, isRecord, furthest, live, record, slotOf, type Change, type Store } from "./store";
 import { Banner, TopBar, type Calling } from "./TopBar";
 import { Tricks } from "./Tricks";
 import { UndoButton, useUndo } from "./Undo";
@@ -52,6 +58,7 @@ import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
 import { useLatest } from "./useLatest";
 import { TOP_SPEED, useLoop } from "./useLoop";
+import { isSmall, useFit } from "./stage";
 import { useSame } from "./useSame";
 import { ARMED, TOO_SOON } from "./useTwice";
 
@@ -60,6 +67,8 @@ const KEY_WAIT = 600;
 /** How long the banner stays up, and how long a round waits before it sends itself. */
 const BANNER = 2200;
 const BREATHER = 900;
+/** And if there is a dare to think about. */
+const PONDER = 3000;
 
 type Sheet = "market" | "pause" | "how" | "won" | "lost" | null;
 
@@ -110,13 +119,15 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [trying, setTrying] = useState<number | null>(null);
   const [banner, setBanner] = useState<Calling | null>(null);
   const [born, setBorn] = useState<Newcomer | null>(null);
+  const [dared, setDared] = useState<Outcome | null>(null);
+  const small = isSmall(useFit().current);
   const [armed, setArmed] = useState(false);
   const armedAt = useRef(0);
   const sentAt = useRef(0);
   // The medals this yard had when the game began, and the ones it has won since.
   const had = useRef(store.medals[first.map]);
   // The furthest round it had been held to.
-  const before = useRef(first.season ? store.season.best : store.best[first.map]);
+  const before = useRef(furthest(store, first));
   const [fresh, setFresh] = useState<readonly MedalId[]>([]);
   const now = useLatest({ auto, sheet, store, onStore, read });
   const g = game.current;
@@ -125,11 +136,15 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const frozen = stopped && g.phase === "wave" && !unstopped;
   const { gone, sellAny, undo } = useUndo(g);
 
+  const fences = useFences({ game, particles, begin: !first.round && !first.fences.length, onChange: redraw });
   const { placing, moving, pointer, hold, pickUp, pressCard, pressGuest, onYard } = useHand({
     game,
     particles,
     speed: frozen ? 0 : speed,
-    onHold: () => setSelected(0),
+    onHold() {
+      setSelected(0);
+      fences.set(false);
+    },
     onTap(id) {
       if (id && id !== selected) sound("tap");
       setSelected(id);
@@ -140,7 +155,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // Writes the game down: after every round, and when the page is left.
   const keep = useCallback(() => {
     const g = game.current;
-    now.current.onStore((s) => ({ [slotOf(g)]: g.phase === "lost" || isOver(g) ? null : copyGame(g), ...record(s, g) }));
+    const slot = slotOf(g);
+    now.current.onStore((s) => ({ ...(slot && { [slot]: g.phase === "lost" || isOver(g) ? null : copyGame(g) }), ...record(s, g) }));
   }, [now]);
   useEffect(() => {
     live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));
@@ -161,8 +177,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       if (game.current !== g || !canvas.current || g.phase !== "build" || !auto || sheet) return;
       if (g.offer.length || atRisk(g).length || warnings(g, store.met, read).some((w) => w.wait)) return;
       if (sendRound(g)) redraw();
-    }, BREATHER);
+    }, g.dare ? PONDER : BREATHER);
 
+  // The last there was, as one that has been held is gone from the game before there is time to say so.
+  const daring = useRef(g.dare);
+  if (g.dare && g.phase === "wave") daring.current = g.dare;
   const [alarm, raise] = useAlarm();
   const [robbed, tellCorn] = useRobbed();
   const onEvent = (e: GameEvent) => {
@@ -193,6 +212,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       case "hatched":
         setBorn(e);
         break;
+      case "dared":
+        if (daring.current) setDared({ dare: daring.current, won: e.won, n: e.n });
+        break;
       case "won":
         setFresh(g.medals.filter((id) => !had.current.includes(id)));
         keep();
@@ -203,13 +225,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         setSheet("lost");
     }
   };
-  useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, trying, onEvent, onChange: redraw });
+  useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, pen: fences.on ? fences.pen : null, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
     if (selected && selected !== HIM && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   const greeted = useCallback(() => setBorn(null), []);
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
+  useAfter(sheet ? null : dared, BANNER, useCallback(() => setDared(null), []));
   useAfter(armed, ARMED, useCallback(() => setArmed(false), []));
 
   const busy = g.phase === "wave";
@@ -300,16 +323,30 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     particles.current = new Particles();
     had.current = store.medals[next.map];
     // A season is all one game, for a record.
-    if (!next.season?.leg) before.current = next.season ? store.season.best : store.best[next.map];
+    if (!next.season?.leg) before.current = furthest(store, next);
     setFresh([]);
     setBorn(null);
+    setDared(null);
     setArmed(false);
     hold(null);
+    fences.set(true);
     setSelected(0);
     setSheet(null);
     setStopped(false);
     setRead(new Set());
     keep();
+    redraw();
+  };
+  const tapDare = () => {
+    unlockAudio();
+    // It has to be read before it can be taken.
+    if (!open && g.dare?.state === "open") {
+      sound("tap");
+      return look(true);
+    }
+    if (!takeDare(g)) return;
+    look(false);
+    sound(g.dare?.state === "taken" ? "pick" : "tick");
     redraw();
   };
   // While the yard is stopped the gate goes over at once, and nobody goes by it until time moves.
@@ -318,7 +355,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     if (g.gate && !swing(g)) sound("tick");
     redraw();
   };
-  const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
+  const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : g.way === "field" ? newField(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
   const freeze = () => {
     unlockAudio();
     if (unstopped) return setSheet("pause");
@@ -341,6 +378,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       if (sheet === "won" || sheet === "lost") return;
       if (sheet) setSheet(null);
       else if (placing) hold(null);
+      else if (fences.on) fences.set(false);
       else if (selected) setSelected(0);
       else setSheet("pause");
     },
@@ -370,16 +408,29 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const keeps = g.rules.includes("keeps");
   const full = crowded(g);
   const afford = affordable(g) & ~full;
-  const coming = !sheet && !placing && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
+  const coming = !sheet && !placing && !fences.on && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
-  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, hovered, armed, auto, met: store.met, picked: chosen });
+  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on, hovered, armed, auto, met: store.met, picked: chosen });
+  const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing || fences.on);
   return (
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>
-      <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
+      <canvas ref={canvas} className={`field${placing || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
       {frozen && <div className="frost" />}
-      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
+      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
+        <FenceButton
+          g={g}
+          on={fences.on}
+          onTurn={(on) => {
+            unlockAudio();
+            sound("tap");
+            hold(null);
+            setSelected(0);
+            fences.set(on);
+          }}
+        />
+      </TopBar>
       {banner && <Banner key={banner.n} map={g.map} own={ownRound(g, banner.n)} {...banner} />}
-      {coming.length > 0 && (
+      {coming.length > 0 && !open && (
         <Scout
           // One at a time when there are birds to be got off the river's bank, or they cannot be seen for cards.
           warnings={atRisk(g).length ? coming.slice(0, 1) : coming}
@@ -390,10 +441,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           onPress={pressCard}
         />
       )}
+      {g.dare && g.phase === "build" && !sheet && !placing && !born && (
+        <DareCard g={g} open={open} small={small} hint={!!hint} keep={gone ? ["bird" in gone ? gone.bird : gone.fire] : []} onTap={tapDare} />
+      )}
+      {dared && !sheet && <DareCall key={`${dared.won}`} map={g.map} end={dared} />}
       {g.guest && !placing && !sheet && <GuestButton kind={g.guest.kind} high={!!hint} onPress={pressGuest} />}
       {born && !sheet && <Hatched who={born} onDone={greeted} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
-      {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
+      {tricks.length > 0 && <Tricks tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
       <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>
@@ -433,6 +488,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         )}
         <Send
           coming={setPieceOf(g.map, own)}
+          wind={ahead ? windIn(g.map, own) : windOf(g)}
           last={last}
           heads={heads}
           phase={g.phase}
@@ -465,9 +521,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <EndSheet
           g={g}
           won={sheet === "won"}
-          best={store.best[g.map]}
+          best={furthest(store, g)}
           record={isRecord(before.current, g)}
-          medals={store.medals[g.map]}
+          medals={store.medals[g.map] ?? []}
           fresh={fresh}
           onAgain={restart}
           onQuit={leave}

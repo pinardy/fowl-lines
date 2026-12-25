@@ -1,6 +1,8 @@
 import type { Game, Season } from "./types";
+import { hardyIn } from "./plans";
+import { puzzleOf } from "./puzzles";
 import { RAIDERS } from "./raiders";
-import { queueFor, roundPay, toughness } from "./rounds";
+import { bedPay, queueFor, roundPay, toughness } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
 
 // The rounds of a game. An ordinary one plays all of its yard's own rounds, one after another. In a season (season.ts)
@@ -10,6 +12,8 @@ import { ROUNDS, YARDS } from "./yards";
 
 /** Rounds in a leg. */
 export const LEG = 10;
+/** Rounds in an open field. They are all its own (see plans.ts). */
+export const FIELD_ROUNDS = 20;
 /** Eggs that are given back after each. */
 export const EGGS_BACK = 3;
 /** The first of a yard's own rounds in the first leg of a season, and in the last. The others are an even step apart, up to the yard's last. */
@@ -36,17 +40,23 @@ export function legRounds(season: Season): readonly number[] {
 }
 
 /** The yard's own round that is played as the `n`th of this game. */
-export const ownRound = (g: Pick<Game, "season">, n: number): number => (!g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
+export const ownRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "puzzle">>, n: number): number => (g.puzzle ? (puzzleOf(g)?.weather ?? 1) : !g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
 /** How many rounds there are to hold. */
-export const lastRound = (g: Pick<Game, "season">): number => (g.season ? LEG : ROUNDS);
+export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way" | "puzzle">>): number => (g.puzzle ? 1 : g.season ? LEG : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
 
 /** The eggs there would be if none had ever been lost, room for them or not. */
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);
 
-/** What the health of the raiders in a round is multiplied by. */
+/** In an open field the raiders get tougher sooner than in a yard, as the way to the henhouse gets longer with every round, and by this much a round from this one on. */
+const SOONER = 0.075;
+const SOONER_FROM = 5;
+
+/** What the health of the raiders in a round is multiplied by. A leg is hard enough without what the yard would add. */
 export function toughIn(g: Game, n: number): number {
-  const tough = toughness(ownRound(g, n));
-  return g.season ? 1 + (tough - 1) * between(GROWN, through(g.season)) : tough;
+  if (g.way === "field") return Math.max(toughness(n), 1 + Math.max(0, Math.min(n, FIELD_ROUNDS) - SOONER_FROM) * SOONER);
+  const own = ownRound(g, n);
+  const tough = toughness(own);
+  return g.season ? 1 + (tough - 1) * between(GROWN, through(g.season)) : tough * (1 + hardyIn(g.map, own));
 }
 
 /** What a yard's own rounds from one to another would have brought in, near enough. */
@@ -68,5 +78,13 @@ export function payIn(g: Game, n: number): number {
   return pay;
 }
 
+/** The same for one vegetable bed, in a yard that has them. */
+export function bedsMadeUp(from: number, to: number): number {
+  let corn = 0;
+  for (let own = from; own <= to; own++) corn += bedPay(own);
+  return Math.round(corn * MADE_UP);
+}
+
 /** What a leg begins with: what its yard always does, and something for the rounds before its first. */
-export const legCorn = (map: number, season: Season): number => YARDS[map].corn + madeUp(map, 1, legRounds(season)[0] - 1);
+export const legCorn = (map: number, season: Season): number =>
+  YARDS[map].corn + madeUp(map, 1, legRounds(season)[0] - 1) + (YARDS[map].beds?.length ?? 0) * bedsMadeUp(1, legRounds(season)[0] - 1);

@@ -46,6 +46,10 @@ export type RaiderId =
   | "wolf"
   | "reynard"
   | "bruin"
+  | "burdock"
+  | "gale"
+  | "stoker"
+  | "barnacle"
   | "heron"
   | "moth"
   | "lynx"
@@ -242,6 +246,16 @@ export interface Glaze extends Mud {
   until: number;
 }
 
+/** What grows in a kitchen garden. */
+export type Crop = "cabbage" | "strawberry" | "pumpkin" | "carrot" | "bean";
+
+/** A vegetable bed, by its middle, with this many plants across and down (see beds.ts). */
+export interface Bed extends Point {
+  crop: Crop;
+  across: number;
+  down: number;
+}
+
 /** A tree: the foot of its trunk, and how far from that its lower branches are in the way of a throw. */
 export interface Tree extends Point {
   r: number;
@@ -261,6 +275,14 @@ export interface Frost {
 }
 
 export type Daylight = "day" | "dusk" | "night";
+/** Which way the wind is going. */
+export type Breeze = "left" | "right" | "up" | "down";
+
+/** The line where the land stops, all the way round, and the beaches in use in each round. */
+export interface Sea {
+  shore: readonly (readonly [x: number, y: number])[];
+  lands: readonly (readonly number[])[];
+}
 
 export interface Yard {
   name: string;
@@ -285,10 +307,21 @@ export interface Yard {
   loft?: number;
   /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
   gate?: Point & { post: number };
+  /** What is grown there, in the order the path goes by. */
+  beds?: Bed[];
+  /** A railway: where it comes out of its tunnel, and where it leaves the yard. A train comes along it to a timetable (see railway.ts). */
+  rails?: [from: Point, to: Point];
+  /** Round an island: the shore, and which of the lanes, or beaches, somebody lands on in each round (sea.ts). */
+  sea?: Sea;
   /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
   scarecrow?: Point;
+  /** The foot of the windmill, and the way the wind blows in each round, the first one first (mill.ts and wind.ts). */
+  mill?: Point;
+  winds?: readonly Breeze[];
   /** What is different about this yard, for the first hint. */
   tip?: string;
+  /** In the open: which of the lanes is only for what flies. */
+  air?: number;
 }
 
 /** A path worked out as points an even step apart. */
@@ -434,12 +467,14 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
-  /** The heron and the moth: not 0 while off the path. See strays.ts. */
+  /** The heron, the moth and Barnacle: not 0 while off the path. See strays.ts. */
   off: number;
   /** The Dot a moth has her eye on, the other one of a pair of lynxes, or 0, and whether that other one has been seen off. */
   lamp: number;
   twin: number;
   wild: boolean;
+  /** Gale: she has the wind under her wings. */
+  soars: boolean;
   /** Between a beam and the floor, or null. */
   leap: Leap | null;
   /** A hedgehog: rolled up until this tick, belly up until this one, and how many times he has rolled up so far. */
@@ -448,8 +483,15 @@ export interface Raider extends Point {
   curls: number;
   /** Corn a rook has in her beak and is making for the hedge with. */
   beak: number;
+  /** How many times Barnacle has taken to the water. */
+  swims: number;
   /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
   balk: number;
+  /** The vegetable bed it is eating from, or -1, and how many mouthfuls it has had. For Burdock, how many whole beds (see supper.ts). */
+  table: number;
+  fed: number;
+  /** A train has hit it, and will not again before this tick. */
+  struck: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -529,10 +571,11 @@ export type GameEvent =
   /** A boar has shaken a tree's apples down. */
   | { t: "shed"; x: number; y: number; r: number }
   /** The other last bosses, as each starts on its trick, and what comes of it. */
-  | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze"; x: number; y: number }
+  | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze" | "dive"; x: number; y: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
-  | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
+  /** `mid` is the middle of how far it goes, if the wind has pushed that away from her. */
+  | { t: "trick"; x: number; y: number; r: number; kind: FlockId; mid?: Point }
   | { t: "spared"; x: number; y: number; n: number }
   /** The corn cart is home, with this much on it; or somebody has had a mouthful; or there is none left. */
   | { t: "cart"; x: number; y: number; n: number }
@@ -559,7 +602,13 @@ export type GameEvent =
   | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
   | { t: "dash" | "won" | "lost" }
   /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
-  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number };
+  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number }
+  /** A plant has been eaten, and then the last one in a bed. Burdock has had a whole bed to himself. */
+  | { t: "munch" | "bare" | "gobbled"; x: number; y: number }
+  /** A dare has been held, for this much corn, or is lost. */
+  | { t: "dared"; won: boolean; n: number }
+  /** A train is about to come, has got to a crossing, and has hit somebody. */
+  | { t: "whistle" | "rattle" | "struck"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -584,6 +633,27 @@ export interface Coming {
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
 export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
 export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
+
+/** What there is to be dared to do (see dares.ts). */
+export type DareId = "tricks" | "line" | "rush" | "tough" | "clock" | "both" | "sleep" | "murk";
+
+export interface Dare {
+  id: DareId;
+  /** The round it is for, and the last one it goes on through. */
+  round: number;
+  last: number;
+  /** Corn for holding it. */
+  pay: number;
+  /** On offer; taken, and good so far; or lost, though the round is not over. */
+  state: "open" | "taken" | "lost";
+  /** Whoever is to sleep. */
+  kind: FlockId | null;
+  /** How far from the henhouse the line across the path is. */
+  line: number;
+  /** The seconds there are for it, and the tick they are up. */
+  secs: number;
+  by: number;
+}
 
 /** What can be had on market day (see market.ts). */
 export type PerkId =
@@ -645,6 +715,8 @@ export interface Game {
   glaze: Glaze[];
   /** The gate, in a yard where the path forks. */
   gate: Gate | null;
+  /** What sort of a game this is. A season is played in yards like any other. */
+  way: Way;
   /** Which leg of a season this is (see season.ts), or null if it is a game by itself. */
   season: Season | null;
   /** The bird who came along from the leg before, until she is put down. */
@@ -654,13 +726,37 @@ export interface Game {
   gift: FlockId | null;
   /** The scarecrow, in any yard with room for him. */
   scarecrow: Scarecrow | null;
+  /** How many plants are left in each vegetable bed, in the order the yard has them. */
+  beds: number[];
+  /** The dare there is, those there have been since they last began again, and how many have been held. */
+  dare: Dare | null;
+  dared: DareId[];
+  dares: number;
+  /** How the last raiders got on, for a dare to go by: how near the henhouse any but a boss came, the tick the last was out of the hedge, and how many they were about for after that. */
+  lately: { left: number; out: number; took: number };
+  /** The fences that are up in an open field, by number (see openfield.ts). */
+  fences: number[];
+  /** Ticks into the railway's timetable, which goes round and round for as long as there is a round out. 0 where there is no railway. */
+  train: number;
+  /** Which puzzle this is, if it is one (see puzzles.ts). */
+  puzzle: Puzzling | null;
   events: GameEvent[];
 }
+
+/** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
+export type Way = "yard" | "puzzle" | "fox" | "field";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {
   route: number[];
   leg: number;
+}
+
+/** What a puzzle keeps count of: which it is, the birds still to be put down for nothing, and those who were there from the start, who stay where they are. */
+export interface Puzzling {
+  id: string;
+  hand: FlockId[];
+  fixed: number[];
 }
 
 /** Where a bird would go if she were put down here, and why not if she cannot. */
