@@ -744,7 +744,7 @@ export interface Game {
 }
 
 /** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
-export type Way = "yard" | "puzzle" | "fox" | "field";
+export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {

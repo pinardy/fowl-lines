@@ -16,8 +16,8 @@
 }
 
 .puzzle-picture canvas:nth-child(2) {
-  left: 6%;
-  bottom: 4%;
+  left: 4%;
+  bottom: 27%;
 }
 
 .puzzle-picture canvas:last-child {
@@ -30,7 +30,7 @@
   left: 0;
   right: 0;
   top: 2%;
-  font-size: 150px;
+  font-size: 130px;
   line-height: 1.1;
   text-align: center;
   color: var(--straw);
