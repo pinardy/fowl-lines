@@ -52,6 +52,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     sat: 0,
     gift: null,
     scarecrow: newScarecrow(map),
+    puzzle: null,
     events: [],
   };
 }

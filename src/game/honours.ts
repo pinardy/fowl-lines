@@ -54,7 +54,7 @@ export const PAIR = 2;
 export const isMedal = (id: unknown): id is MedalId => MEDALS.some((m) => m.id === id);
 export const isRule = (id: unknown): id is RuleId => RULES.some((r) => r.id === id);
 
-/** What a raider or a round pays in this yard. */
-export const halved = (g: Game, corn: number): number => (g.rules.includes("lean") ? Math.floor(corn / 2) : corn);
+/** What a raider or a round pays in this yard, which is nothing in a puzzle: what there is to spend is all there is. */
+export const halved = (g: Game, corn: number): number => (g.puzzle ? 0 : g.rules.includes("lean") ? Math.floor(corn / 2) : corn);
 /** There are as many of this bird as the handicaps allow, one who has come along and is still waiting counted in. */
 export const isFull = (g: Game, kind: FlockId): boolean => g.rules.includes("pairs") && everyBird(g).filter((b) => b.kind === kind).length + Number(g.guest?.kind === kind) >= PAIR;

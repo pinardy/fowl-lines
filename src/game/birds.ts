@@ -96,6 +96,8 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
   if (kind === "goldie" && g.phase === "wave") startLate(bird);
   g.corn -= cost;
   if (g.gift === kind) g.gift = null;
+  const inHand = g.puzzle?.hand.indexOf(kind) ?? -1;
+  if (inHand >= 0) g.puzzle!.hand.splice(inHand, 1);
   if (!g.had.includes(kind)) g.had.push(kind);
   g.towers.push(bird);
   g.peak = Math.max(g.peak, everyBird(g).length);

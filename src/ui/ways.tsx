@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { FieldPicture, FieldScreen, fieldLine } from "./Field";
 import { FoxPicture, FoxScreen, foxLine } from "./Fox";
 import { Plates } from "./Medals";
-import { PuzzlePicture, PuzzleScreen, puzzleLine } from "./Puzzles";
+import { PuzzlePicture, PuzzleScreen, puzzleLine, puzzleMark } from "./Puzzles";
 import { SeasonPicture, seasonLine } from "./Season";
 import type { Change, Store } from "./store";
 
@@ -45,7 +45,7 @@ export const WAYS: readonly WayDef[] = [
     going: ({ away }) => !!away,
     extra: ({ season }) => season.ruled.length > 0 && <Plates rules={season.ruled} says="Won with" />,
   },
-  { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: ({ solved }) => solved.length, going: () => false, Screen: PuzzleScreen },
+  { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, going: () => false, Screen: PuzzleScreen },
   { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, going: () => false, Screen: FoxScreen },
   { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, going: ({ open }) => !!open, Screen: FieldScreen },
 ];
