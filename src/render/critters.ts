@@ -7,6 +7,7 @@ import { heron } from "./heron";
 import { lynx } from "./lynx";
 import { moth } from "./moth";
 import { queenie } from "./queenie";
+import { cuckoo, ferret, nanny } from "./ferret-goat-cuckoo";
 import { hedgehog, rook } from "./hedgehog-rook";
 import { barnacle } from "./otter";
 import { billhook } from "./goat";
@@ -35,7 +36,7 @@ export interface RaiderPose {
   tick: number;
   /** A mole still tunnelling: only the earth it pushes up shows. */
   under?: boolean;
-  /** A thief with an egg in its mouth, and one on its way out (drawn facing the other way). */
+  /** A thief with an egg in its mouth (or a cuckoo with one in her feet, unless this says not), and one on its way out (drawn facing the other way). */
   loot?: boolean;
   away?: boolean;
   /** Who a raccoon has under his arm. */
@@ -45,7 +46,7 @@ export interface RaiderPose {
   /** Reynard: at full stretch, and which way he is looking while he crouches. */
   dash?: boolean;
   look?: -1 | 0 | 1;
-  /** The moth sitting down, and a lynx who has lost her twin. */
+  /** The moth sitting down, or a goat with her head in the hay, and a lynx who has lost her twin. */
   sits?: boolean;
   wild?: boolean;
   /** How far a magpie has bobbed up or down, if that is not to come from the tick. */
@@ -90,6 +91,9 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   ratking: { z: 2.3, nose: 19, top: 45 },
   hedgehog: { z: 2.3, nose: 21, top: 23 },
   rook: { z: 2.15, nose: 21, top: 17 },
+  ferret: { z: 2.1, nose: 23, top: 20 },
+  goat: { z: 2.35, nose: 22, top: 33 },
+  cuckoo: { z: 2.2, nose: 20, top: 15 },
 };
 
 /** How tall a raider stands, in the field's units, for bars and things that land on its head. */
@@ -779,6 +783,9 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   ratking,
   hedgehog,
   rook,
+  ferret,
+  goat: nanny,
+  cuckoo,
 };
 
 /**

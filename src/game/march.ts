@@ -3,11 +3,14 @@ import { hurt, shove, show } from "./blows";
 import { charge } from "./boar";
 import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
+import { isBelow } from "./burrows";
 import { nibble, rollCart } from "./cart";
 import { driven } from "./dog";
+import { goDown } from "./ferret";
 import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
 import { leanOn, tickGate } from "./gate";
+import { graze } from "./goat";
 import { mudShare } from "./ground";
 import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
@@ -44,7 +47,7 @@ const GROUNDED = 0.6;
 
 /** What bees and burning do to it, once a second. */
 function smart(g: Game, r: Raider) {
-  if ((g.tick + r.id) % HZ) return;
+  if ((g.tick + r.id) % HZ || isBelow(r)) return;
   if (r.sting > 0 && r.slowUntil > g.tick) hurt(g, r, r.sting, { through: true, under: true });
   if (r.burnUntil > g.tick) hurt(g, r, r.burn, { through: true, under: true });
 }
@@ -98,7 +101,7 @@ function bite(g: Game, r: Raider, tom: Bird) {
 function walk(g: Game, r: Raider, v: number) {
   if (r.off) return stray(g, r, v);
   const way = heading(r);
-  r.v = v * way;
+  r.v = v && v * way;
   r.d += r.v;
   r.stride += Math.abs(v) * 0.3;
   const at = placeOf(g, r, r.d);
@@ -129,7 +132,7 @@ export function moveRaiders(g: Game) {
   const toms = g.towers.filter((b) => b.kind === "tom");
   const grips = gripsOn(g);
   const up = isUp(g);
-  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r));
+  const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r) && !r.astray);
   const crawl = g.cart?.v ?? 0;
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
@@ -152,6 +155,8 @@ export function moveRaiders(g: Game) {
     const was = r.d;
     walk(g, r, r.herd > 0 ? driven(g, r, v) : mindHim(g, r, v));
     leanOn(g, r, was);
+    goDown(g, r, was);
+    graze(g, r, grips.get(r.id));
     charge(g, r);
     pounce(g, r);
     comeDown(g, r);

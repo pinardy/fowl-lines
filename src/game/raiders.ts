@@ -320,6 +320,40 @@ export const RAIDERS: Record<RaiderId, RaiderDef> = {
     girth: 33,
     blurb: "The last boss at Crossroads. Butts the gate the other way.",
   },
+  ferret: {
+    id: "ferret",
+    name: "Ferret",
+    hp: 10,
+    speed: 66,
+    corn: 8,
+    eggs: 1,
+    bite: 4,
+    girth: 16,
+    blurb: "Goes down one burrow and up out of another. Guard where she comes up.",
+  },
+  goat: {
+    id: "goat",
+    name: "Nanny goat",
+    hp: 24,
+    speed: 44,
+    corn: 12,
+    eggs: 2,
+    bite: 6,
+    girth: 18,
+    blurb: "Eats a hay bale, and it is gone until the round is over. See her off first.",
+  },
+  cuckoo: {
+    id: "cuckoo",
+    name: "Cuckoo",
+    hp: 12,
+    speed: 74,
+    corn: 9,
+    eggs: 1,
+    bite: 2,
+    flies: true,
+    girth: 15,
+    blurb: "Leaves an egg under a chicken, who sits on it. Tap it off.",
+  },
 };
 
 /** In the order they are met. */
@@ -354,6 +388,9 @@ export const RAIDER_ORDER: readonly RaiderId[] = [
   "beaver",
   "whitewolf",
   "billhook",
+  "ferret",
+  "goat",
+  "cuckoo",
 ];
 
 /** How much a bucket takes before it falls off, in the first rounds. */

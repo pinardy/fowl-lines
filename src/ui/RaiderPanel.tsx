@@ -70,6 +70,14 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
       <path d="M8.6 13.6 L11 15 M11.8 10.6 L13.8 12.2" stroke="#b9551a" strokeWidth="1.5" strokeLinecap="round" />
     </>,
   ],
+  grazing: [
+    "Eating the hay",
+    <>
+      <path d="M2.5 7 H21.5 V20 H2.5 Z" fill="#f0c24f" stroke="#a87c1f" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M8 7 V20 M16 7 V20" stroke="#8a5a22" strokeWidth="1.8" />
+      <path d="M15 1.5 A6.4 6.4 0 0 0 23.5 9.5 V1.5 Z" fill="#fff6e3" stroke="#a87c1f" strokeWidth="1.4" />
+    </>,
+  ],
 };
 
 /** What a rook is after, or has already: corn, and no eggs. */

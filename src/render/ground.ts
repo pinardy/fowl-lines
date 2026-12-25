@@ -2,6 +2,7 @@ import type { Mud, Path, Point } from "../game/types";
 import { BALE } from "../game/ground";
 import { PATH_HALF, pointAt } from "../game/yards";
 import { STRAW, STRAW_DEEP } from "../palette";
+import { goneFrom, paintEaten } from "./hay";
 import { fillRound, oval } from "./things";
 
 // The things on the ground that make a difference to whoever is on them: mud and hay bales. Painted into the backdrop.
@@ -39,7 +40,10 @@ export function paintMud(ctx: Ctx, path: Path, mud: Mud, rnd: () => number) {
 }
 
 /** A bale of hay with its top in the light, two lengths of twine round it, and some of it coming loose. */
-export function paintBale(ctx: Ctx, { x, y }: Point, rnd: () => number) {
+export function paintBale(ctx: Ctx, bale: Point, rnd: () => number) {
+  const eaten = goneFrom(bale);
+  if (eaten) return paintEaten(ctx, bale, eaten, rnd);
+  const { x, y } = bale;
   const { half, front, back } = BALE;
   const edge = y - 5;
   oval(ctx, x + 2, y + front - 1, half + 7, 6, "rgba(20,8,2,0.25)");

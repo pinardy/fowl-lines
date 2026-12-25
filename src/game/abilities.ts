@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game, Raider, Stats } from "./types";
 import { inSight, pickTarget } from "./aim";
 import { crow, hurt, stick, stun } from "./blows";
+import { isBroody } from "./cuckoo";
 import { isAsleep } from "./dared";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { honeyFlies } from "./perks";
@@ -180,11 +181,12 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
 };
 
 /** Why a bird cannot do her trick now, or null if she can. */
-export function heldBack(g: Game, b: Bird): "unearned" | "between" | "dizzy" | "resting" | "asleep" | null {
+export function heldBack(g: Game, b: Bird): "unearned" | "between" | "dizzy" | "resting" | "asleep" | "broody" | null {
   if (!ABILITIES[b.kind] || !isPinned(b.up) || g.rules.includes("notricks")) return "unearned";
   if (isAsleep(g, b)) return "asleep";
   if (g.phase !== "wave") return "between";
   if (b.stunUntil > g.tick) return "dizzy";
+  if (isBroody(g, b)) return "broody";
   return b.rest > 0 ? "resting" : null;
 }
 
@@ -208,15 +210,15 @@ export function tricksIn(g: Game): TrickState[] {
     const birds = trick ? g.towers.filter((b) => b.kind === kind && isPinned(b.up) && !isAsleep(g, b)) : [];
     if (!trick || !birds.length) continue;
     const turns = has(g, "encore") ? 2 : 1;
-    const ready = birds.reduce((n, b) => n + (b.rest <= 0 && b.stunUntil <= g.tick ? turns - b.encore : 0), 0);
+    const ready = birds.reduce((n, b) => n + (b.rest <= 0 && b.stunUntil <= g.tick && !isBroody(g, b) ? turns - b.encore : 0), 0);
     const wait = ready ? 0 : Math.ceil(Math.min(...birds.map((b) => restLeft(g, b))) / HZ);
     all.push({ kind, ready, on: birds.some((b) => b.power > 0), wait, share: Math.min(1, wait / trick.rest) });
   }
   return all;
 }
 
-/** Ticks until she could do it again, with a stun counted in. */
-export const restLeft = (g: Game, b: Bird): number => Math.max(b.rest / (1 + b.s.haste), b.stunUntil - g.tick, 0);
+/** Ticks until she could do it again, with a stun counted in, and a cuckoo's egg. */
+export const restLeft = (g: Game, b: Bird): number => Math.max(b.rest / (1 + b.s.haste), b.stunUntil - g.tick, b.broody - g.tick, 0);
 
 /** "Dot: Flare", for a label. */
 export const trickName = (kind: FlockId): string => `${FLOCK[kind].name}: ${ABILITIES[kind]?.name ?? ""}`;

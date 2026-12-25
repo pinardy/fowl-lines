@@ -1,5 +1,6 @@
 import type { Coming, Dare, DareId, FlockId, Game } from "./types";
 import { tricksIn } from "./abilities";
+import { isBelow } from "./burrows";
 import { RUSH, failDare, isTrying, lineOn, murkOf } from "./dared";
 import { FLOCK } from "./flock";
 import { halved } from "./honours";
@@ -187,7 +188,7 @@ export function tickDare(g: Game) {
   lately.left = Math.min(lately.left, left);
   if (g.queue.length) lately.out = g.tick;
   lately.took = g.tick - lately.out;
-  if (isTrying(g, "line") && g.raiders.some((r) => r.d > lineOn(g.map, r.lane, g.dare!.line))) failDare(g, "line");
+  if (isTrying(g, "line") && g.raiders.some((r) => !isBelow(r) && r.d > lineOn(g.map, r.lane, g.dare!.line))) failDare(g, "line");
   if (isTrying(g, "clock") && g.tick > g.dare!.by) failDare(g, "clock");
 }
 

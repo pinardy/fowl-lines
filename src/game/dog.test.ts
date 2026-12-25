@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Game, RaiderId, Way } from "./types";
 import { BACK, BREATHER, DRIVE, HEAVY, HERDS, dogOf, errandAt, homeOf, isReady, mostWanted, sendDog } from "./dog";
 import { newField, setFences } from "./fencing";
+import { burrowOf } from "./burrows";
+import { isGrazing } from "./goat";
+import { hayLeft } from "./hay";
 import { newNight } from "./fox";
 import { newGame } from "./fresh";
 import { CURLED_FOR, isOver } from "./hedgehog";
@@ -17,7 +20,7 @@ import { isAloft } from "./state";
 import { bare, bring, copy, put, round, run, saved, until } from "./testing";
 import { OPEN_WAY } from "./twoways";
 import { swingWicket } from "./wicket";
-import { YARDS, pathOf, pathsOf, pointAt } from "./yards";
+import { YARDS, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 
 /** A round with only her in it, and somebody so far along the path. */
 function meet(kind: RaiderId, d: number, map = 0, lane = 0, change: Partial<Game> = {}) {
@@ -342,5 +345,30 @@ describe("the games she is in", () => {
     thief.loot = 1;
     expect(mostWanted(g)).toBe(thief);
     expect(mostWanted(bare(0))).toBeUndefined();
+  });
+});
+
+describe("Bramble and the later raiders", () => {
+  it("has a goat off the hay for good", () => {
+    const g = round(bare(0));
+    const bale = YARDS[0].bales[0];
+    const r = bring(g, "goat", nearestLane(0, bale.x, bale.y).d - 20);
+    until(g, () => isGrazing(r));
+    r.herd = DRIVE;
+    run(g, 2);
+    expect(r.sated).toBe(true);
+    until(g, () => r.goal < 0);
+    expect(hayLeft(g, 0)).toBeGreaterThan(0);
+  });
+
+  it("cannot send a ferret with the golden egg down her burrow", () => {
+    const g = round(bare(0));
+    const { leaves } = burrowOf(0, 0)!;
+    const r = bring(g, "ferret", leaves - 30);
+    r.gold = true;
+    g.golden = false;
+    r.herd = DRIVE;
+    until(g, () => r.d > leaves + 10);
+    expect(r.off).toBe(0);
   });
 });

@@ -65,7 +65,10 @@ export type RaiderId =
   | "ratking"
   | "raccoon"
   | "hedgehog"
-  | "rook";
+  | "rook"
+  | "ferret"
+  | "goat"
+  | "cuckoo";
 export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put. */
@@ -418,6 +421,8 @@ export interface Bird extends Point {
   dimUntil: number;
   /** Rounds still to be held before the egg under her hatches, or 0 without one (see hatch.ts). */
   sits: number;
+  /** There is a cuckoo's egg under her until this tick, and she will not get off it (see cuckoo.ts). 0 without one. */
+  broody: number;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -535,6 +540,8 @@ export interface Raider extends Point {
   herd: number;
   /** It is running for the hedge with the golden egg (see golden.ts). */
   gold: boolean;
+  /** A goat who has had her hay, or a cuckoo who has laid. Neither does it twice. */
+  sated: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -657,7 +664,13 @@ export type GameEvent =
   /** The golden egg has been taken, or won back, or is gone for good. */
   | { t: "goldOut" | "goldBack" | "goldGone"; x: number; y: number }
   /** It is still there after a round, and has paid this much. */
-  | { t: "goldPaid"; n: number };
+  | { t: "goldPaid"; n: number }
+  /** A ferret has gone down a burrow, or is up out of the other end. */
+  | { t: "burrowed" | "surfaced"; x: number; y: number }
+  /** A goat has had a mouthful of hay, or the last of a bale. */
+  | { t: "chewed" | "eaten"; x: number; y: number }
+  /** A bird has been left with a cuckoo's egg, or it has been taken off her. */
+  | { t: "cuckooed" | "relieved"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -796,6 +809,8 @@ export interface Game {
   dog: Sheepdog | null;
   /** The golden egg is in the henhouse. It is not one of `eggs`. Ask `goldIs` in golden.ts, as not every game has one. */
   golden: boolean;
+  /** The mouthfuls that goats have had out of each hay bale since the yard was last quiet, in the order the yard has them (see hay.ts). */
+  hay: number[];
   events: GameEvent[];
 }
 

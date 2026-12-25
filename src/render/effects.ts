@@ -267,6 +267,28 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.spark(e.x, e.y - 24, 10);
         if (e.n) p.word(e.x, e.y - 62, `${e.n} up again`, STRAW, 20);
         break;
+      case "burrowed":
+        p.dust(e.x, e.y - 4, soil, 7);
+        break;
+      case "surfaced":
+        p.dust(e.x, e.y - 4, soil, 12);
+        p.shards(e.x, e.y - 8, [soil, "#96703f"], 7, 3);
+        break;
+      case "chewed":
+        p.shards(e.x, e.y - 10, [STRAW, "#fbe7a8", "#c99a2a"], 9, 2.6);
+        break;
+      case "eaten":
+        p.shards(e.x, e.y - 10, [STRAW, "#fbe7a8", "#c99a2a"], 14, 3.2);
+        p.word(e.x, e.y - 74, "Hay eaten", "#f6a08e", 22);
+        break;
+      case "cuckooed":
+        p.ring(e.x, e.y - 16, 44, "#8fdcf0");
+        p.feathers(e.x, e.y - 30, "#6f86a3", 4, 2);
+        break;
+      case "relieved":
+        p.shards(e.x, e.y - 4, ["#7fd0e6", "#c9f0f8", "#2f7f9c"], 12, 3.2);
+        p.ring(e.x, e.y - 14, 38, "#8fdcf0");
+        break;
       default:
         showGold(g, e, p);
     }

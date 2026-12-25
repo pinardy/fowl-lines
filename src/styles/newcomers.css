@@ -1,0 +1,28 @@
+/* Over a cuckoo's egg. The egg, and the ring round it, are part of the yard. */
+.cuckoo-egg {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  border-radius: 50%;
+  background: none;
+}
+
+/* The raiders, five to a row and as big as ever. What there is to say about one is short enough for what is left. */
+.gallery.crowd {
+  grid-template-columns: 13fr 7fr;
+}
+
+.gallery.crowd .faces {
+  grid-template-columns: repeat(5, 1fr);
+  column-gap: 6px;
+}
+
+.gallery.crowd .about {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.gallery.crowd .about .facts {
+  display: block;
+}

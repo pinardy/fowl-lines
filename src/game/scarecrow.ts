@@ -1,5 +1,6 @@
 import type { Game, PathPoint, Point, Raider, Scarecrow } from "./types";
 import { inBed } from "./beds";
+import { veerOf } from "./burrows";
 import { nearGate } from "./fork";
 import { isSliding } from "./frost";
 import { baleNear } from "./ground";
@@ -49,6 +50,11 @@ const heeds = (r: Pick<Raider, "kind">): boolean => !RAIDERS[r.kind].boss;
  */
 export function placeOf(g: Game, r: Pick<Raider, "kind" | "lane">, d: number): PathPoint {
   const at = pointAt(pathOf(g.map, r.lane), d);
+  if (r.kind === "ferret") {
+    // She makes for her hole, which is at the side.
+    const by = veerOf(g.map, r.lane, d);
+    return { ...at, x: at.x + by.x, y: at.y + by.y };
+  }
   const him = g.scarecrow;
   if (!him || !RAIDERS[r.kind].flies || !heeds(r)) return at;
   const dx = at.x - him.x;

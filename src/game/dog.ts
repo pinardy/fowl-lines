@@ -1,4 +1,5 @@
 import type { Game, Point, Raider, Sheepdog, Way, Yard } from "./types";
+import { shoo } from "./hay";
 import { isHuddled, tipOver } from "./hedgehog";
 import { LAMPS, besideCrossing, dueAt, fromLine, lineOf } from "./railway";
 import { RAIDERS } from "./raiders";
@@ -248,5 +249,6 @@ export function driven(g: Game, r: Raider, v: number): number {
   const room = heading(r) > 0 ? r.d - shutBehind(g, r) : pathOf(g.map, r.lane).length - r.d;
   const by = Math.min(far, Math.max(0, room));
   r.shoved += by;
+  shoo(r);
   return -by;
 }

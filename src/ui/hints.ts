@@ -1,6 +1,7 @@
 import type { Bird, FlockId, Game } from "../game/types";
 import { isReady, minds } from "../game/dog";
 import { FLOCK, himOrHer } from "../game/flock";
+import { isBroody } from "../game/cuckoo";
 import { forkOf } from "../game/fork";
 import { SIT_FOR, canSit } from "../game/hatch";
 import { GOLD_PAYS, goldIs, goldThief } from "../game/golden";
@@ -86,6 +87,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
   if (busy && g.raiders.some((r) => r.kind === "burdock" && r.goal >= 0)) return "The more Burdock eats, the faster he goes.";
+  if (busy && g.towers.some((b) => isBroody(g, b))) return "Tap the cuckoo's egg, and your bird gets up again.";
   if (busy && g.gate?.worn && g.round < LEARNT) return "The gate is worn out. Shut it again when the ring is full.";
   if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
   if (!busy && windOf(g) && g.round < WINDY) return `The wind has turned. Throws go further ${windOf(g)} next round.`;
