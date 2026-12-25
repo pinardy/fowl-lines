@@ -208,8 +208,8 @@ export function setAim(g: Game, id: number, aim: Aim) {
   if (b) b.aim = aim;
 }
 
-/** Whether a bird can be picked up and put down somewhere else: only between rounds, and only from the bank, or anywhere in an open field, or there would be no moving the path once there were birds beside it. */
-export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && (onBank(g.map, b) || isField(g.map));
+/** Whether a bird can be picked up and put down somewhere else: only between rounds, and only from the bank, or anywhere in an open field, or there would be no moving the path once there were birds beside it, or with two players, who only get to see to them now and then. */
+export const canMove = (g: Game, b: Bird): boolean => g.phase === "build" && (onBank(g.map, b) || isField(g.map) || g.way === "duel");
 
 /** Where a bird on the bank would go if she were put down here, and why not if she cannot. */
 export function moveSpot(g: Game, b: Bird, x: number, y: number): Spot {

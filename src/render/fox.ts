@@ -77,13 +77,23 @@ function house(ctx: Ctx, x: number, y: number) {
   ctx.restore();
 }
 
-/** He looks back over his shoulder, which is how you can tell he should not be there. The origin is between his feet, and he goes left to right. */
-function thief(ctx: Ctx) {
+/** He looks back over his shoulder, which is how you can tell he should not be there. The origin is between his feet, and he goes left to right. `scarf` is the colour of one, if he has one on. */
+export function thief(ctx: Ctx, scarf?: string) {
   legs(ctx, [-9, 8], -7, 7, 0.9, "#3f2316", "#2b1a12", 2.6);
   oval(ctx, -18, -15, 10.5, 5, "#d9662a", 0.5);
   oval(ctx, -25.5, -19, 4.4, 3.6, CREAM, 0.5);
   oval(ctx, 0, -11, 13.5, 6.2, "#e2742f");
   oval(ctx, 5, -8, 6.6, 3, "#f0d9b8");
+  if (scarf) {
+    ctx.fillStyle = scarf;
+    ctx.beginPath();
+    ctx.moveTo(5, -17);
+    ctx.quadraticCurveTo(-3, -23, -13, -21);
+    ctx.lineTo(-11, -15.5);
+    ctx.quadraticCurveTo(-2, -16, 7, -11);
+    ctx.fill();
+    oval(ctx, 9.6, -13, 7.6, 4.2, scarf, 0.3);
+  }
   ctx.save();
   ctx.translate(12, -19);
   tri(ctx, "#e2742f", -5.6, -3, -5, -13, 0.6, -5);

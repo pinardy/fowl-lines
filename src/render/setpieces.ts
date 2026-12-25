@@ -146,7 +146,7 @@ const FACES = 3;
 export function drawGaps(ctx: Ctx, g: Game) {
   const { lanes } = YARDS[g.map];
   // A fox knows who he is sending.
-  if (g.phase !== "build" || waysIn(g.map) < 2 || g.way === "fox") return;
+  if (g.phase !== "build" || waysIn(g.map) < 2 || g.way === "fox" || g.way === "duel") return;
   const round = latestRound(g) + 1;
   const own = ownRound(g, round);
   const puzzle = puzzleOf(g);
