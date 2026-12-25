@@ -558,20 +558,20 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     breed: "turkey",
     role: "Pumpkins",
     size: 1.08,
-    cost: 380,
+    cost: 360,
     ground: "grass",
     shot: null,
     tip: "Rolls pumpkins down the path. Likes a long straight.",
     blurb: "A turkey. Rolls a pumpkin down the path that hits everybody on foot, until it comes to a corner.",
     colors: { body: "#6f4028", belly: "#532d1d", wing: "#8a5a36", comb: "#c8433a", beak: "#e8c27a", leg: "#c98a5e", tail: "#8f4a2a", eye: INK },
     look: { comb: 0, wattle: 2, tail: "none" },
-    base: { range: 270, every: 4.5, dmg: 9, speed: 170 },
+    base: { range: 270, every: 4, dmg: 9, bucket: 2, speed: 170 },
     paths: [
       [
         step("Prize pumpkins", 220, "Damage 9 → 15.", (s) => {
           s.dmg += 6;
         }),
-        step("Skittles", 480, "Damage 15 → 32. Knocks buckets off.", (s) => {
+        step("Skittles", 480, "Damage 15 → 32. Buckets fly off.", (s) => {
           s.dmg += 17;
           s.bucket = 4;
         }),
