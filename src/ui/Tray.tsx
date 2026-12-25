@@ -17,7 +17,7 @@ const FOR: Record<Tool, string> = {
   pond: "Puddles can swim in it. Raiders go round.",
   mud: "Slows whoever walks through it.",
   hay: "A bird up on it reaches further.",
-  gate: "Tap it to open the short way. Shut it on them, and all but bosses turn back.",
+  gate: "Tap it to open or shut the short way.",
 };
 
 const PICTURE = { w: 96, h: 66, sharp: 2 };
