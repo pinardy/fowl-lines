@@ -5,6 +5,7 @@ import { canLight, putBrazier } from "../game/braziers";
 import { FLOCK } from "../game/flock";
 import { liftOf } from "../game/ground";
 import { canBuy } from "../game/market";
+import { dogOf, isReady, mostWanted, sendDog } from "../game/dog";
 import { GUEST, settle } from "../game/season";
 import { canMoveHim, moveHim } from "../game/moving";
 import { birdOf } from "../game/state";
@@ -14,6 +15,7 @@ import type { Particles } from "../render/particles";
 import { isRightOn, raiderAt } from "../render/picked";
 import { HIM, isOnHim } from "../render/scarecrow";
 import { brazierAt } from "../render/winter";
+import { DOG } from "./Bramble";
 import { FIRE, type Held } from "./Brazier";
 import { sound } from "./noises";
 import { STRAWMAN } from "./Scarecrow";
@@ -91,7 +93,7 @@ interface Given {
 export function useHand(given: Given) {
   const { game, particles } = given;
   const fit = useFit();
-  const [placing, setPlacing] = useState<Held | null>(null);
+  const [placing, setPlacing] = useState<Held | typeof DOG | null>(null);
   // The bird the one in hand is, if she has been picked up off the bank of the river, or has come along from the yard before, and not bought.
   const [moving, setMoving] = useState(0);
   const now = useLatest({ ...given, placing, moving });
@@ -100,7 +102,7 @@ export function useHand(given: Given) {
   const press = useRef<Press | null>(null);
 
   const hold = useCallback(
-    (kind: Held | null, moving: number = 0) => {
+    (kind: Held | typeof DOG | null, moving: number = 0) => {
       setPlacing(kind);
       setMoving(moving);
       pointer.current.show = false;
@@ -117,7 +119,10 @@ export function useHand(given: Given) {
     if (!kind) return;
     const moved = birdOf(g, moving);
     let more = false;
-    if (kind === FIRE) {
+    if (kind === DOG) {
+      // A tap on the grass, a long way from the path, is to think better of it.
+      sound(sendDog(g, { x, y }) ? "look" : "tick");
+    } else if (kind === FIRE) {
       if (!putBrazier(g, x, y)) return sound("tick");
       sound("thump");
       particles.current.dust(x, y, "#dfeaf2", 9);
@@ -211,10 +216,34 @@ export function useHand(given: Given) {
     hold(guest.kind, GUEST);
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true };
   };
+  /** Takes the sheepdog in hand, by a tap or a drag, or lets her lie down again. In the quiet, or while she is out of breath, she only gets patted. */
+  const pressDog = (e: ReactPointerEvent) => {
+    const g = game.current;
+    const dog = dogOf(g);
+    unlockAudio();
+    if (!dog) return;
+    if (placing === DOG) return hold(null);
+    sound(isReady(g) ? "tap" : "tick");
+    if (!isReady(g)) return particles.current.hearts(dog.x + 16, dog.y - 34, 1, 8);
+    hold(DOG);
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, card: true };
+  };
+  /** Her key: once to have her look at whoever wants herding most, and again to send her there. */
+  const callDog = () => {
+    const g = game.current;
+    if (placing === DOG) return pointer.current.show ? putDown() : hold(null);
+    if (!isReady(g)) return sound("tick");
+    sound("tap");
+    hold(DOG);
+    const r = mostWanted(g);
+    if (r) pointer.current = { x: r.x, y: r.y - 12, show: true };
+  };
   // One off the bank has to be put down before anybody comes.
   const quiet = game.current.phase === "build";
   useEffect(() => {
     if (((moving && moving !== GUEST) || placing === STRAWMAN) && !quiet) hold(null);
+    // And there is nobody to send her after once they have all gone.
+    if (placing === DOG && quiet) hold(null);
   }, [moving, placing, quiet, hold]);
 
   /** What the yard itself listens for. */
@@ -255,5 +284,6 @@ export function useHand(given: Given) {
     },
   };
 
-  return { placing, moving, pointer, hold, pickUp, pressCard, pressGuest, onYard };
+  // Sending the dog somewhere is not putting anything down, for whoever asks.
+  return { placing: placing === DOG ? null : placing, sending: placing === DOG, moving, pointer, hold, pickUp, pressCard, pressGuest, pressDog, callDog, onYard };
 }

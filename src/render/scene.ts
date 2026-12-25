@@ -30,6 +30,7 @@ import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 import { drawLine, drawSnores } from "./dare";
 import { ROOK_FLAP } from "./hedgehog-rook";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
+import { dogThings, drawErrand, type DogGhost } from "./herding";
 import { drawPaddling, drawRoute, isWet } from "./heron";
 import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
@@ -80,6 +81,8 @@ interface View {
   fire?: FireGhost | null;
   /** And for the scarecrow. */
   straw?: StrawGhost | null;
+  /** The sheepdog, about to be sent somewhere. */
+  dog?: DogGhost | null;
   /** And for fences, in an open field. */
   pen?: FencePen | null;
   /** Whether to mark whoever could have a next step. */
@@ -577,6 +580,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   }
   drawTelling(ctx, g, tick);
   drawStop(ctx, g, tick);
+  drawErrand(ctx, g, view.dog, view.now);
 }
 
 /** Everybody and everything that stands in the yard, nearest the front last. What flies goes over everybody, and what is underground under them. */
@@ -604,6 +608,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       if (z.id === view.selected) drawHearthRing(ctx, z);
       drawBrazier(ctx, z, tick);
     });
+  things.push(...dogThings(ctx, g, tick, !!view.dog));
   things.push(...gateThings(ctx, g, view.now));
   things.push(...cropThings(ctx, g, k, tick, view.now, washOf(g.map, isOn(g, "moon"))));
   things.push(...windThings(ctx, g, tick));
