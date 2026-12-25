@@ -3,6 +3,8 @@ import type { Bird, FlockId, Game, GameEvent, MedalId, PerkId } from "../game/ty
 import { ABILITIES, heldBack, tricksIn } from "../game/abilities";
 import { canMove, setAim, upgrade } from "../game/birds";
 import { canLight } from "../game/braziers";
+import { isTrying } from "../game/dared";
+import { takeDare } from "../game/dares";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newGame } from "../game/fresh";
 import { swing } from "../game/gate";
@@ -33,6 +35,7 @@ import { BrazierPanel, FIRE } from "./Brazier";
 import { useRobbed } from "./CornChip";
 import { GateButton } from "./Gate";
 import { Hatched, type Newcomer } from "./Clutch";
+import { DareCall, DareCard, useLook, type Outcome } from "./Dare";
 import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
@@ -52,6 +55,7 @@ import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
 import { useLatest } from "./useLatest";
 import { TOP_SPEED, useLoop } from "./useLoop";
+import { isSmall, useFit } from "./stage";
 import { useSame } from "./useSame";
 import { ARMED, TOO_SOON } from "./useTwice";
 
@@ -60,6 +64,8 @@ const KEY_WAIT = 600;
 /** How long the banner stays up, and how long a round waits before it sends itself. */
 const BANNER = 2200;
 const BREATHER = 900;
+/** And if there is a dare to think about. */
+const PONDER = 3000;
 
 type Sheet = "market" | "pause" | "how" | "won" | "lost" | null;
 
@@ -110,6 +116,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [trying, setTrying] = useState<number | null>(null);
   const [banner, setBanner] = useState<Calling | null>(null);
   const [born, setBorn] = useState<Newcomer | null>(null);
+  const [dared, setDared] = useState<Outcome | null>(null);
+  const small = isSmall(useFit().current);
   const [armed, setArmed] = useState(false);
   const armedAt = useRef(0);
   const sentAt = useRef(0);
@@ -162,8 +170,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       if (game.current !== g || !canvas.current || g.phase !== "build" || !auto || sheet) return;
       if (g.offer.length || atRisk(g).length || warnings(g, store.met, read).some((w) => w.wait)) return;
       if (sendRound(g)) redraw();
-    }, BREATHER);
+    }, g.dare ? PONDER : BREATHER);
 
+  // The last there was, as one that has been held is gone from the game before there is time to say so.
+  const daring = useRef(g.dare);
+  if (g.dare && g.phase === "wave") daring.current = g.dare;
   const [alarm, raise] = useAlarm();
   const [robbed, tellCorn] = useRobbed();
   const onEvent = (e: GameEvent) => {
@@ -194,6 +205,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       case "hatched":
         setBorn(e);
         break;
+      case "dared":
+        if (daring.current) setDared({ dare: daring.current, won: e.won, n: e.n });
+        break;
       case "won":
         setFresh(g.medals.filter((id) => !had.current.includes(id)));
         keep();
@@ -211,6 +225,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   });
   const greeted = useCallback(() => setBorn(null), []);
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
+  useAfter(sheet ? null : dared, BANNER, useCallback(() => setDared(null), []));
   useAfter(armed, ARMED, useCallback(() => setArmed(false), []));
 
   const busy = g.phase === "wave";
@@ -304,6 +319,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     if (!next.season?.leg) before.current = next.season ? store.season.best : store.best[next.map];
     setFresh([]);
     setBorn(null);
+    setDared(null);
     setArmed(false);
     hold(null);
     setSelected(0);
@@ -311,6 +327,18 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     setStopped(false);
     setRead(new Set());
     keep();
+    redraw();
+  };
+  const tapDare = () => {
+    unlockAudio();
+    // It has to be read before it can be taken.
+    if (!open && g.dare?.state === "open") {
+      sound("tap");
+      return look(true);
+    }
+    if (!takeDare(g)) return;
+    look(false);
+    sound(g.dare?.state === "taken" ? "pick" : "tick");
     redraw();
   };
   // While the yard is stopped the gate goes over at once, and nobody goes by it until time moves.
@@ -374,13 +402,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const coming = !sheet && !placing && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
   const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, hovered, armed, auto, met: store.met, picked: chosen });
+  const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing);
   return (
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
       {frozen && <div className="frost" />}
       <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")} />
       {banner && <Banner key={banner.n} map={g.map} own={ownRound(g, banner.n)} {...banner} />}
-      {coming.length > 0 && (
+      {coming.length > 0 && !open && (
         <Scout
           // One at a time when there are birds to be got off the river's bank, or they cannot be seen for cards.
           warnings={atRisk(g).length ? coming.slice(0, 1) : coming}
@@ -391,10 +420,14 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           onPress={pressCard}
         />
       )}
+      {g.dare && g.phase === "build" && !sheet && !placing && !born && (
+        <DareCard g={g} open={open} small={small} hint={!!hint} keep={gone ? ["bird" in gone ? gone.bird : gone.fire] : []} onTap={tapDare} />
+      )}
+      {dared && !sheet && <DareCall key={`${dared.won}`} map={g.map} end={dared} />}
       {g.guest && !placing && !sheet && <GuestButton kind={g.guest.kind} high={!!hint} onPress={pressGuest} />}
       {born && !sheet && <Hatched who={born} onDone={greeted} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
-      {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
+      {tricks.length > 0 && <Tricks tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
       <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>

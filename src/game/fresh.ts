@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, RuleId } from "./types";
+import { daredTough } from "./dared";
 import { findTwin } from "./lynx";
 import { freshGate } from "./gate";
 import { BUCKET_HP, RAIDERS } from "./raiders";
@@ -52,6 +53,10 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     sat: 0,
     gift: null,
     scarecrow: newScarecrow(map),
+    dare: null,
+    dared: [],
+    dares: 0,
+    lately: { left: 0, out: 0, took: 0 },
     events: [],
   };
 }
@@ -122,7 +127,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
 export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
-  const tough = toughIn(g, round);
+  const tough = toughIn(g, round) * daredTough(g, round);
   const hp = Math.round(RAIDERS[kind].hp * tough);
   const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
   const { x, y } = pointAt(pathOf(g.map, lane), d);

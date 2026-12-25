@@ -1,6 +1,7 @@
 import type { Bird, Breed, FlockId, Game, Raider, RaiderId, Shot, ShotKind, Spot } from "../game/types";
 import { isBuilding } from "../game/beaver";
 import { WARNS } from "../game/bosses";
+import { isAsleep } from "../game/dared";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
 import { BRAZIER, isBuried } from "../game/frost";
 import { isDim, liftOf, lightOf, onBale } from "../game/ground";
@@ -21,6 +22,7 @@ import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
 import { drawChicken, flashPalette } from "./chicken";
 import { SUNK, drawClutch } from "./clutch";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
+import { drawLine, drawSnores } from "./dare";
 import { ROOK_FLAP } from "./hedgehog-rook";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
 import { drawPaddling, drawRoute, isWet } from "./heron";
@@ -146,7 +148,7 @@ function stamp(ctx: Ctx, s: Sprite, x: number, y: number, k: number, flip: boole
 
 /** The kept picture of a bird, or null if she is doing something that has none. */
 function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
-  if (g.phase === "won" || g.phase === "lost" || b.stunUntil > g.tick || b.dimUntil || isBlinking(view.tick, b.id)) return null;
+  if (g.phase === "won" || g.phase === "lost" || b.stunUntil > g.tick || b.dimUntil || isAsleep(g, b) || isBlinking(view.tick, b.id)) return null;
   const { kind } = b;
   let frame = 0;
   if (kind === "pepper" || kind === "shelly") return null;
@@ -230,6 +232,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
     ctx.restore();
   }
   if (b.sits) drawClutch(ctx, b, b.x, b.y - lift, view.tick, "front");
+  drawSnores(ctx, g, b, b.y - lift, view.tick);
   if (b.stunUntil > g.tick) drawDizzy(ctx, b.x, b.y - lift - 58 * def.size, view.tick);
   if (reekOn(g, b)) drawWhiff(ctx, { ...b, y: b.y - lift }, view.tick);
   if (b.kind === "tom" && b.hp < b.s.hp) drawBar(ctx, b.x, b.y - 78, 40, b.hp / b.s.hp, LEAF);
@@ -677,7 +680,9 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   const stampAt = (s: Sprite, x: number, y: number, flip?: boolean) => stamp(ctx, s, x, y, k, flip);
   drawFallen(ctx, g, tick, stampAt);
   drawNests(ctx, g, tick, stampAt);
+  drawLine(ctx, g, tick, false);
   drawEverybody(ctx, g, view, tide);
+  drawLine(ctx, g, tick, true);
   const quarry = raiderOf(g, view.selected);
   if (quarry) drawPicked(ctx, g, quarry);
   for (const b of g.towers) if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, tick + b.id * 13);

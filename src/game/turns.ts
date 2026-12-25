@@ -1,6 +1,7 @@
 import type { Bird, Game } from "./types";
 import { pickTarget } from "./aim";
 import { blast, crow } from "./blows";
+import { isAsleep } from "./dared";
 import { FLOCK, PEPPER_FUSE, SCRATCH_EVERY, SHELLY_DIG } from "./flock";
 import { between } from "./fork";
 import { shareLunch } from "./friends";
@@ -49,7 +50,7 @@ export function runBirds(g: Game) {
     const pace = (1 - reekOn(g, b)) * (up ? wetShare(g.map, b) : 1);
     // Dizzy or not, she comes down where she went up.
     if (b.kind === "owl") runOwl(g, b, pace);
-    if (b.stunUntil > g.tick) continue;
+    if (b.stunUntil > g.tick || isAsleep(g, b)) continue;
     switch (b.kind) {
       case "shelly":
         if (b.age < SHELLY_DIG * HZ || isBuried(g, b)) break;

@@ -14,9 +14,10 @@ const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;
 
 /** The buttons beside the yard during a round: one for each kind of bird with a trick to do, always in the same place. */
-export function Tricks({ tricks, onUse }: { tricks: TrickState[]; onUse(kind: FlockId): void }) {
+/** `spared` is while there is a dare on not to use them. */
+export function Tricks({ tricks, spared, onUse }: { tricks: TrickState[]; spared?: boolean; onUse(kind: FlockId): void }) {
   return (
-    <div className="tricks" role="group" aria-label="Tricks">
+    <div className={`tricks${spared ? " dared" : ""}`} role="group" aria-label="Tricks">
       {tricks.map(({ kind, ready, on, wait, share }) => (
         <button
           key={kind}
@@ -60,7 +61,7 @@ export function TrickCard({ g, t, onUse }: { g: Game; t: Bird; onUse(id: number)
       title={trick.blurb}
     >
       <b>{trick.name}</b>
-      <em>{wait ? `${wait}s` : held ? "In a round" : "Use"}</em>
+      <em>{wait ? `${wait}s` : held === "asleep" ? "Asleep" : held ? "In a round" : "Use"}</em>
       <span>{trick.blurb}</span>
     </button>
   );

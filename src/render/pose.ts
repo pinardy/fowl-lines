@@ -1,4 +1,5 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
+import { isAsleep } from "../game/dared";
 import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { isSitting } from "../game/moth";
 import { CURLED_FOR, OVER_FOR } from "../game/hedgehog";
@@ -84,6 +85,8 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
     const sway = Math.sin(tick * 0.3);
     return { ...base, rot: -0.16 + sway * 0.05, hx: -3, hrot: -0.2 + sway * 0.1, wing: 0.5, beak: 0.6, eye: "hurt" };
   }
+  // Her chin on her chest.
+  if (isAsleep(g, b)) return { ...base, by: base.by - 2, hy: -5, hrot: 0.3, hx: 3, wing: -0.5, eye: "closed" };
   switch (b.kind) {
     // Swelling up, about to go.
     case "pepper": {

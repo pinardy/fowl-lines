@@ -1,5 +1,6 @@
 import type { FlockId, Game } from "./types";
 import { ABILITIES, heldBack, inReach } from "./abilities";
+import { failDare } from "./dared";
 import { LONG_REST } from "./perks";
 import { restat } from "./restat";
 import { HZ } from "./rounds";
@@ -28,6 +29,7 @@ export function useAbility(g: Game, id: number): boolean {
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
+  failDare(g, "tricks");
   g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind });
   return true;
 }
