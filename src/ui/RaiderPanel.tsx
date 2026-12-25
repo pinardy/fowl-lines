@@ -91,7 +91,7 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
   const all = takes > 50;
   const robs = !!RAIDERS[r.kind].robs;
   // What it has already got hold of, which is lost if it gets back to the hedge.
-  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
+  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.gold ? "Has the golden egg" : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
   return (
     <div className="panel raider">
       <div className="mugshot">
@@ -117,8 +117,8 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
           <Beak g={g} r={r} />
         ) : (
           <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
-            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} />}
-            {r.bird ? "−1" : all ? "All" : `−${takes}`}
+            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} gold={r.gold} />}
+            {r.bird || r.gold ? "−1" : all ? "All" : `−${takes}`}
           </span>
         )}
         <span role="img" aria-label={`Pays ${pays(g, r)} corn`}>

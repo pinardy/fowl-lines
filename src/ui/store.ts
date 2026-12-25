@@ -33,6 +33,8 @@ export interface Store {
   stolen: number[];
   /** What a fox does has been explained. */
   foxed: boolean;
+  /** And what the golden egg is for. */
+  gilded: boolean;
   /** The open field that was going on, and how far one has ever been held. */
   open: Game | null;
   field: { best: number; won: boolean };
@@ -45,7 +47,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false } });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false } });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -71,6 +73,7 @@ export function readStore(from?: unknown): Store {
     out.solved = only(raw.solved, (id): id is string => typeof id == "string");
     if (Array.isArray(raw.stolen)) raw.stolen.forEach((v, i) => i < out.stolen.length && (out.stolen[i] = Number(v) || 0));
     out.foxed = !!raw.foxed;
+    out.gilded = !!raw.gilded;
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
     for (const slot of ["game", "away", "open"] as const) {

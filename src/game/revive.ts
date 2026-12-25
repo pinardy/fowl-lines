@@ -21,6 +21,8 @@ export function revive(kept: Game): Game {
   const g: Game = { ...newGame(kept.map), ...kept, events: [] };
   // Nobody was keeping count for the medals in an old game, so it cannot say it never lost an egg.
   g.watched = kept.watched === true;
+  // Before there was a golden egg the first to get in would have had it, so there is one only if nobody ever has.
+  g.golden = kept.golden ?? (g.watched && !g.eggsLost && g.eggs > 0);
   g.rules = (kept.rules ?? []).filter(isRule);
   const round = g.round + 1;
   g.queue = (kept.queue ?? []).map((c) => fill<Coming>({ round, lane: 0 }, c));

@@ -23,6 +23,7 @@ export const MEDALS: readonly Medal[] = [
   { id: "goldie", name: "No Goldie", text: "Never put Goldie down.", won: (g) => !g.goldie },
   { id: "few", name: "Small flock", text: `Never have more than ${FEW} chickens at once.`, won: (g) => g.peak <= FEW },
   { id: "hurry", name: "In a hurry", text: `Send ${HURRIED} rounds early, with half the last one left.`, won: (g) => g.hurried >= HURRIED },
+  { id: "golden", name: "Golden egg", text: "Keep the golden egg to the end.", won: (g) => g.golden },
 ];
 
 /** The medals a game has earned, asked once, as the last round is held. One that was begun before anybody was counting only gets the first, and a leg of a season gets none. */

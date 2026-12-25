@@ -17,6 +17,7 @@ const LASTS = 1000;
 /** What has happened to the eggs, if it is anything to be alarmed about. */
 function whatOf(e: GameEvent): Alarm["what"] | null {
   if (e.t === "grab") return "taken";
+  if (e.t === "goldGone") return "lost";
   // Without an egg gone, nobody got in who mattered, or Goldie gave one of hers.
   return (e.t === "in" || e.t === "fled") && e.eggs > 0 ? "lost" : null;
 }

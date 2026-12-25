@@ -4,6 +4,7 @@ import { place, sell, sellPrice, spotFor, upgrade } from "./birds";
 import { playOn, sendRound, step } from "./engine";
 import { FLOCK, FLOCK_ORDER, canUpgrade, statsOf } from "./flock";
 import { newGame } from "./fresh";
+import { GOLD_PAYS } from "./golden";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { revive } from "./revive";
 import { kindsIn, queueFor, roundPay } from "./rounds";
@@ -75,7 +76,7 @@ describe("rounds", () => {
     const before = g.corn;
     play(g);
     expect(g).toMatchObject({ phase: "build", round: 1, eggs: YARDS[0].eggs, seenOff: 8 });
-    expect(g.corn).toBe(before + 8 * RAIDERS.fox.corn + roundPay(1));
+    expect(g.corn).toBe(before + 8 * RAIDERS.fox.corn + roundPay(1) + GOLD_PAYS);
   });
 
   it("is won after the last round, and can be played on", () => {

@@ -10,6 +10,7 @@ import { leanOn, tickGate } from "./gate";
 import { mudShare } from "./ground";
 import { isHuddled } from "./hedgehog";
 import { SWIFT } from "./honours";
+import { hasteOf, takeGold } from "./golden";
 import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
 import { deepMud } from "./perks";
@@ -57,6 +58,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
+  v *= hasteOf(r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
 
@@ -106,10 +108,13 @@ function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
     flee(g, r, loseEggs(g, r.loot, true));
-  } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r) && !pinch(g, r)) {
-    r.hp = 0;
-    const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
-    g.events.push({ t: "in", kind: r.kind, eggs });
+  } else if (r.d >= pathOf(g.map, r.lane).length) {
+    if (grab(g, r)) takeGold(g, r, r.loot);
+    else if (!pinch(g, r)) {
+      const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
+      g.events.push({ t: "in", kind: r.kind, eggs });
+      if (!takeGold(g, r, eggs)) r.hp = 0;
+    }
   }
 }
 

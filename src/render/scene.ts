@@ -53,6 +53,7 @@ import { text } from "./text";
 import { vehicleSprite } from "./train";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
 import { drawFlight } from "./kite";
+import { drawGoldNest, drawGoldThief } from "./golden";
 import { drawGrass, drawGusts, windThings } from "./wind";
 import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
@@ -698,6 +699,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   ctx.drawImage(litYard(g, backdrop, k), 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   drawOut(ctx, g);
+  drawGoldNest(ctx, g, tick);
   const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving || isBuilding(g));
   drawDam(ctx, g, backdrop, tick);
   drawNewIce(ctx, g);
@@ -715,6 +717,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawLine(ctx, g, tick, false);
   drawEverybody(ctx, g, view, tide);
   drawLine(ctx, g, tick, true);
+  drawGoldThief(ctx, g, tick);
   const quarry = raiderOf(g, view.selected);
   if (quarry) drawPicked(ctx, g, quarry);
   for (const b of g.towers) if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, tick + b.id * 13);

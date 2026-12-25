@@ -29,7 +29,8 @@ export function flee(g: Game, r: Raider, gone: number) {
   r.hp = 0;
   if (r.bird) return carryOff(g, r);
   if (r.beak) return flyOff(g, r);
-  g.events.push({ t: "fled", x: r.x, y: r.y, eggs: gone });
+  if (r.gold) g.events.push({ t: "goldGone", x: r.x, y: r.y });
+  if (r.loot) g.events.push({ t: "fled", x: r.x, y: r.y, eggs: gone });
 }
 
 /** Puts back what a thief was carrying when it was seen off, as far as there is room. */
@@ -84,11 +85,11 @@ const LITTER_GAP = 16;
 /** Lets a sow's piglets out where she was seen off. Got in, she keeps them to herself, and once is enough. Only done between ticks, when nothing is going through the raiders. */
 export function bringLitter(g: Game, r: Raider) {
   const { litter } = RAIDERS[r.kind];
-  if (!litter || r.risen || r.d >= pathOf(g.map, r.lane).length) return;
+  if (!litter || r.risen || r.gold || r.d >= pathOf(g.map, r.lane).length) return;
   for (let i = 0; i < litter.count; i++) spawn(g, { kind: litter.kind, round: r.round, lane: r.lane }, Math.max(0, r.d - i * LITTER_GAP));
   g.events.push({ t: "burst", x: r.x, y: r.y });
 }
 
 /** Raiders still to be seen off, piglets not yet met included, so that the count only goes up when a rat king has got somebody up. */
 export const toGo = (g: Game): number =>
-  [...g.queue, ...g.raiders].reduce((n, r) => n + 1 + ("risen" in r && r.risen ? 0 : (RAIDERS[r.kind].litter?.count ?? 0)), 0);
+  [...g.queue, ...g.raiders].reduce((n, r) => n + 1 + ("risen" in r && (r.risen || r.gold) ? 0 : (RAIDERS[r.kind].litter?.count ?? 0)), 0);

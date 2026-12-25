@@ -23,7 +23,7 @@ const isPrey = (b: Bird): boolean => FLOCK[b.kind].ground === "grass" && !FLOCK[
 
 /** Takes the nearest bird in reach, if there is one. Returns whether the flock is one short. */
 export function snatch(g: Game, r: Raider): boolean {
-  if (r.kind !== "raccoon" || r.bird || r.d < NO_SNATCH || r.stunUntil > g.tick || isAloft(g, r)) return false;
+  if (r.kind !== "raccoon" || r.bird || r.gold || r.d < NO_SNATCH || r.stunUntil > g.tick || isAloft(g, r)) return false;
   let prey: Bird | null = null;
   let best = ARM;
   for (const b of g.towers) {

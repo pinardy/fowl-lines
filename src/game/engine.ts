@@ -2,6 +2,7 @@ import type { Coming, Game } from "./types";
 import { harvest } from "./beds";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
+import { goldPay } from "./golden";
 import { isPromoted } from "./hands";
 import { warmEggs } from "./hatch";
 import { halved, medalsFor } from "./honours";
@@ -169,6 +170,7 @@ function settle(g: Game) {
       g.events.push({ t: "lay", x: b.x, y: b.y });
     }
     perkPay(g);
+    goldPay(g);
     warmEggs(g);
     getUsedToHim(g);
     if (marketAfter(g, g.round)) g.owed++;

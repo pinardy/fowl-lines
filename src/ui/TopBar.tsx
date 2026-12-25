@@ -2,6 +2,7 @@ import type { PointerEvent, ReactNode } from "react";
 import type { Game } from "../game/types";
 import { isTrying } from "../game/dared";
 import { isWinter } from "../game/frost";
+import { goldIs } from "../game/golden";
 import { lastRound } from "../game/legs";
 import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
@@ -48,7 +49,7 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
     <>
       <Edges alarm={alarm} />
       <div className={`hud${(winter || g.way === "field") && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
-        <Eggs eggs={g.eggs} alarm={alarm} />
+        <Eggs eggs={g.eggs} gold={goldIs(g)} alarm={alarm} />
         <CornChip corn={g.corn} robbed={robbed} />
         <div className="chip round" title={YARDS[g.map].name}>
           {"Round "}

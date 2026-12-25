@@ -492,6 +492,8 @@ export interface Raider extends Point {
   fed: number;
   /** A train has hit it, and will not again before this tick. */
   struck: number;
+  /** It is running for the hedge with the golden egg (see golden.ts). */
+  gold: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -608,7 +610,11 @@ export type GameEvent =
   /** A dare has been held, for this much corn, or is lost. */
   | { t: "dared"; won: boolean; n: number }
   /** A train is about to come, has got to a crossing, and has hit somebody. */
-  | { t: "whistle" | "rattle" | "struck"; x: number; y: number };
+  | { t: "whistle" | "rattle" | "struck"; x: number; y: number }
+  /** The golden egg has been taken, or won back, or is gone for good. */
+  | { t: "goldOut" | "goldBack" | "goldGone"; x: number; y: number }
+  /** It is still there after a round, and has paid this much. */
+  | { t: "goldPaid"; n: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -631,7 +637,7 @@ export interface Coming {
 }
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
-export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry";
+export type MedalId = "held" | "eggs" | "goldie" | "few" | "hurry" | "golden";
 export type RuleId = "lean" | "swift" | "keeps" | "pairs" | "notricks" | "nostop";
 
 /** What there is to be dared to do (see dares.ts). */
@@ -740,6 +746,8 @@ export interface Game {
   train: number;
   /** Which puzzle this is, if it is one (see puzzles.ts). */
   puzzle: Puzzling | null;
+  /** The golden egg is in the henhouse. It is not one of `eggs`. Ask `goldIs` in golden.ts, as not every game has one. */
+  golden: boolean;
   events: GameEvent[];
 }
 
