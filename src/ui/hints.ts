@@ -12,6 +12,7 @@ import { warnings } from "../game/scout";
 import { windOf } from "../game/wind";
 import { YARDS } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
+import type { Tool } from "./Fences";
 import { STRAWMAN } from "./Scarecrow";
 
 // The one line of help along the bottom of the yard: whatever matters most just now.
@@ -27,8 +28,8 @@ interface Hands {
   placing: Held | null;
   /** The bird in hand is being moved, and was not bought. */
   moving: boolean;
-  /** Fences are being put up, in an open field. */
-  fencing?: boolean;
+  /** The tray is open, in an open field, and what is in hand out of it. */
+  fencing?: Tool | false;
   /** The card the mouse is over. */
   hovered: FlockId | null;
   /** The next round has been tapped once, to be sent early. */
@@ -54,7 +55,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
-  if (fencing && !kind) return g.fences.length ? "" : "Draw fences on the grass. Raiders have to go round them.";
+  if (fencing && !kind) return g.fences.length || fencing !== "fence" ? "" : "Draw fences on the grass. Raiders have to go round them.";
   if (kind && moving && g.way === "field") return `Put ${himOrHer(kind)} down anywhere${FLOCK[kind].ground === "path" ? " on the path" : ""}. It costs nothing.`;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;

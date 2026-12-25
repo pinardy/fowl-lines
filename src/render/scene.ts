@@ -35,6 +35,7 @@ import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, washOf, type Backdrop } from "./field";
 import { drawWayOpen, gateThings } from "./gate";
 import { drawBaleRing } from "./ground";
+import { drawWayThrough, wicketThings } from "./kit";
 import { drawFlyway, drawInPen, drawWouldGo, type FencePen } from "./meadow";
 import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
@@ -559,6 +560,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   drawFlight(ctx, g);
   drawLamps(ctx, g, tick);
   drawWayOpen(ctx, g, tick);
+  drawWayThrough(ctx, g, tick);
   drawBedRings(ctx, g, him && (!straw?.show || straw.ok) ? him : null, tick);
   drawFlyway(ctx, g);
   if (view.pen) drawWouldGo(ctx, view.pen, view.now);
@@ -605,6 +607,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawBrazier(ctx, z, tick);
     });
   things.push(...gateThings(ctx, g, view.now));
+  things.push(...wicketThings(ctx, g, view.now));
   things.push(...cropThings(ctx, g, k, tick, view.now, washOf(g.map, isOn(g, "moon"))));
   things.push(...windThings(ctx, g, tick));
   things.push(...railwayThings(ctx, g, (i, x, y, front) => stamp(ctx, vehicleSprite(i, g.map, front), x, y, k)));

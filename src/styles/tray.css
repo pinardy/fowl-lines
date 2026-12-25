@@ -1,0 +1,122 @@
+/* What an open field is laid out with, in the shop's place. */
+.panel.tray {
+  gap: 8px;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 98px;
+  border-radius: 12px;
+  background: var(--cream);
+  box-shadow: 0 3px 0 var(--cream-deep);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.tile canvas {
+  width: 96px;
+  height: 66px;
+  border-radius: 8px;
+}
+
+.tile.wide {
+  flex-direction: row;
+  gap: 10px;
+  min-height: 84px;
+}
+
+.tile.wide b {
+  min-width: 44px;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 24px;
+}
+
+.tile.none {
+  background: #bfae95;
+  box-shadow: 0 3px #9c8b74;
+}
+
+.tile.none canvas,
+.tile.none svg {
+  opacity: 0.6;
+}
+
+.tile.held {
+  background: var(--straw);
+  box-shadow:
+    0 3px 0 var(--straw-deep),
+    0 0 0 3px var(--cream);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.tray .pick {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tray .pick.none {
+  color: var(--cream-deep);
+  font-weight: 500;
+}
+
+.tray .blurb {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.tray .done {
+  flex: none;
+  height: 60px;
+  border-radius: 24px;
+  background: var(--straw);
+  box-shadow: 0 3px 0 var(--straw-deep);
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.tray .done:active,
+.tile:not(.none):active {
+  transform: translateY(2px);
+}
+
+.phone .tray .tile {
+  font-size: 24px;
+}
+
+.phone .tray .pick,
+.phone .tray .blurb {
+  font-size: 22px;
+}
+
+.phone .tray .done {
+  height: 66px;
+  font-size: 28px;
+}
+
+/* The gate in the yard is as big as it looks. */
+.gate.wicket {
+  margin: 0;
+  border-radius: 12px;
+}

@@ -49,7 +49,7 @@ export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way" | "
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);
 
 /** In an open field the raiders get tougher sooner than in a yard, as the way to the henhouse gets longer with every round, and by this much a round from this one on. */
-const SOONER = 0.075;
+const SOONER = 0.082;
 const SOONER_FROM = 5;
 
 /** What the health of the raiders in a round is multiplied by. A leg is hard enough without what the yard would add. In a boss rush it hangs on who it is, as well. */
