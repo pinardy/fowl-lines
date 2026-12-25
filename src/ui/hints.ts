@@ -24,6 +24,8 @@ interface Hands {
   placing: Held | null;
   /** The bird in hand is being moved, and was not bought. */
   moving: boolean;
+  /** Fences are being put up, in an open field. */
+  fencing?: boolean;
   /** The card the mouse is over. */
   hovered: FlockId | null;
   /** The next round has been tapped once, to be sent early. */
@@ -44,10 +46,12 @@ function earlyHint(g: Game, met: readonly string[]): string {
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? ` ${rainsNext(g) ? "It will rain" : "Brook is coming"}, and the bank will flood.` : ""}`;
 }
 
-export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, picked }: Hands): string {
+export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, met, picked }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
+  if (fencing && !kind) return g.fences.length ? "" : "Draw fences on the grass. Raiders have to go round them.";
+  if (kind && moving && g.way === "field") return `Put ${himOrHer(kind)} down anywhere${FLOCK[kind].ground === "path" ? " on the path" : ""}. It costs nothing.`;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;
   const busy = g.phase === "wave";
@@ -56,6 +60,7 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, p
   if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
+  if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over your fences.";
   const stolen = busy && eggsOut(g);
   const lastEgg = stolen && g.eggs <= 0;
   if (busy && cryFor(g) && !lastEgg) return cryFor(g);

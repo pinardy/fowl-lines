@@ -5,6 +5,7 @@ import { CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { paintBarn, paintHay } from "./barn";
 import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
+import { paintMeadow } from "./meadow";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
 import { blank, oval } from "./things";
@@ -64,6 +65,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
   if (yard.frost) return paintWinterYard(ctx, map, moon);
   if (yard.loft !== undefined) return paintBarn(ctx, map);
+  if (yard.air !== undefined) return paintMeadow(ctx, map, moon);
   const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;

@@ -8,7 +8,7 @@ import { HZ } from "./rounds";
 import { onFoot } from "./state";
 import { strayIn } from "./strays";
 import { inTree } from "./trees";
-import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, isLoft, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
+import { BIRD_ROOM, BOUNDS, PATH_HALF, YARDS, isAir, isLoft, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 
 // The scarecrow: where he stands to begin with, and what everybody makes of him. Whoever is on foot stops short, once
 // each, the first time they come near him. Whoever has wings goes round. A boss has seen a scarecrow before. The player
@@ -85,7 +85,7 @@ export function mindHim(g: Game, r: Raider, v: number): number {
 /** Where on each path everybody on foot would stop, with him at a place. There is none on a path that he is too far from, or that is all ice near him, or up on the beams. */
 export function stopsBy(g: Game, him: Point): Point[] {
   return pathsOf(g.map).flatMap((path, lane) => {
-    if (isLoft(g.map, lane)) return [];
+    if (isLoft(g.map, lane) || isAir(g.map, lane)) return [];
     for (let d = 0; d <= path.length; d += 4) {
       const at = pointAt(path, d);
       if (Math.hypot(at.x - him.x, at.y - him.y) <= NOTICED && !isSliding(g, { lane, d } as Raider)) return [{ x: at.x, y: at.y }];

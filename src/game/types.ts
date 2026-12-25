@@ -289,6 +289,8 @@ export interface Yard {
   scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
   tip?: string;
+  /** In the open: which of the lanes is only for what flies. */
+  air?: number;
 }
 
 /** A path worked out as points an even step apart. */
@@ -656,6 +658,8 @@ export interface Game {
   gift: FlockId | null;
   /** The scarecrow, in any yard with room for him. */
   scarecrow: Scarecrow | null;
+  /** The fences that are up in an open field, by number (see openfield.ts). */
+  fences: number[];
   events: GameEvent[];
 }
 

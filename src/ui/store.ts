@@ -69,7 +69,7 @@ export function readStore(from?: unknown): Store {
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     for (const slot of ["game", "away", "open"] as const) {
       const game = raw[slot];
-      if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !YARDS[game.map]) continue;
+      if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !(YARDS[game.map] || game.way === "field")) continue;
       const g = revive(game);
       if (slotOf(g) === slot) out[slot] = g;
     }
@@ -89,6 +89,9 @@ export function writeStore(store: Store) {
 
 /** Where a game is kept to be carried on with. A puzzle is not, nor a night as the fox: they are over too soon to be worth it. */
 export const slotOf = (g: Game): "game" | "away" | "open" | null => (g.way === "yard" ? (g.season ? "away" : "game") : g.way === "field" ? "open" : null);
+
+/** The most rounds that have ever been held of whatever a game is one of. */
+export const furthest = (s: Store, g: Game): number => (g.way === "field" ? s.field.best : g.season ? s.season.best : (s.best[g.map] ?? 0));
 
 /** What a game adds to what is kept about its yard, or about seasons if it is part of one. It can be asked any number of times. */
 export function record(s: Store, g: Game): Partial<Store> {

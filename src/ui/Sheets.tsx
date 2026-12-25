@@ -41,7 +41,7 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
         {/* Not in a season, or a yard that was going badly would only be a practice. */}
         {!g.season && (
           <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
-            {again.armed ? "Tap again to start over" : "Start this yard again"}
+            {again.armed ? "Tap again to start over" : g.way === "field" ? "Start again" : "Start this yard again"}
           </button>
         )}
         <button className="big plain" onClick={onQuit}>
@@ -69,9 +69,9 @@ export function EndSheet({ g, won, best, record, medals, fresh, onAgain, onQuit,
   return (
     <div className="sheet-back">
       <div className="sheet end" role="dialog" aria-label={won ? "You held the yard" : "The henhouse is empty"}>
-        <h2>{won ? "The yard is held" : "The henhouse is empty"}</h2>
+        <h2>{won ? g.way === "field" ? "The field is held" : "The yard is held" : "The henhouse is empty"}</h2>
         <Score g={g} best={best} record={record} />
-        {won && <MedalRow medals={medals} fresh={fresh} />}
+        {won && g.way === "yard" && <MedalRow medals={medals} fresh={fresh} />}
         <div className="end-row">
           {won && (
             <button className="big" onClick={onOnward}>

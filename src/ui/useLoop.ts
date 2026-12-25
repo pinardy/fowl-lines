@@ -15,6 +15,7 @@ import { GUEST, guestSpot } from "../game/season";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
+import type { FencePen } from "../render/meadow";
 import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { strawGhost } from "../render/scarecrow";
@@ -48,6 +49,8 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
+  /** The fences in hand, in an open field, or null. */
+  pen: MutableRefObject<FencePen> | null;
   /** Which path of the picked bird is being thought about, if either. */
   trying: number | null;
   onEvent(e: GameEvent): void;
@@ -115,7 +118,7 @@ export function useLoop(given: Given) {
 
     /** Draws the yard, but only when something in it can have moved, and slowly behind a sheet or while it is stopped. */
     const draw = (g: Game, time: number, steps: number) => {
-      const { canvas, sheet, frozen, placing, moving, trying, selected, particles, pointer } = latest.current;
+      const { canvas, sheet, frozen, placing, moving, pen, trying, selected, particles, pointer } = latest.current;
       const el = canvas.current;
       const ctx = el?.getContext("2d");
       if (!el || !ctx) return;
@@ -128,7 +131,7 @@ export function useLoop(given: Given) {
         drawn = 0;
       }
       const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
-      const due = sheet ? waited : steps > 0 || placing !== null || (frozen && waited);
+      const due = sheet ? waited : steps > 0 || placing !== null || pen !== null || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;
@@ -145,7 +148,8 @@ export function useLoop(given: Given) {
         fire: placing === FIRE ? fireGhost(g, x, y, show) : null,
         straw: placing === STRAWMAN ? strawGhost(g, x, y, show) : null,
         // Only while nothing is moving, with nothing in the way and nothing in hand.
-        marks: (g.phase === "build" || frozen) && !sheet && !placing,
+        marks: (g.phase === "build" || frozen) && !sheet && !placing && !pen,
+        pen: sheet ? null : pen?.current,
         now: awake,
         trying,
       });
