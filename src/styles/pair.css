@@ -1,0 +1,36 @@
+/* A bird with a Wren on its back: the other one of the two is in the corner of the picture. */
+.pair {
+  position: relative;
+  flex: none;
+  display: block;
+}
+
+.pair::before {
+  content: "";
+  position: absolute;
+  inset: -8px -6px -10px -8px;
+}
+
+.pair span {
+  position: absolute;
+  right: -5px;
+  bottom: -8px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--straw);
+  box-shadow: 0 2px 0 var(--straw-deep);
+}
+
+.pair:active span {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.pair span canvas,
+.phone:not(.roomy) .pair span canvas {
+  width: 30px !important;
+  height: 27px !important;
+}

@@ -12,40 +12,49 @@
   flex-direction: column;
 }
 
-/* The shop: two columns of seven, or on a phone with a wide side panel, three of five. What a card leaves out, the hint says. */
+/* The shop: two columns of eight, or on a phone with a wide side panel, three of six. What a card leaves out, the hint says. */
 .shop {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 73px;
+  grid-auto-rows: 62px;
   gap: 6px 8px;
   padding-left: 4px;
 }
 
 .card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: "name name" 19px "picture cost" 1fr / 55px 1fr;
   align-items: center;
+  justify-items: center;
   border-radius: 10px;
   background: var(--cream);
   color: var(--ink);
   box-shadow: 0 3px 0 var(--cream-deep);
-  overflow: hidden;
+}
+
+/* The gaps between them are no use for anything else, so a tap there is hers too. */
+.shop .card::before {
+  content: "";
+  position: absolute;
+  inset: -3px -4px;
 }
 
 .card canvas {
-  margin-top: 1px;
+  grid-area: picture;
   width: 57px !important;
   height: 40px !important;
 }
 
 .card-name {
+  grid-area: name;
   font-size: 13.5px;
   font-weight: 600;
   line-height: 14px;
 }
 
 .card-cost {
+  grid-area: cost;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -85,32 +94,24 @@
 }
 
 .phone .shop {
-  grid-auto-rows: 72px;
-  gap: 6px 8px;
+  grid-auto-rows: 69px;
+  gap: 5px 6px;
+  margin: -3px -4px 0 -3px;
 }
 
 .phone .card {
-  display: grid;
-  grid-template: "name name" 27px "picture cost" 1fr / 46px 1fr;
-  align-items: center;
-  justify-items: center;
+  grid-template: "name name" 27px "picture cost" 1fr / 47px 1fr;
 }
 
 .phone .card canvas {
-  grid-area: picture;
   width: 50px !important;
   height: 35px !important;
   margin: 0;
 }
 
 .phone .card-name {
-  grid-area: name;
   font-size: 22px;
   line-height: 26px;
-}
-
-.phone .card-cost {
-  grid-area: cost;
 }
 
 .roomy .card-cost {
@@ -124,18 +125,18 @@
 
 .phone.roomy .shop {
   grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 102px;
-  gap: 7px;
+  grid-auto-rows: 84px;
+  gap: 6px 7px;
+  margin: 0;
 }
 
 .phone.roomy .card {
-  grid-template: "name" 27px "picture" 1fr "cost" 25px / 1fr;
-  justify-items: center;
+  grid-template: "name name" 27px "picture cost" 1fr / 50% 1fr;
 }
 
 .phone.roomy .card canvas {
-  width: 69px !important;
-  height: 48px !important;
+  width: 62px !important;
+  height: 43px !important;
 }
 
 /* A bird, or a brazier. */
@@ -993,6 +994,56 @@
   height: 38px;
   border-radius: 19px;
   font-size: 22px;
+}
+
+/* In a narrow panel with the shop in it, that goes beside who is next, to leave room for eight cards one above the other. */
+.auto .word {
+  display: none;
+}
+
+.phone:not(.roomy) .side:not(.picked) .send {
+  display: grid;
+  grid-template: "next auto" 48px "row row" 58px / 1fr 58px;
+  gap: 6px 7px;
+  margin-left: 0;
+}
+
+.next .rest.tight,
+.phone:not(.roomy) .side:not(.picked) .next > span,
+.phone:not(.roomy) .side:not(.picked) .next .squeezed,
+.phone:not(.roomy) .side:not(.picked) .next .rest {
+  display: none;
+}
+
+.phone:not(.roomy) .side:not(.picked) .next .rest.tight {
+  display: block;
+}
+
+.phone:not(.roomy) .side:not(.picked) .send-row {
+  grid-area: row;
+}
+
+.phone:not(.roomy) .side:not(.picked) .auto {
+  position: relative;
+  height: 48px;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 14px;
+  line-height: 22px;
+}
+
+.phone:not(.roomy) .side:not(.picked) .auto::before {
+  content: "";
+  position: absolute;
+  inset: -6px -7px -5px 0;
+}
+
+.phone:not(.roomy) .side:not(.picked) .auto .word {
+  display: inline;
+}
+
+.phone:not(.roomy) .side:not(.picked) .auto .said {
+  display: none;
 }
 
 .phone .go.early b {

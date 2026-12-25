@@ -35,6 +35,8 @@ const COULD_BE: readonly [kind: FlockId, chance: number][] = [
   ["tom", 3],
   ["goose", 2],
   ["owl", 1],
+  ["turkey", 1],
+  ["wren", 2],
 ];
 
 /** A hen on the grass who throws. It is throwing that she gives up for it, so Goldie would be sitting for nothing. */

@@ -552,10 +552,94 @@ export const FLOCK: Record<FlockId, FlockDef> = {
       ],
     ],
   },
+  turkey: {
+    id: "turkey",
+    name: "Hector",
+    breed: "turkey",
+    role: "Pumpkins",
+    size: 1.08,
+    cost: 380,
+    ground: "grass",
+    shot: null,
+    tip: "Rolls pumpkins down the path. Likes a long straight.",
+    blurb: "A turkey. Rolls a pumpkin down the path that hits everybody on foot, until it comes to a corner.",
+    colors: { body: "#6f4028", belly: "#532d1d", wing: "#8a5a36", comb: "#c8433a", beak: "#e8c27a", leg: "#c98a5e", tail: "#8f4a2a", eye: INK },
+    look: { comb: 0, wattle: 2, tail: "none" },
+    base: { range: 270, every: 4.5, dmg: 9, speed: 170 },
+    paths: [
+      [
+        step("Prize pumpkins", 220, "Damage 9 → 15.", (s) => {
+          s.dmg += 6;
+        }),
+        step("Skittles", 480, "Damage 15 → 32. Knocks buckets off.", (s) => {
+          s.dmg += 17;
+          s.bucket = 4;
+        }),
+        step("Bowled over", 2300, "Damage 32 → 64. Bowls raiders back down the path.", (s) => {
+          s.dmg += 32;
+          s.knock = 70;
+        }),
+      ],
+      [
+        step("Good shove", 200, "Pumpkins roll 40% further.", (s) => {
+          s.range *= 1.4;
+        }),
+        step("Knows the way", 440, "Pumpkins follow the path round corners. Damage 9 → 15.", (s) => {
+          s.bends = 1;
+          s.dmg += 6;
+        }),
+        step("There and back", 2200, "Damage 15 → 25. Pumpkins roll back again, and hit everybody twice.", (s) => {
+          s.dmg += 10;
+          s.again = 1;
+        }),
+      ],
+    ],
+  },
+  wren: {
+    id: "wren",
+    name: "Wren",
+    breed: "wren",
+    role: "Rider",
+    size: 1,
+    cost: 170,
+    ground: "back",
+    shot: null,
+    tip: "Makes the bird she sits on quicker.",
+    blurb: "The smallest bird in the yard. Sits on somebody's back and makes them 30% quicker.",
+    colors: { body: "#a9713f", belly: "#ecd9b4", wing: "#80502b", comb: "#80502b", beak: "#8a6a3c", leg: "#b5835a", tail: "#80502b", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none" },
+    base: { rally: 0.3 },
+    paths: [
+      [
+        step("Giddy up", 130, "Her bird is 45% quicker instead of 30%.", (s) => {
+          s.rally = 0.45;
+        }),
+        step("At a gallop", 340, "Her bird is 70% quicker instead of 45%.", (s) => {
+          s.rally = 0.7;
+        }),
+        step("Hold on tight", 1600, "Her bird is twice as quick, and hits 25% harder.", (s) => {
+          s.rally = 1;
+          s.feed = 0.25;
+        }),
+      ],
+      [
+        step("Sharp eyes", 120, "Her bird reaches 15% further.", (s) => {
+          s.beacon = 0.15;
+        }),
+        step("Steady now", 300, "Her bird is never dizzy, and reaches 30% further.", (s) => {
+          s.nerve = 1;
+          s.beacon = 0.3;
+        }),
+        step("Old tricks", 1200, "Her bird's trick is ready again in a third of the time.", (s) => {
+          s.brisk = 2;
+        }),
+      ],
+    ],
+  },
 };
 
 /** In the order they stand in the shop. */
-export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper", "goose", "owl"];
+export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper", "goose", "owl", "turkey", "wren"];
 
 /** A bird who does nothing. Each one's own numbers go on top of this. */
 export const PLAIN: Stats = {
@@ -605,6 +689,9 @@ export const PLAIN: Stats = {
   calls: 0,
   daunt: 0,
   stars: 0,
+  bends: 0,
+  again: 0,
+  nerve: 0,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */
@@ -639,4 +726,4 @@ export const SCRATCH_EVERY = 5;
 export const SELL_BACK = 0.7;
 
 /** For whoever is talking about a bird. */
-export const himOrHer = (kind: FlockId): "him" | "her" => (FLOCK[kind].breed === "rooster" ? "him" : "her");
+export const himOrHer = (kind: FlockId): "him" | "her" => (FLOCK[kind].breed === "rooster" || FLOCK[kind].breed === "turkey" ? "him" : "her");

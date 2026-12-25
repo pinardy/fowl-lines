@@ -67,8 +67,8 @@ const SORE = 20;
 
 /** The rosette each of them goes in for, which is the one that helps most here. */
 const PATHS: Partial<Record<FlockId, 0 | 1>> = { henrietta: 1, pip: 0, dot: 1, clover: 0, puddles: 0, ziggy: 0, rusty: 0, duke: 0, tom: 0, goose: 0, owl: 0 };
-/** Who to bring for the two that anybody will do for. */
-const PLAIN: Partial<Record<RaiderId, readonly FlockId[]>> = { fox: ["henrietta", "pip"], weasel: ["clover", "pip"] };
+/** Who to bring for the two that anybody will do for, and for the sow, whom Hector would be best for. There are no turkeys in this flock. */
+const PLAIN: Partial<Record<RaiderId, readonly FlockId[]>> = { fox: ["henrietta", "pip"], weasel: ["clover", "pip"], sow: ["duke", "puddles"] };
 
 /** How far apart the places to look at are. */
 const GRID = 24;

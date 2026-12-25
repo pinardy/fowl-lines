@@ -23,7 +23,7 @@ import { warningKey, warnings } from "../game/scout";
 import { isOver, newSeason, nextLeg } from "../game/season";
 import { setPieceOf } from "../game/setpieces";
 import { windIn, windOf } from "../game/wind";
-import { birdOf, raiderOf } from "../game/state";
+import { birdOf, raiderOf, withRiders } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { YARDS } from "../game/yards";
 import { holdMusic, setEnergy, startMusic } from "../audio/music";
@@ -43,6 +43,7 @@ import { hintFor } from "./hints";
 import { HowTo } from "./HowTo";
 import { MarketSheet } from "./Market";
 import { hear, sound } from "./noises";
+import { tapped } from "./Pair";
 import { RaiderPanel } from "./RaiderPanel";
 import { STRAWMAN, ScarecrowPanel } from "./Scarecrow";
 import { Scout } from "./Scout";
@@ -146,8 +147,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       fences.set(false);
     },
     onTap(id) {
-      if (id && id !== selected) sound("tap");
-      setSelected(id);
+      const who = tapped(game.current, id, selected);
+      if (who && who !== selected) sound("tap");
+      setSelected(who);
     },
     onChange: redraw,
   });
@@ -228,7 +230,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing, moving, pen: fences.on ? fences.pen : null, trying, onEvent, onChange: redraw });
 
   useEffect(() => {
-    if (selected && selected !== HIM && ![...g.towers, ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
+    if (selected && selected !== HIM && ![...withRiders(g.towers), ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   const greeted = useCallback(() => setBorn(null), []);
   useAfter(banner, BANNER, useCallback(() => setBanner(null), []));
@@ -306,7 +308,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const doKind = (kind: FlockId) =>
     trickDone(
       useKind(g, kind),
-      g.towers.find((b) => b.kind === kind && !heldBack(g, b)),
+      withRiders(g.towers).find((b) => b.kind === kind && !heldBack(g, b)),
     );
   const pickPerk = (id: PerkId) => {
     if (!takePerk(g, id)) return;
@@ -462,6 +464,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             corn={g.corn}
             keeps={keeps}
             onClose={() => setSelected(0)}
+            onPick={setSelected}
             onUpgrade={(id, path) => {
               if (!upgrade(g, id, path)) sound("tick");
               redraw();

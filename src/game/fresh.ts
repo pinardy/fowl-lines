@@ -62,6 +62,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     fences: [],
     train: 0,
     puzzle: null,
+    pumpkins: [],
     events: [],
   };
 }
@@ -88,6 +89,7 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   tally: 0,
   dimUntil: 0,
   sits: 0,
+  rider: null,
 };
 
 /** The same for a raider. */

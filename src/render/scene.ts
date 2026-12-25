@@ -18,6 +18,7 @@ import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { isRiding } from "../game/stoker";
 import { needsSight } from "../game/trees";
 import { ringAt } from "../game/wind";
+import { hostOf } from "../game/wren";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
@@ -39,9 +40,11 @@ import { drawFlyway, drawInPen, drawWouldGo, type FencePen } from "./meadow";
 import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
+import { HEAVE, drawReady, drawRuns, drawWouldRoll, isHector, pumpkinThings } from "./pumpkins";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
 import { drawRider, drawStop, railwayThings } from "./railway";
 import { drawHaze, drawWhiff } from "./reek";
+import { drawAfterHim, drawOnBack, drawPerches, inHandSeat } from "./rider";
 import { HIM, drawHim, drawStartled, drawStops, type StrawGhost } from "./scarecrow";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
 import { drawArrows, drawTrying } from "./steps";
@@ -139,6 +142,8 @@ const BIRD_BOX: Record<Breed, Box> = {
   chick: { left: 33, right: 33, up: 67, down: 12 },
   goose: { left: 60, right: 58, up: 108, down: 12 },
   owl: { left: 40, right: 40, up: 92, down: 14 },
+  turkey: { left: 76, right: 54, up: 112, down: 12 },
+  wren: { left: 32, right: 32, up: 48, down: 8 },
 };
 /** The goose with her neck out or her wings up, and the owl with her wings spread. */
 const AWAY_BOX: Partial<Record<Breed, Box>> = {
@@ -168,6 +173,8 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
     if (b.act < 34 || (g.phase === "wave" && b.left > 0 && b.cd < 50)) return null;
   } else if (kind === "rusty") {
     if (b.act < 46) return null;
+  } else if (kind === "turkey") {
+    if (b.act < HEAVE) return null;
   } else if (kind === "tom") {
     if (b.act < 8) return null;
   } else if (FLOCK[kind].goes) {
@@ -226,6 +233,7 @@ function drawBird(ctx: Ctx, g: Game, b: Bird, view: View) {
   if (wet) drawPad(ctx, b.x, y + 2);
   if (b.sits) drawClutch(ctx, b, b.x, b.y - lift, view.tick, "back");
   const sprite = birdSprite(g, b, view);
+  if (isHector(b.kind)) drawReady(ctx, g, b);
   if (sprite) stamp(ctx, sprite, b.x, y, view.k, b.face < 0);
   else {
     const px = Math.round(b.x * view.k) / view.k;
@@ -365,9 +373,9 @@ function raiderSprite(r: Raider, pose: RaiderPose, shift: number): Sprite | null
   const flyer = kind === "hawk" || !!flap;
   const frame = kind === "hawk" ? frameAt(pose.tick * 0.12, GLIDES) : frameAt(flap ? pose.tick * flap : pose.stride, STRIDES);
   const bucket = kind === "bucket" && pose.bucket > 0 ? Math.max(1, Math.round(pose.bucket * 8)) : 0;
-  // Which bird a raccoon has, in the same four bits.
+  // Which bird a raccoon has, in the same five bits.
   const armful = pose.bird ? BIRD_IDS.indexOf(pose.bird) + 1 : 0;
-  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 16 + (pose.loot || pose.curl ? 1 : bucket || armful)) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
+  const key = RAIDER + ((((RAIDER_IDS.indexOf(kind) * 64 + frame) * 32 + (pose.loot || pose.curl ? 1 : bucket || armful)) * 2 + (pose.flash ? 1 : 0)) * 2 + (shift ? 1 : 0));
   const had = findSprite(key);
   if (had) return had;
   const z = SIZE[kind].z * RAIDER_SCALE;
@@ -523,10 +531,13 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
 function drawRings(ctx: Ctx, g: Game, view: View) {
   const { tick, ghost, fire } = view;
   const among = (kind: FlockId) => (YARDS[g.map].trees?.length && needsSight(kind) ? g.map : undefined);
-  const chosen = birdOf(g, view.selected);
+  const picked = birdOf(g, view.selected);
+  // Wren has no reach of her own, only her bird's.
+  const chosen = picked && (hostOf(g, picked) ?? picked);
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
-    if (reach) {
+    if (isHector(chosen.kind)) drawRuns(ctx, g.map, chosen, chosen.s, tick);
+    else if (reach) {
       const { x, y } = ringAt(g, chosen, reach);
       drawReach(ctx, x, y, reach, true, tick, among(chosen.kind));
     }
@@ -548,12 +559,14 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   if (ghost?.show) {
     const { kind, spot } = ghost;
     const { reach } = reachOf(g, kind, spot, view.moving);
-    if (reach) {
+    if (isHector(kind)) drawWouldRoll(ctx, g, kind, spot, tick, view.moving);
+    else if (reach) {
       const { x, y } = ringAt(g, { kind, x: spot.x, y: spot.y }, reach);
       drawReach(ctx, x, y, reach, spot.ok, tick, among(kind));
     }
   }
   if (ghost) drawWouldBe(ctx, g, ghost, tick, view.moving);
+  if (ghost && FLOCK[ghost.kind].ground === "back") drawPerches(ctx, g, tick, view.moving);
   drawBackDoor(ctx, g);
   drawRoute(ctx, g);
   drawFlight(ctx, g);
@@ -595,6 +608,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       // One being moved is still there until she is put down, but only just.
       if (b === view.moving) ctx.globalAlpha = 0.35;
       drawBird(ctx, g, b, view);
+      drawOnBack(ctx, g, b, view);
       ctx.globalAlpha = 1;
       if (tide) drawSoaked(ctx, g, b, tide, tick);
     });
@@ -604,6 +618,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       if (z.id === view.selected) drawHearthRing(ctx, z);
       drawBrazier(ctx, z, tick);
     });
+  things.push(...pumpkinThings(ctx, g));
   things.push(...gateThings(ctx, g, view.now));
   things.push(...cropThings(ctx, g, k, tick, view.now, washOf(g.map, isOn(g, "moon"))));
   things.push(...windThings(ctx, g, tick));
@@ -628,6 +643,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     else
       add(r.y + (isFlying(g, r) || r.leap ? 400 : 0), () => {
         drawRaiderAt(ctx, g, r, view);
+        if (r.bird) drawAfterHim(ctx, r, tick);
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);
       });
   }
@@ -668,8 +684,9 @@ function drawInHand(ctx: Ctx, g: Game, view: View, said: ReturnType<typeof drawH
     ctx.globalAlpha = spot.ok ? 0.85 : 0.5;
     const post = kind === "owl" ? POST : 0;
     if (def.goes) drawHome(ctx, { kind, out: null }, spot.x, spot.y - lift, k, "back");
-    ctx.translate(spot.x, spot.y - lift - post);
-    ctx.scale(BIRD_SCALE * def.size, BIRD_SCALE * def.size);
+    const seat = def.ground === "back" ? inHandSeat(g, spot) : { x: spot.x, y: spot.y - lift - post, face: 1 };
+    ctx.translate(seat.x, seat.y);
+    ctx.scale(seat.face * BIRD_SCALE * def.size, BIRD_SCALE * def.size);
     drawChicken(ctx, def, idlePose(tick, 1), spot.ok ? undefined : flashPalette(def));
     ctx.restore();
     const says = spot.ok ? said?.says || reachOf(g, kind, spot, view.moving).note : spot.why;

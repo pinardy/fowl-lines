@@ -16,7 +16,7 @@ import { STRAWMAN } from "./Scarecrow";
 
 // The one line of help along the bottom of the yard: whatever matters most just now.
 
-const WHERE = { path: "on the path", water: "on the water", grass: "on the grass" };
+const WHERE = { path: "on the path", water: "on the water", grass: "on the grass", back: "on another bird" };
 
 /** The round by which nobody needs telling what the ring round the gate means. */
 const LEARNT = 5;
@@ -55,6 +55,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
   if (fencing && !kind) return g.fences.length ? "" : "Draw fences on the grass. Raiders have to go round them.";
+  if (kind && moving && FLOCK[kind].ground === "back") return `Put ${himOrHer(kind)} on another bird. It costs nothing.`;
   if (kind && moving && g.way === "field") return `Put ${himOrHer(kind)} down anywhere${FLOCK[kind].ground === "path" ? " on the path" : ""}. It costs nothing.`;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;

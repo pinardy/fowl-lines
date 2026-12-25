@@ -7,6 +7,7 @@ import { EGGS_BACK, LEG, legCorn } from "./legs";
 import { dice } from "./market";
 import { MAX_EGGS } from "./mischief";
 import { restat } from "./restat";
+import { withRiders } from "./state";
 import { BOUNDS, YARDS } from "./yards";
 
 // The long season: nine yards in a row, easy ones first, ten rounds in each. They are not the same nine every time. Which rounds they are is in legs.ts.
@@ -53,7 +54,7 @@ export const isOver = (g: Game): boolean => !!g.season && g.phase === "won" && n
 export const eggsNext = (g: Game): number => Math.min(MAX_EGGS, g.eggs + EGGS_BACK);
 
 /** Everybody there is, and whoever came along if she was never put down. */
-const flockOf = (g: Game): Bird[] => (g.guest ? [...g.towers, g.guest] : g.towers);
+const flockOf = (g: Game): Bird[] => withRiders(g.guest ? [...g.towers, g.guest] : g.towers);
 
 /** The next leg, for one that has been won, with the bird of this number, or nobody. */
 export function nextLeg(g: Game, id: number, seed: number): Game {
@@ -73,7 +74,8 @@ export function canStand(map: number, kind: FlockId): boolean {
   let any = stands.get(key);
   if (any === undefined) {
     const g = newGame(map);
-    any = false;
+    // Wren goes wherever there is somebody else.
+    any = FLOCK[kind].ground === "back";
     for (let x = BOUNDS.x0; x <= BOUNDS.x1 && !any; x += 12) for (let y = BOUNDS.y0; y <= BOUNDS.y1 && !any; y += 12) any = spotFor(g, kind, x, y).ok;
     stands.set(key, any);
   }

@@ -16,6 +16,7 @@ import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "
 import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
+import { rollPumpkins } from "./pumpkins";
 import { putBack } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
@@ -140,6 +141,7 @@ export function step(g: Game) {
   moveRaiders(g);
   runBirds(g);
   moveShots(g);
+  rollPumpkins(g);
   clearAway(g);
   if (isPromoted(g.towers)) restat(g);
   // The last egg is not lost while the thief who has it can still be caught.

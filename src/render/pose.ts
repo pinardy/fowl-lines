@@ -10,6 +10,7 @@ import { HZ } from "../game/rounds";
 import { MAKING_OFF } from "../game/sea";
 import { isOnWing, isUnder } from "../game/state";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
+import { HEAVE, heavePose, strut } from "./pumpkins";
 import { awayPose } from "./sorties";
 import { SIZE, STILL, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 
@@ -143,6 +144,8 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
     case "goose":
     case "owl":
       return awayPose(b, base);
+    case "turkey":
+      return b.act < HEAVE ? heavePose(base, b.act) : strut(base, tick, b.id);
     default: {
       const long = throwTicks(b);
       return b.act < long ? throwPose(b.kind, base, 1 - b.act / long) : base;

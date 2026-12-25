@@ -36,6 +36,8 @@ interface Props {
 
 /** Where the side panel is narrow, this many kinds can still be made out. Of more than that all but one are shown, and then how many more there are. */
 const MOST = 6;
+/** And on a small phone, where the button for sending by itself is beside them. */
+const FEWER = 5;
 
 /** The bottom of the side panel: who is next, the button that sends them, and how fast it all goes. */
 export const Send = memo(function Send({ coming, wind, last, heads, phase, left, pay, early, whyNot, armed, speed, auto, onSend, onEarly, onSpeed, onAuto }: Props) {
@@ -44,6 +46,7 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
   const piece = ahead ? coming : null;
   const says = `${ahead ? "Next" : "Now"}: ${[...(piece ? [SET_PIECES[piece].name] : []), ...(wind ? [`wind blowing ${wind}`] : []), ...heads.map(([kind, n]) => `${RAIDERS[kind].name} ${n}`)].join(", ")}`;
   const rest = heads.length > MOST ? heads.slice(MOST - 1).reduce((sum, [, n]) => sum + n, 0) : 0;
+  const tight = heads.length > FEWER ? heads.slice(FEWER - 1).reduce((sum, [, n]) => sum + n, 0) : 0;
   return (
     <div className="send">
       <div className={`next${heads.length > 3 ? " many" : ""}${busy && armed ? " armed" : ""}`} role="img" aria-label={says}>
@@ -66,12 +69,13 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
           !wind && <span>{ahead ? "Next" : "Now"}</span>
         )}
         {heads.map(([kind, n], i) => (
-          <div key={kind} className={`${RAIDERS[kind].boss ? "boss" : ""}${rest && i >= MOST - 1 ? " extra" : ""}`} title={RAIDERS[kind].name}>
+          <div key={kind} className={`${RAIDERS[kind].boss ? "boss" : ""}${rest && i >= MOST - 1 ? " extra" : ""}${tight && i >= FEWER - 1 ? " squeezed" : ""}`} title={RAIDERS[kind].name}>
             <RaiderPicture kind={kind} w={60} h={42} />
             <b>{n}</b>
           </div>
         ))}
         {rest > 0 && <em className="rest">{`+${rest}`}</em>}
+        {tight > 0 && <em className="rest tight">{`+${tight}`}</em>}
       </div>
       <div className="send-row">
         {busy ? (
@@ -123,9 +127,10 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
           <b>{speed}×</b>
         </button>
       </div>
-      <button className={`auto${auto ? " on" : ""}`} onClick={onAuto} aria-pressed={auto}>
+      <button className={`auto${auto ? " on" : ""}`} onClick={onAuto} aria-pressed={auto} aria-label="Send the next round by itself">
         <Icon name="auto" size={15} />
-        <span>
+        <span className="word">Auto</span>
+        <span className="said">
           <span className="long">Send the next round by itself</span>
           <span className="short">Auto-send</span>
           {": "}

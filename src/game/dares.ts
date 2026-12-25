@@ -29,7 +29,7 @@ interface Def {
 }
 
 /** Nobody else is ever left to sleep: the rest do something for the others, or go off for a walk. */
-const SLEEPERS: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "ziggy", "duke"];
+const SLEEPERS: readonly FlockId[] = ["henrietta", "pip", "clover", "puddles", "ziggy", "duke", "turkey"];
 /** The share of the flock, by what has been spent on it, that can be spared. Less would not be missed. */
 const MISSED = 0.08;
 const SPARED = 0.4;

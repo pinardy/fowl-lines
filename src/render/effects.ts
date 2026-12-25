@@ -5,6 +5,7 @@ import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { lastEaten, scrapsOf } from "./beds";
 import type { Particles } from "./particles";
+import { PUMPKIN_BITS } from "./turkey-wren";
 import { showTrick } from "./tricks";
 
 // What each thing that happens looks like.
@@ -89,6 +90,20 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         break;
       case "trick":
         showTrick(p, e);
+        break;
+      case "roll":
+        p.dust(e.x, e.y, soil, e.big ? 12 : 6);
+        break;
+      case "bowl":
+        p.spark(e.x, e.y, e.big ? 13 : 8);
+        p.shards(e.x, e.y, PUMPKIN_BITS, 2, 2.2);
+        break;
+      case "splat":
+        p.shards(e.x, e.y - 8, PUMPKIN_BITS, e.big ? 22 : 11, e.big ? 4 : 3);
+        p.dust(e.x, e.y, soil, 5);
+        break;
+      case "hop":
+        p.feathers(e.x, e.y - 44, FLOCK.wren.colors.body, 4, 1.6);
         break;
       case "spared":
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);

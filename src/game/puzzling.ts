@@ -6,6 +6,7 @@ import { NEST, puzzleOf, yardOf, type Puzzle } from "./puzzles";
 import { restat } from "./restat";
 import { standing } from "./scarecrow";
 import { birdOf } from "./state";
+import { flyOff, hopOff } from "./wren";
 
 // Setting a puzzle up, and what can be done in one that cannot be done in a yard: before the raiders are sent, whatever
 // the player has put down can be taken up again, and it is as if it had never been.
@@ -34,6 +35,9 @@ export function pickUp(g: Game, id: number): boolean {
   if (!canPickUp(g, id)) return false;
   const b = birdOf(g, id);
   if (b) {
+    // A Wren goes to somebody else, or is taken up as well.
+    if (b.rider && !flyOff(g, b) && !pickUp(g, b.rider.id)) return false;
+    hopOff(g, b);
     g.towers = g.towers.filter((t) => t !== b);
     g.corn += b.spent;
     if (!puzzleOf(g)?.shop?.includes(b.kind)) g.puzzle!.hand.push(b.kind);
