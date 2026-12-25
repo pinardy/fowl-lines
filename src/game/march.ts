@@ -26,6 +26,7 @@ import { gripsOn } from "./sorties";
 import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
 import { sup } from "./supper";
 import { stray } from "./strays";
+import { tickWicket } from "./wicket";
 import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
 
@@ -115,6 +116,7 @@ function arrive(g: Game, r: Raider) {
 
 export function moveRaiders(g: Game) {
   tickGate(g);
+  tickWicket(g);
   const toms = g.towers.filter((b) => b.kind === "tom");
   const grips = gripsOn(g);
   const up = isUp(g);

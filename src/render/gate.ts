@@ -1,4 +1,4 @@
-import type { Game } from "../game/types";
+import type { Game, Path } from "../game/types";
 import { isCharging } from "../game/billhook";
 import { LONG, SHORT, forkOf } from "../game/fork";
 import { HOLDS, JAMMED, freshGate } from "../game/gate";
@@ -75,7 +75,7 @@ function leaf(ctx: Ctx, turn: number) {
     }
 }
 
-function post(ctx: Ctx, x: number, y: number) {
+export function post(ctx: Ctx, x: number, y: number) {
   oval(ctx, x, y + 2, 9, 4, "rgba(20,8,2,0.25)");
   ctx.fillStyle = "#6b4426";
   ctx.fillRect(x - 5, y - 36, 10, 38);
@@ -143,11 +143,8 @@ function sign(ctx: Ctx, g: Game, x: number, y: number) {
 /** How far up from its foot the middle of the sign is drawn. */
 export const SIGN_UP = 8;
 
-/** Arrows along the first stretch of whichever way is open, under everybody's feet. Billhook has a red ring round the gate for as long as he has it in mind. */
-export function drawWayOpen(ctx: Ctx, g: Game, tick: number) {
-  if (!g.gate) return;
-  const path = pathOf(g.map, g.gate.way);
-  const from = forkOf(g.map)!.at + 78;
+/** A few arrows on the ground, creeping along a path from one place on it. */
+export function arrowsAlong(ctx: Ctx, path: Path, from: number, tick: number) {
   const creep = calm.matches ? 0 : (tick * 0.4) % 34;
   ctx.fillStyle = CREAM;
   for (let i = 0; i < 4; i++) {
@@ -164,6 +161,12 @@ export function drawWayOpen(ctx: Ctx, g: Game, tick: number) {
     ctx.restore();
   }
   ctx.globalAlpha = 1;
+}
+
+/** Arrows along the first stretch of whichever way is open, under everybody's feet. Billhook has a red ring round the gate for as long as he has it in mind. */
+export function drawWayOpen(ctx: Ctx, g: Game, tick: number) {
+  if (!g.gate) return;
+  arrowsAlong(ctx, pathOf(g.map, g.gate.way), forkOf(g.map)!.at + 78, tick);
   if (!g.raiders.some(isCharging)) return;
   const at = YARDS[g.map].gate!;
   ctx.strokeStyle = "rgba(181,57,44,0.8)";

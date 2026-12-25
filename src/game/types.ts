@@ -322,6 +322,28 @@ export interface Yard {
   tip?: string;
   /** In the open: which of the lanes is only for what flies. */
   air?: number;
+  /** In the open: the gate, if there is one among the fences. */
+  wicket?: Wicket;
+}
+
+/** What there is to put down in an open field besides fences (see kit.ts), and one of them where it is. */
+export type KitId = "pond" | "mud" | "hay" | "gate";
+export interface Laid extends Point {
+  kind: KitId;
+}
+
+/** Of the two ways through an open field with a gate in it: how far along both they part, how far along the open one the gate is, and how far from the henhouse they meet again (see twoways.ts). */
+export interface TwoWays {
+  at: number;
+  gate: number;
+  meets: number;
+}
+
+/** The gate in an open field, by the middle of it: whether it goes across and not down, how long the way is with it shut and with it open, and the two ways, or null if it makes no difference. */
+export interface Wicket extends Point {
+  flat: boolean;
+  long: readonly [shut: number, open: number];
+  ways: TwoWays | null;
 }
 
 /** A path worked out as points an even step apart. */
@@ -736,6 +758,9 @@ export interface Game {
   lately: { left: number; out: number; took: number };
   /** The fences that are up in an open field, by number (see openfield.ts). */
   fences: number[];
+  /** What else has been put down in one, and how the gate there is, if that is part of it: open or shut, and the ticks until it can be swung again (see wicket.ts). */
+  kit: Laid[];
+  wicket: { open: boolean; rest: number };
   /** Ticks into the railway's timetable, which goes round and round for as long as there is a round out. 0 where there is no railway. */
   train: number;
   /** Which puzzle this is, if it is one (see puzzles.ts). */

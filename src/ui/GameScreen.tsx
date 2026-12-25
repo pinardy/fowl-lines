@@ -22,6 +22,7 @@ import { headsIn, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { isOver, newSeason, nextLeg } from "../game/season";
 import { setPieceOf } from "../game/setpieces";
+import { hasWicket, swingWicket } from "../game/wicket";
 import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
@@ -36,6 +37,7 @@ import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
 import { useRobbed } from "./CornChip";
 import { FenceButton, useFences } from "./Fences";
+import { Tray, WicketButton } from "./Tray";
 import { GateButton } from "./Gate";
 import { Hatched, type Newcomer } from "./Clutch";
 import { DareCall, DareCard, useLook, type Outcome } from "./Dare";
@@ -352,7 +354,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // While the yard is stopped the gate goes over at once, and nobody goes by it until time moves.
   const swingGate = () => {
     unlockAudio();
-    if (g.gate && !swing(g)) sound("tick");
+    if ((g.gate && !swing(g)) || (hasWicket(g) && !swingWicket(g))) sound("tick");
     redraw();
   };
   const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : g.way === "field" ? newField(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
@@ -410,7 +412,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const afford = affordable(g) & ~full;
   const coming = !sheet && !placing && !fences.on && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing ? tricksIn(g) : [];
-  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on, hovered, armed, auto, met: store.met, picked: chosen });
+  const hint = sheet ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, met: store.met, picked: chosen });
   const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing || fences.on);
   return (
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>
@@ -450,9 +452,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
+      {!placing && !fences.on && <WicketButton g={g} onSwing={swingGate} />}
       {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
-      <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>
-        {chosen ? (
+      <aside className={`side${fences.on || chosen || fire || quarry || straw ? " picked" : ""}`}>
+        {fences.on ? (
+          <Tray g={g} tool={fences.tool} onTile={fences.onTile} onDone={() => fences.set(false)} />
+        ) : chosen ? (
           <BirdPanel
             g={g}
             t={chosen}

@@ -60,6 +60,8 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     dares: 0,
     lately: { left: 0, out: 0, took: 0 },
     fences: [],
+    kit: [],
+    wicket: { open: false, rest: 0 },
     train: 0,
     puzzle: null,
     events: [],

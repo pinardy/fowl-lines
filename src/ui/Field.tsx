@@ -3,7 +3,8 @@ import { newField } from "../game/fencing";
 import { FIELD_ROUNDS } from "../game/legs";
 import { fenceBetween, fieldWith } from "../game/openfield";
 import { revive } from "../game/revive";
-import type { FlockId } from "../game/types";
+import type { FlockId, Laid } from "../game/types";
+import { drawGate } from "../render/kit";
 import { drawBirdPicture, drawRaiderPicture } from "../render/pose";
 import { GameScreen } from "./GameScreen";
 import { YardPicture } from "./Pictures";
@@ -13,26 +14,29 @@ import type { WayProps } from "./ways";
 // The open field: its card on the title, and the screen it is played on, which is a yard's. What is different about it is
 // in Fences.tsx.
 
-/** For its card on the title: some fences somebody might have put up, and who might be standing by them. Only the middle of it shows. */
-const line = (col: number, top: number) => [0, 1, 2, 3].map((i) => fenceBetween([col, top + i], [col, top + i + 1]));
-const SOME = [...line(5, 1), ...line(4, 0), ...line(2, 1)];
+/** For its card on the title: what somebody might have put down, and who might be standing by it. Only the middle of it shows, and not much of that. */
+const SOME = [0, 2, 3].map((i) => fenceBetween([4, i], [4, i + 1]));
+const MORE: Laid[] = [
+  { kind: "gate", x: 575, y: 258 },
+  { kind: "mud", x: 560, y: 630 },
+  { kind: "hay", x: 430, y: 520 },
+];
 const BY_THEM: readonly [FlockId, number, number][] = [
-  ["henrietta", 752, 350],
-  ["ziggy", 385, 520],
-  ["dot", 752, 560],
+  ["henrietta", 430, 500],
 ];
 function standBy(ctx: CanvasRenderingContext2D) {
+  drawGate(ctx, { ...MORE[0], flat: false }, 0);
   for (const [kind, x, y] of BY_THEM) {
     ctx.save();
     ctx.translate(x, y);
     drawBirdPicture(ctx, kind, 1.5);
     ctx.restore();
   }
-  ctx.translate(640, 400);
-  drawRaiderPicture(ctx, "fox", 1.5);
+  ctx.translate(640, 268);
+  drawRaiderPicture(ctx, "fox", 1.2);
 }
 
-export const FieldPicture = () => <YardPicture map={fieldWith(SOME) ?? fieldWith([])!} w={280} over={standBy} />;
+export const FieldPicture = () => <YardPicture map={fieldWith(SOME, MORE) ?? fieldWith([])!} w={280} over={standBy} />;
 
 /** How far one has been held, or how far along the one that is waiting is. */
 export function fieldLine({ field, open }: Store): string {
