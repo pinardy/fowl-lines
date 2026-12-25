@@ -265,8 +265,34 @@ const CROSSROADS: Plan = {
   boss: "billhook",
 };
 
+/** Kitchen Garden: slow, hungry ones, who would all stop for a carrot, and moles and rooks, who go straight by. */
+const KITCHEN_GARDEN: Plan = {
+  own: {
+    3: [["weasel", 4, 1.4], ["fox", 8, 1, 4]],
+    4: [["fox", 10, 0.8], ["weasel", 5, 1.2, 6]],
+    5: [["mole", 3, 2.4], ["fox", 11, 0.8, 3]],
+    6: [["bucket", 4, 2], ["mole", 4, 2, 3], ["fox", 6, 0.8, 7]],
+    7: [["hedgehog", 3, 3], ["fox", 12, 0.7, 2]],
+    8: [["badger", 3, 4], ["mole", 2, 2, 2], ["weasel", 8, 0.7, 5]],
+    9: [["rook", 3, 2.4], ["hedgehog", 4, 2.2, 2], ["fox", 11, 0.6, 7]],
+    10: [["sow", 1, 1], ["bucket", 7, 1.2, 3], ["fox", 12, 0.5, 8]],
+    11: [["badger", 5, 2.4], ["weasel", 8, 0.8, 5]],
+    12: [["magpie", 10, 0.7], ["hedgehog", 7, 1.5, 3], ["bucket", 5, 1.2, 6]],
+    13: [["badger", 6, 2, 3], ["mole", 7, 1.3], ["hawk", 3, 1.8, 6]],
+    14: [["sow", 3, 4.5], ["weasel", 10, 0.7, 3], ["hedgehog", 5, 1.8, 6]],
+    15: [["stoat", 4, 2], ["badger", 8, 1.6, 2], ["fox", 14, 0.5, 6]],
+    16: [["wolf", 5, 2.4], ["mole", 8, 1.1, 2], ["bucket", 10, 0.9, 5]],
+    // The pigs have found the gate open.
+    24: [["sow", 8, 2.6], ["hedgehog", 12, 1.2, 2], ["badger", 10, 1.6, 6], ["mole", 8, 1.2, 4]],
+  },
+  swap: { wolf: ["wolf", 0.85], magpie: ["rook", 0.25], hawk: ["hawk", 0.5], hedgehog: ["hedgehog", 1.5], skunk: ["badger", 0.8], fox: ["fox", 0.4], weasel: ["weasel", 0.35], mole: ["mole", 0.4], bucket: ["bucket", 0.6] },
+  share: 0.95,
+  bosses: 0.8,
+  boss: "burdock",
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS, KITCHEN_GARDEN];
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

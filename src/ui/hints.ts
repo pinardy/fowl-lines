@@ -46,6 +46,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
 
 export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, picked }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
+  if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
   if (kind && moving) return `Put ${himOrHer(kind)} down anywhere dry. It costs nothing.`;
@@ -64,6 +65,7 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, p
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
+  if (busy && g.raiders.some((r) => r.kind === "burdock" && r.goal >= 0)) return "The more Burdock eats, the faster he goes.";
   if (busy && g.gate?.worn && g.round < LEARNT) return "The gate is worn out. Shut it again when the ring is full.";
   if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
   if (picked?.sits) return "She throws at half speed until the egg hatches.";

@@ -3,6 +3,7 @@ import { FLOCK } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
+import { lastEaten, scrapsOf } from "./beds";
 import type { Particles } from "./particles";
 import { showTrick } from "./tricks";
 
@@ -232,6 +233,17 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.word(e.x, e.y - 58, "Stuck!", "#f6a08e", 24);
         p.shards(e.x + 62, e.y - 14, [CREAM, "#94643a"], 12, 3.4);
         p.thump(e.x + 62, e.y, 44, soil);
+        break;
+      case "munch": {
+        const { x, y } = lastEaten(g, e);
+        p.shards(x, y - 8, [...scrapsOf(g, e)], 6, 2.6);
+        break;
+      }
+      case "bare":
+        p.dust(e.x, e.y, soil, 10);
+        break;
+      case "gobbled":
+        p.word(e.x, e.y - 118, "Faster!", "#f6a08e", 24);
         break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);

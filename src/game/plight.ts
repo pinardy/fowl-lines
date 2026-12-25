@@ -5,7 +5,7 @@ import { isUp, isWading } from "./river";
 import { isAloft, isUnder, onFoot } from "./state";
 
 /** What has become of a raider just now, for its panel. */
-export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding" | "aloft" | "curled" | "over";
+export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding" | "aloft" | "curled" | "over" | "eating";
 
 export function plightOf(g: Game, r: Raider): Plight[] {
   const walks = onFoot(g, r);
@@ -21,6 +21,7 @@ export function plightOf(g: Game, r: Raider): Plight[] {
     ["aloft", isAloft(g, r)],
     ["curled", isCurled(g, r)],
     ["over", isOver(g, r)],
+    ["eating", r.table >= 0],
   ];
   return all.filter(([, so]) => so).map(([what]) => what);
 }

@@ -30,6 +30,7 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 11: "lamps", 17: "cart", 22: "lamps", 27: "cart" },
   // Which way the cart goes is up to the gate as well.
   { 8: "cart", 16: "cart", 19: "fog", 23: "moon", 27: "cart" },
+  { 11: "cart", 19: "fog", 23: "moon", 27: "cart" },
 ];
 
 /** What is different about a round of a yard, if anything is. After the last round written down they go on in the same order. */

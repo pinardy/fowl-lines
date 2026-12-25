@@ -208,6 +208,9 @@ export function toughness(round: number): number {
 /** Corn for holding a round. */
 export const roundPay = (round: number): number => 40 + round * 4;
 
+/** And for each vegetable bed with nothing eaten, in a yard that has them (see beds.ts). */
+export const bedPay = (round: number): number => 8 + Math.round(round * 1.2);
+
 /** The kinds of raider in a round of a yard, in the order they turn up. */
 export function kindsIn(map: number, round: number): RaiderId[] {
   return [...groupsIn(map, round)]

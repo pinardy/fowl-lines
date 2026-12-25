@@ -46,6 +46,7 @@ export type RaiderId =
   | "wolf"
   | "reynard"
   | "bruin"
+  | "burdock"
   | "heron"
   | "moth"
   | "lynx"
@@ -242,6 +243,16 @@ export interface Glaze extends Mud {
   until: number;
 }
 
+/** What grows in a kitchen garden. */
+export type Crop = "cabbage" | "strawberry" | "pumpkin" | "carrot" | "bean";
+
+/** A vegetable bed, by its middle, with this many plants across and down (see beds.ts). */
+export interface Bed extends Point {
+  crop: Crop;
+  across: number;
+  down: number;
+}
+
 /** A tree: the foot of its trunk, and how far from that its lower branches are in the way of a throw. */
 export interface Tree extends Point {
   r: number;
@@ -285,6 +296,8 @@ export interface Yard {
   loft?: number;
   /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
   gate?: Point & { post: number };
+  /** What is grown there, in the order the path goes by. */
+  beds?: Bed[];
   /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
   scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
@@ -450,6 +463,9 @@ export interface Raider extends Point {
   beak: number;
   /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
   balk: number;
+  /** The vegetable bed it is eating from, or -1, and how many mouthfuls it has had. For Burdock, how many whole beds (see supper.ts). */
+  table: number;
+  fed: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -559,7 +575,9 @@ export type GameEvent =
   | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
   | { t: "dash" | "won" | "lost" }
   /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
-  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number };
+  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number }
+  /** A plant has been eaten, and then the last one in a bed. Burdock has had a whole bed to himself. */
+  | { t: "munch" | "bare" | "gobbled"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -656,6 +674,8 @@ export interface Game {
   gift: FlockId | null;
   /** The scarecrow, in any yard with room for him. */
   scarecrow: Scarecrow | null;
+  /** How many plants are left in each vegetable bed, in the order the yard has them. */
+  beds: number[];
   events: GameEvent[];
 }
 
