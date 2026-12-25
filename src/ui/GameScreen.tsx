@@ -9,7 +9,9 @@ import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newField } from "../game/fencing";
 import { newGame } from "../game/fresh";
 import { swing } from "../game/gate";
-import { inDark, onBale } from "../game/ground";
+import { relieve } from "../game/cuckoo";
+import { inDark } from "../game/ground";
+import { onHay } from "../game/hay";
 import { sit } from "../game/hatch";
 import { halved } from "../game/honours";
 import { birdCost, canBuy, pricesIn, takePerk } from "../game/market";
@@ -36,6 +38,7 @@ import { BirdPanel } from "./BirdPanel";
 import { BrazierPanel, FIRE } from "./Brazier";
 import { useRobbed } from "./CornChip";
 import { FenceButton, useFences } from "./Fences";
+import { CuckooEggs } from "./CuckooEggs";
 import { GateButton } from "./Gate";
 import { Hatched, type Newcomer } from "./Clutch";
 import { DareCall, DareCard, useLook, type Outcome } from "./Dare";
@@ -355,6 +358,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     if (g.gate && !swing(g)) sound("tick");
     redraw();
   };
+  // Nor does a cuckoo's egg wait for time to move.
+  const takeEgg = (id: number) => {
+    unlockAudio();
+    relieve(g, id);
+    redraw();
+  };
   const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : g.way === "field" ? newField(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
   const freeze = () => {
     unlockAudio();
@@ -416,6 +425,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>
       <canvas ref={canvas} className={`field${placing || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
       {frozen && <div className="frost" />}
+      {!placing && <CuckooEggs g={g} onTap={takeEgg} />}
       <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
         <FenceButton
           g={g}
@@ -457,7 +467,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
             g={g}
             t={chosen}
             dark={inDark(g, chosen)}
-            hay={onBale(g.map, chosen)}
+            hay={onHay(g, chosen)}
             bank={onBank(g.map, chosen)}
             corn={g.corn}
             keeps={keeps}

@@ -267,7 +267,9 @@ describe("the rounds they come in", () => {
     expect(firstRound("piglet", 0)).toBe(firstRound("sow", 0));
     const fresh = RAIDER_ORDER.filter((kind) => kind !== "piglet").flatMap((kind) => firstRound(kind, 0) ?? []);
     expect(new Set(fresh).size).toBe(fresh.length);
-    expect(fresh).toEqual([...fresh].sort((a, b) => a - b));
+    // The last three to come to the farm took their turns among the others, and are not in the order they are met in.
+    const older = RAIDER_ORDER.filter((kind) => !["piglet", "ferret", "goat", "cuckoo"].includes(kind)).flatMap((kind) => firstRound(kind, 0) ?? []);
+    expect(older).toEqual([...older].sort((a, b) => a - b));
     for (let round = 1; round <= ROUNDS + 40; round++) {
       expect(kindsIn(0, round)).not.toContain("piglet");
       expect(queueFor(0, round, 0).some((r) => r.kind === "piglet")).toBe(false);

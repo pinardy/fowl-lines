@@ -1,8 +1,10 @@
 import type { Bird, Game, Raider, Stats } from "./types";
 import { closest } from "./aim";
+import { isBelow } from "./burrows";
 import { curlUp, prickly, tipOver } from "./hedgehog";
 import { STARS, starsOf } from "./hands";
 import { halved } from "./honours";
+import { shoo } from "./hay";
 import { recover } from "./mischief";
 import { enrage } from "./lynx";
 import { heightOf, knockOff } from "./loft";
@@ -39,7 +41,7 @@ export const pays = (g: Game, r: Raider): number =>
   r.risen ? 0 : halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r));
 
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
-  if (r.hp <= 0 || dmg <= 0) return;
+  if (r.hp <= 0 || dmg <= 0 || isBelow(r)) return;
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
   dmg *= litShare(g, r) * prickly(g, r, how.under);
   if (r.bucket > 0 && !how.through) {
@@ -79,7 +81,9 @@ const heels = (r: Raider): number => Math.min(1, HEELS / Math.max(1, r.shoved));
 
 /** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
 export function shove(g: Game, r: Raider, by: number) {
+  if (isBelow(r)) return;
   tipOver(g, r);
+  shoo(r);
   if (r.dash > 0) return;
   by *= (RAIDERS[r.kind].boss ? 0.25 : 1) * heels(r);
   r.d = pushedBack(g, r, by);
@@ -92,14 +96,14 @@ export function show(g: Game, r: Raider, secs: number) {
 }
 
 export function stun(g: Game, r: Raider, secs: number) {
-  if (secs <= 0) return;
+  if (secs <= 0 || isBelow(r)) return;
   const share = RAIDERS[r.kind].boss ? 0.4 : 1;
   r.stunUntil = Math.max(r.stunUntil, g.tick + Math.round(secs * share * HZ));
 }
 
 /** Honey on its feet. A boss is slowed half as much, and not at all while he is running. */
 export function stick(g: Game, r: Raider, s: Pick<Stats, "slow" | "slowFor" | "sting" | "swarm">) {
-  if (r.dash > 0 || overHoney(g, r)) return;
+  if (r.dash > 0 || overHoney(g, r) || isBelow(r)) return;
   r.slow = Math.max(r.slowUntil > g.tick ? r.slow : 0, RAIDERS[r.kind].boss ? s.slow * 0.5 : s.slow);
   r.slowUntil = g.tick + Math.round(s.slowFor * HZ);
   r.sting = Math.max(r.sting, s.sting);
@@ -128,7 +132,7 @@ export function blast(g: Game, x: number, y: number, radius: number, dmg: number
 
 /** Rusty lets everything within `range` have it. Returns whether anything was there to hear him. */
 export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
-  const near = g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= range);
+  const near = g.raiders.filter((r) => r.hp > 0 && !isBelow(r) && Math.hypot(r.x - b.x, r.y - b.y) <= range);
   for (const r of near) {
     shove(g, r, knock);
     stun(g, r, b.s.stun * heels(r));

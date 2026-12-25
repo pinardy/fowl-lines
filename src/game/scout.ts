@@ -4,7 +4,7 @@ import { legRounds, lastRound, ownRound } from "./legs";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
-import { YARDS } from "./yards";
+import { YARDS, isField } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -148,6 +148,9 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  ferret: { text: "Goes under from hole to hole. Guard the far one.", bring: ["tom", "goose", "clover"], ahead: 1 },
+  goat: { text: "Eats a hay bale, unless you see her off in time.", bring: ["duke", "rusty", "goose"], ahead: 1 },
+  cuckoo: { text: "Her egg keeps a chicken from throwing. Tap it off.", bring: ["dot", "owl", "ziggy"], ahead: 1 },
   whitewolf: {
     text: "The last boss. He freezes the path behind him, and the others slide in fast. Braziers melt it, and a stun stops his howl.",
     bring: ["ziggy", "duke", "rusty"],
@@ -163,7 +166,8 @@ const firsts = new Map<string, Map<RaiderId, number>>();
 /** The round each kind of raider is first seen in, in one yard, or in a leg of a season there. */
 function firstsIn(map: number, season: Season | null = null): Map<RaiderId, number> {
   const key = `${map}${season ? `:${legRounds(season)}` : ""}`;
-  let all = firsts.get(key);
+  // An open field has the same number again for other fences, and who comes hangs on what is in it.
+  let all = isField(map) ? undefined : firsts.get(key);
   if (all) return all;
   firsts.set(key, (all = new Map()));
   for (let round = lastRound({ season }); round >= 1; round--)

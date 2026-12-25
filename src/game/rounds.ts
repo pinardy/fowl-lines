@@ -1,5 +1,6 @@
 import type { Coming, RaiderId } from "./types";
 import { waysIn } from "./fork";
+import { withNewcomers } from "./newcomers";
 import { planFor, wolfPack, type Group } from "./plans";
 import { RAIDERS } from "./raiders";
 import { waysOpen } from "./sea";
@@ -194,7 +195,7 @@ function beyond(round: number): Group[] {
 
 /** What comes in a round of a yard. */
 function groupsIn(map: number, round: number): readonly Group[] {
-  const groups = planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round));
+  const groups = withNewcomers(map, round, planFor(map, round, round <= ROUNDS ? SCRIPT[round - 1] : beyond(round)));
   const piece = setPieceOf(map, round);
   if (piece === "moon") return wolfPack(groups, waysIn(map));
   // Later on there is not always anybody quick enough to catch a cart, so some foxes come for it.

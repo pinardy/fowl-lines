@@ -227,6 +227,8 @@ export interface Backdrop {
   lit?: { c: HTMLCanvasElement; lamps: string };
   /** And as the braziers have left it, in winter: see `thawedYard` in winter.ts. */
   thaw?: { c: HTMLCanvasElement; fires: string };
+  /** What goats have had out of the bales, and the pieces of ground that have been painted for that: see hay.ts. */
+  hay?: { now: string; bits: Map<string, HTMLCanvasElement> };
 }
 
 /** What a backdrop goes by, so that it is painted again when any of this changes. */

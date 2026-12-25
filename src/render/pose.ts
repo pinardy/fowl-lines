@@ -1,7 +1,9 @@
 import type { Bird, FlockId, Game, Raider, RaiderId, Rank } from "../game/types";
+import { HANGS, isBroody } from "../game/cuckoo";
 import { isAsleep } from "../game/dared";
 import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { isSitting } from "../game/moth";
+import { isGrazing } from "../game/goat";
 import { CURLED_FOR, OVER_FOR } from "../game/hedgehog";
 import { BUILDS } from "../game/beaver";
 import { SPREADS } from "../game/gale";
@@ -89,6 +91,8 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
   }
   // Her chin on her chest.
   if (isAsleep(g, b)) return { ...base, by: base.by - 2, hy: -5, hrot: 0.3, hx: 3, wing: -0.5, eye: "closed" };
+  // Very pleased with herself, and not looking at anybody.
+  if (isBroody(g, b)) return { ...base, by: base.by - 2, hy: -2, hrot: -0.12, wing: 0.1, wingExt: 1.1, eye: "happy" };
   switch (b.kind) {
     // Swelling up, about to go.
     case "pepper": {
@@ -157,7 +161,7 @@ export const rankOf = (b: Bird): Rank => (b.up[0] >= STEPS ? 3 : b.up[1] >= STEP
 const along = (left: number, all: number): number => (left <= 0 ? 0 : Math.min(1, (all - left + 1) / 9, left / 10));
 
 export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
-  const long = r.kind === "reynard" ? 54 : r.kind === "heron" ? 132 : r.kind === "beaver" ? BUILDS : r.kind === "gale" ? SPREADS : 72;
+  const long = r.kind === "reynard" ? 54 : r.kind === "heron" ? 132 : r.kind === "beaver" ? BUILDS : r.kind === "gale" ? SPREADS : r.kind === "cuckoo" ? HANGS : 72;
   return {
     stride: r.stride,
     bite: r.bite >= 0 ? r.bite / 48 : -1,
@@ -167,13 +171,13 @@ export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
     bucket: r.bucketMax ? r.bucket / r.bucketMax : 0,
     tick: tick + r.id * 7,
     under: isUnder(g, r),
-    loot: r.loot > 0 || r.beak > 0,
+    loot: r.loot > 0 || r.beak > 0 || (r.kind === "cuckoo" && !r.sated),
     away: r.face > 0,
     windup: r.windup > 0 ? 1 - r.windup / long : 0,
     dash: r.dash > 0 || !!r.leap || (r.kind === "barnacle" && r.off === MAKING_OFF),
     look: 0,
     bird: r.bird?.kind,
-    sits: isSitting(r),
+    sits: isSitting(r) || isGrazing(r),
     wild: r.wild,
     curl: along(r.curlUntil - g.tick, CURLED_FOR),
     over: along(r.overUntil - g.tick, OVER_FOR),

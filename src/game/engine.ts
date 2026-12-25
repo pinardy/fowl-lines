@@ -17,6 +17,8 @@ import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
 import { putBack } from "./raccoon";
+import { clearNests } from "./cuckoo";
+import { freshHay } from "./goat";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
@@ -179,6 +181,8 @@ function settle(g: Game) {
   if (clear) {
     g.shots.length = 0;
     g.fallen.length = 0;
+    freshHay(g);
+    clearNests(g);
     if (g.round === lastRound(g) && !g.onward) {
       g.phase = "won";
       g.medals = medalsFor(g);

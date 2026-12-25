@@ -1,7 +1,8 @@
 import type { Bird, FlockId, Game, PerkId, Raider } from "./types";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { BRAZIER, isWinter } from "./frost";
-import { HAY, onBale } from "./ground";
+import { HAY } from "./ground";
+import { onHay } from "./hay";
 import { halved } from "./honours";
 import { eggsOnce, lastRound, ownRound } from "./legs";
 import { MAX_EGGS } from "./mischief";
@@ -107,7 +108,7 @@ export function perkStats(g: Game, b: Bird) {
   if (!g.perks.length) return;
   const { s } = b;
   let pace = 1;
-  if (has(g, "hay") && onBale(g.map, b)) pace *= HAY_PACE;
+  if (has(g, "hay") && onHay(g, b)) pace *= HAY_PACE;
   if (has(g, "elbow") && isAlone(g, b)) pace *= ELBOW_PACE;
   if (has(g, "warm") && isWarm(g, b)) pace *= WARM_PACE;
   if (has(g, "friends") && b.friend) pace *= FRIEND_PACE;

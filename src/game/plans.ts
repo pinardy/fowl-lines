@@ -465,7 +465,7 @@ export function planFor(map: number, round: number, script: readonly Group[]): r
 }
 
 /** What some are worth on top of their own health: a bucket, five piglets, and spines. */
-const EXTRA: Partial<Record<RaiderId, number>> = { bucket: 8, sow: 25, hedgehog: 10 };
+const EXTRA: Partial<Record<RaiderId, number>> = { bucket: 8, sow: 25, hedgehog: 10, goat: 6 };
 
 /** A full moon: about as much trouble as the round would have been, but nearly all of it wolves, in packs, with foxes tagging along. */
 export function wolfPack(groups: readonly Group[], lanes: number): Group[] {

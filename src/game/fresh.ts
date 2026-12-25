@@ -62,6 +62,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     fences: [],
     train: 0,
     puzzle: null,
+    hay: [],
     events: [],
   };
 }
@@ -88,6 +89,7 @@ export const NEW_BIRD: Omit<Bird, "id" | "kind" | "x" | "y" | "up" | "face" | "s
   tally: 0,
   dimUntil: 0,
   sits: 0,
+  broody: 0,
 };
 
 /** The same for a raider. */
@@ -133,6 +135,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   fed: 0,
   struck: 0,
   swims: 0,
+  sated: false,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

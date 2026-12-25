@@ -4,6 +4,7 @@ import { FLOCK, canUpgrade, statsOf } from "./flock";
 import { friendStats, makeFriends } from "./friends";
 import { DARK, hayShare, inDark } from "./ground";
 import { handStats } from "./hands";
+import { onHay } from "./hay";
 import { hayOf, perkStats } from "./perks";
 
 /**
@@ -16,7 +17,7 @@ export function restat(g: Game) {
   // How far each of them reaches by herself, which is how far she can help.
   const reach = g.towers.map((b) => {
     b.s = statsOf(b.kind, b.up);
-    b.s.range *= hayShare(g.map, b, hayOf(g));
+    if (onHay(g, b)) b.s.range *= hayShare(g.map, b, hayOf(g));
     friendStats(g, b);
     perkStats(g, b);
     handStats(b);
