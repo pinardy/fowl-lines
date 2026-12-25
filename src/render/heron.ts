@@ -197,7 +197,7 @@ function routeFor(g: Game): (Crossing & { done: number }) | null {
   }
   const waiting = g.queue.find((c) => c.kind === "heron");
   if (waiting) return on(waiting.lane);
-  if (g.phase === "wave" || g.way === "fox") return null;
+  if (g.phase === "wave" || g.way === "fox" || g.way === "duel") return null;
   const next = ownRound(g, latestRound(g) + 1);
   const key = `${g.map}:${next}`;
   if (looked.key !== key) looked = { key, comes: kindsIn(g.map, next).includes("heron") };

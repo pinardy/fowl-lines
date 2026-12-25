@@ -1,7 +1,7 @@
 import type { Bird, Coming, FlockId, Game, Point, RaiderId } from "./types";
 import { sendRound, step } from "./engine";
 import { FLOCK } from "./flock";
-import { mend, mindGate, setOut } from "./foxflock";
+import { doTricks, mend, mindGate, setOut } from "./foxflock";
 import { newGame } from "./fresh";
 import { RAIDERS } from "./raiders";
 import { HZ, queueFor } from "./rounds";
@@ -19,6 +19,17 @@ import { YARDS, toHenhouse } from "./yards";
 export const RAIDS = 5;
 /** What there is to spend on each, before what the last one brought in. */
 const ALLOWED = [28, 40, 58, 84, 110];
+/** What sort of raiding it is. This is a night's; two players have their own (see duel.ts). */
+export interface Terms {
+  raids: number;
+  /** What there is to spend on each, before what the last one brought in. */
+  allowed: readonly number[];
+  /** For each raid, the raid of a night that it is like, which is what says who has turned up. */
+  like: readonly number[];
+  /** Corn for whoever looks after the flock, to begin with and after each raid. Then it is wide awake, and does its tricks. Null if it sees to itself. */
+  corn: readonly number[] | null;
+}
+const NIGHT: Terms = { raids: RAIDS, allowed: ALLOWED, like: [1, 2, 3, 4, 5], corn: null };
 /** The share of its price that a raider brings in by getting all the way. */
 const BRINGS = 0.5;
 /** The shares of the eggs that are worth a star. */
@@ -87,6 +98,7 @@ export interface News {
 
 export interface Night {
   g: Game;
+  terms: Terms;
   /** Shinies to spend. */
   purse: number;
   /** Who is to go, in order. */
@@ -106,11 +118,16 @@ export interface Night {
 export function newNight(map: number): Night {
   const g: Game = { ...newGame(map), way: "fox" };
   setOut(g);
-  return { g, purse: ALLOWED[0], line: [], rest: { howl: 0, boo: 0 }, gone: [], trouble: {}, kept: 0, eggs: g.eggs, news: null, over: false };
+  return nightIn(g, NIGHT);
+}
+
+/** The raiding of a yard, before any of it. */
+export function nightIn(g: Game, terms: Terms): Night {
+  return { g, terms, purse: terms.allowed[0], line: [], rest: { howl: 0, boo: 0 }, gone: [], trouble: {}, kept: 0, eggs: g.eggs, news: null, over: false };
 }
 
 /** Which raid it is, or is about to be. */
-export const raidOf = (n: Night): number => Math.min(RAIDS, n.g.round + 1);
+export const raidOf = (n: Night): number => Math.min(n.terms.raids, n.g.round + 1);
 /** Eggs got clean away with so far. */
 export const eggsOf = (n: Night): number => n.g.eggsLost;
 /** The stars for so many eggs out of a yard, and the eggs each of them takes. */
@@ -119,6 +136,7 @@ export const starsFor = (map: number, eggs: number): number => goals(map).filter
 
 /** Whoever could be sent by now. */
 export const packFor = (raid: number) => PACK.filter((p) => p.from <= raid);
+export const packOf = ({ terms }: Night, raid: number) => packFor(terms.like[raid - 1] ?? 0);
 
 /** The lot that one more of a kind would go in with: the last of them, or once the line is full, any more of the same. */
 function lotFor(n: Night, kind: RaiderId | null): Lot | undefined {
@@ -133,7 +151,7 @@ export function canAdd(n: Night, kind: RaiderId | null): boolean {
   const last = n.line[n.line.length - 1];
   if (n.line.length >= MOST && !lotFor(n, kind)) return false;
   if (kind === null) return !!last && !(last.kind === null && last.n >= 3);
-  return n.purse >= costNow(n, kind) && packFor(raidOf(n)).some((p) => p.kind === kind);
+  return n.purse >= costNow(n, kind) && packOf(n, raidOf(n)).some((p) => p.kind === kind);
 }
 
 /** Puts one more on the end of the line, or with its own kind if there is no more room. Nobody has gone yet, so it can be undone for all it cost. */
@@ -186,10 +204,18 @@ function queueOf(n: Night): Coming[] {
   return queue;
 }
 
+/** Puts the corn of whoever looks after the flock out of sight. It is no business of a fox's, and it is all there again after the raid. */
+export function putAway(n: Night) {
+  if (!n.terms.corn) return;
+  n.kept += n.g.corn;
+  n.g.corn = 0;
+}
+
 /** Lets them go. */
 export function letGo(n: Night): boolean {
   if (n.over || !n.line.some((lot) => lot.kind) || !sendRound(n.g, queueOf(n))) return false;
   Object.assign(n, { line: [], rest: { howl: 0, boo: 0 }, gone: [], eggs: n.g.eggs, news: null });
+  putAway(n);
   return true;
 }
 
@@ -250,10 +276,17 @@ function settle(n: Night) {
   const eggs = n.eggs - g.eggs;
   const won = Math.round(n.gone.reduce((sum, { kind, far }) => sum + worthOf(kind) * far * BRINGS, 0));
   n.news = { eggs, won, birds: [] };
-  if (g.round >= RAIDS || g.phase === "lost") {
+  // Nobody is paid for seeing raiders off, or whoever was doing well would only do better.
+  if (n.terms.corn) {
+    g.corn = n.kept + (n.terms.corn[g.round] ?? 0);
+    n.kept = 0;
+  }
+  if (g.round >= n.terms.raids || g.phase === "lost") {
     n.over = true;
     return;
   }
+  n.purse += n.terms.allowed[g.round] + won;
+  if (n.terms.corn) return;
   // What has happened before is not forgotten all at once.
   for (const kind of Object.keys(n.trouble) as RaiderId[]) n.trouble[kind]! *= 0.4;
   for (const { kind, far } of n.gone) {
@@ -264,7 +297,6 @@ function settle(n: Night) {
   const { birds, left } = mend(g, g.round, worst, eggs, n.kept);
   n.kept = left;
   n.news.birds = birds.map(({ id, kind }) => ({ id, kind }));
-  n.purse += ALLOWED[g.round] + won;
 }
 
 /** Moves the night on by one tick. */
@@ -275,6 +307,7 @@ export function stepNight(n: Night) {
   // Reynard sees to his own running.
   if (busy) for (const r of g.raiders) if (r.dash > 0 && !RAIDERS[r.kind].boss) r.dash--;
   mindGate(g);
+  if (n.terms.corn) doTricks(g);
   step(g);
   if (!busy) return;
   for (const trick of ["howl", "boo"] as const) if (n.rest[trick] > 0) n.rest[trick]--;

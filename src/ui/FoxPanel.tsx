@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { RaiderId } from "../game/types";
-import { MOST, RAIDS, RESTS, canAdd, costNow, nameOf, packFor, raidOf, type Night, type Trick } from "../game/fox";
+import { MOST, RESTS, bunchOf, canAdd, costNow, nameOf, packOf, raidOf, type Night, type Trick } from "../game/fox";
 import { HZ } from "../game/rounds";
 import { BooPicture, HowlPicture, SAYS, Shiny, WaitPicture } from "./FoxBits";
 import { Icon } from "./Icons";
@@ -18,13 +18,14 @@ export function PackShop({ n, onAdd, onGo }: { n: Night; onAdd(kind: RaiderId): 
         <Shiny size={40} />
         <b>{n.purse}</b>
       </div>
-      <div className={`fox-pack${packFor(raid).length > 8 ? " many" : ""}`} role="group" aria-label="Who to send">
-        {packFor(raid).map(({ kind, many, from }) => {
+      <div className={`fox-pack${packOf(n, raid).length > 8 ? " many" : ""}`} role="group" aria-label="Who to send">
+        {packOf(n, raid).map(({ kind, many }) => {
           const cost = costNow(n, kind);
+          const fresh = raid > 1 && !packOf(n, raid - 1).some((p) => p.kind === kind);
           return (
             <button
               key={kind}
-              className={`${canAdd(n, kind) ? "" : "poor"}${from === raid && raid > 1 ? " fresh" : ""}`}
+              className={`${canAdd(n, kind) ? "" : "poor"}${fresh ? " fresh" : ""}`}
               onClick={() => onAdd(kind)}
               aria-disabled={!canAdd(n, kind)}
               aria-label={`${nameOf(kind)}, ${many} for ${cost}. ${SAYS[kind] ?? ""}`}
@@ -43,7 +44,7 @@ export function PackShop({ n, onAdd, onGo }: { n: Night; onAdd(kind: RaiderId): 
         })}
       </div>
       <button className="go fox-go" onClick={onGo} disabled={!n.line.some((lot) => lot.kind)}>
-        <b>{raid === RAIDS ? "Last raid!" : "Go!"}</b>
+        <b>{raid === n.terms.raids ? "Last raid!" : "Go!"}</b>
       </button>
     </aside>
   );
@@ -94,7 +95,7 @@ export function FoxLine({ n, onDrop, onWait }: { n: Night; onDrop(at: number): v
       {n.line.map(({ kind, n: many }, i) => (
         <button key={i} className={kind ? "" : "gap"} onClick={() => onDrop(i)} aria-label={`Take out one ${nameOf(kind)}`}>
           {kind ? <RaiderPicture kind={kind} w={76} h={48} /> : <WaitPicture size={44} />}
-          {(many > 1 || !!kind) && <b>{`×${many * (kind ? (packFor(RAIDS).find((p) => p.kind === kind)?.many ?? 1) : 1)}`}</b>}
+          {(many > 1 || !!kind) && <b>{`×${many * (kind ? bunchOf(kind).many : 1)}`}</b>}
         </button>
       ))}
       {n.line.length < MOST && canAdd(n, null) && (

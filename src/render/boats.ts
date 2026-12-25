@@ -307,7 +307,7 @@ function drawBoat(ctx: Ctx, g: Game, lane: number, part: number, tick: number) {
   const afloat = 1 - Math.max(0, (part - 0.94) / 0.06);
   let { queue } = g;
   // A fox has yet to say who is to go in it.
-  if (!queue.length && g.way !== "fox") {
+  if (!queue.length && g.way !== "fox" && g.way !== "duel") {
     const own = ownRound(g, latestRound(g) + 1);
     const key = `${g.map}:${own}`;
     if (coming.key !== key) coming = { key, queue: queueFor(g.map, own, 0) };

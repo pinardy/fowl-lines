@@ -21,14 +21,17 @@ interface Props {
   placing: FlockId | null;
   onPress(kind: FlockId, e: PointerEvent): void;
   onHover(kind: FlockId | null): void;
+  /** Somebody who is not for sale here. */
+  without?: FlockId;
 }
 
 /** The cards down the right-hand side. */
-export const Shop = memo(function Shop({ prices, afford, full, placing, onPress, onHover }: Props) {
+export const Shop = memo(function Shop({ prices, afford, full, placing, onPress, onHover, without }: Props) {
   const costs = prices.split(",");
   return (
     <div className="shop">
       {FLOCK_ORDER.map((kind, i) => {
+        if (kind === without) return null;
         const def = FLOCK[kind];
         const most = !!(full & (1 << i));
         const free = !most && costs[i] === "0";
