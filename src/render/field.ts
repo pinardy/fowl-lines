@@ -6,6 +6,7 @@ import { paintBarn, paintHay } from "./barn";
 import { paintBeds } from "./beds";
 import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
+import { paintHill } from "./mill";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
 import { blank, oval } from "./things";
@@ -103,6 +104,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   rect(ctx, WALL + 24, ground, 6, HEIGHT - ground, "#b98a5a");
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
+  paintHill(ctx, map);
   for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
   paintRiver(ctx, map, scatter(311 + map));
   layPaths(ctx, map, EARTH);

@@ -390,6 +390,46 @@ export const YARDS: readonly Yard[] = [
       { crop: "bean", x: 290, y: 536, across: 4, down: 3 },
     ],
   },
+  {
+    name: "Windmill Hill",
+    grade: "Hard",
+    time: "day",
+    corn: 380,
+    eggs: 20,
+    blurb: "The wind turns every round, and carries throws with it.",
+    tip: "The wind carries throws, and turns every round.",
+    // Down off the hill, along the foot of it in front of the mill, and up again to the henhouse.
+    lanes: [
+      [
+        [1070, 240],
+        [880, 240],
+        [880, 610],
+        [570, 610],
+        [570, 510],
+        [300, 510],
+        [300, 290],
+        [40, 290],
+      ],
+    ],
+    scarecrow: { x: 802, y: 330 },
+    ponds: [
+      { x: 420, y: 625, rx: 86, ry: 44 },
+      { x: 166, y: 440, rx: 62, ry: 48 },
+    ],
+    bales: [
+      { x: 800, y: 470 },
+      { x: 420, y: 412 },
+      { x: 200, y: 196 },
+    ],
+    mud: [{ lane: 0, from: 640, to: 780 }],
+    mill: { x: 640, y: 430 },
+    // Never the same twice running, not even in a season, where only ten of them turn up.
+    winds: [
+      "up", "right", "down", "left", "down", "right", "up", "left", "up", "right",
+      "down", "right", "left", "right", "down", "up", "down", "left", "right", "left",
+      "up", "left", "up", "down", "up", "left", "right", "up", "down", "left",
+    ],
+  },
 ];
 
 /** Rounds to hold to win a yard. */

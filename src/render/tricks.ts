@@ -19,7 +19,7 @@ export function showTrick(p: Particles, e: Extract<GameEvent, { t: "trick" }>) {
   p.stars(e.x, e.y - 30, STRAW, 12);
   p.ring(e.x, e.y - 20, 34, colour);
   // Those that matter all over the yard have no edge to show.
-  if (e.r < 400) p.ring(e.x, e.y, e.r, colour, 0, 24);
+  if (e.r < 400) p.ring(e.mid?.x ?? e.x, e.mid?.y ?? e.y, e.r, colour, 0, 24);
   if (e.kind === "rusty") p.ring(e.x, e.y, e.r * 0.6, STRAW, 0, 20);
 }
 

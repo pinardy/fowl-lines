@@ -82,6 +82,12 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  gale: {
+    text: "The last boss, and she takes every egg if she gets in. She flies where the wind is behind her, and walks the rest of the way.",
+    bring: ["ziggy", "duke", "rusty"],
+    ahead: 3,
+    grave: true,
+  },
   billhook: {
     text: "The last boss, and he takes every egg if he gets in. He butts the gate the other way as he comes to it, so leave it open to the short way.",
     bring: ["ziggy", "duke", "puddles"],

@@ -10,6 +10,7 @@ import { HZ } from "./rounds";
 import { placeIn } from "./scarecrow";
 import { isFlying, isUnder, isWinged } from "./state";
 import { isClear, stopAt } from "./trees";
+import { driftOf } from "./wind";
 import { HEIGHT, WIDTH } from "./yards";
 
 // Whatever is thrown: how it leaves, how it flies, and what it does when it lands.
@@ -79,7 +80,7 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
     b.mark = r.id;
     dmg += b.streak;
   }
-  const life = Math.ceil((s.range * 1.3 + 40) / v);
+  const life = Math.ceil((s.range * 1.3 + driftOf(g, b, s.range) + 40) / v);
   for (let i = 0; i < s.shots; i++) {
     // Side by side, or one to each of those picked, and round again close beside if there are not enough of them.
     const { angle, low } = aims[i % aims.length];

@@ -2,7 +2,7 @@
 
 A farmyard tower defence in the style of Bloons TD. Foxes, moles, hawks, a raccoon who carries off birds, a rat king and plenty more follow a winding path to the henhouse, and you spend corn to line it with chickens, a goose and an owl. Playable by touch or mouse.
 
-There are ten yards of thirty rounds, each with its own raiders and its own last boss:
+There are eleven yards of thirty rounds, each with its own raiders and its own last boss:
 
 | Yard | |
 | --- | --- |
@@ -14,6 +14,7 @@ There are ten yards of thirty rounds, each with its own raiders and its own last
 | Kitchen Garden | Medium. Vegetable beds pay corn after each round, but raiders stop to eat them |
 | The Barn | Medium. Some raiders go along the beams, out of reach of half the flock |
 | Winter Yard | Hard. Raiders slide on ice, and braziers melt it |
+| Windmill Hill | Hard. The wind turns every round, and carries throws with it |
 | Short Cut | Hard |
 | Two Gaps | Hard. Two ways in |
 
