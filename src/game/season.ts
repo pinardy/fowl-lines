@@ -4,11 +4,12 @@ import { FLOCK, statsOf } from "./flock";
 import { NEW_BIRD, newGame } from "./fresh";
 import { halved } from "./honours";
 import { EGGS_BACK, LEG, legCorn } from "./legs";
+import { dice } from "./market";
 import { MAX_EGGS } from "./mischief";
 import { restat } from "./restat";
 import { BOUNDS, YARDS } from "./yards";
 
-// The long season: every yard in a row, easy ones first, ten rounds in each. Which rounds they are is in legs.ts.
+// The long season: nine yards in a row, easy ones first, ten rounds in each. They are not the same nine every time. Which rounds they are is in legs.ts.
 //
 // Each leg is a game like any other, with `season` to say which it is. The eggs left at the end of one are the eggs at
 // the start of the next, with a few back, and one bird comes along. She waits in `guest` until she is put down.
@@ -19,8 +20,16 @@ export const GUEST = -1;
 const CHOICE = 10;
 
 const GRADES: readonly Yard["grade"][] = ["Easy", "Medium", "Hard"];
-/** The yards, easy ones first, and otherwise in the order they are in. A season keeps the one it began with. */
-export const routeOf = (yards: readonly Yard[] = YARDS): number[] => yards.map((_, i) => i).sort((a, b) => GRADES.indexOf(yards[a].grade) - GRADES.indexOf(yards[b].grade) || a - b);
+/** The most yards in a season. */
+export const LONG = 9;
+/** Yards for a season, easy ones first, and otherwise in the order they are in. It always begins with the easiest there is. A season keeps the ones it began with. */
+export function routeOf(seed: number = 1, yards: readonly Yard[] = YARDS): number[] {
+  const hard = (i: number) => GRADES.indexOf(yards[i].grade);
+  const all = yards.map((_, i) => i).sort((a, b) => hard(a) - hard(b) || a - b);
+  const roll = dice(Math.imul(seed, 7919));
+  while (all.length > LONG) all.splice(1 + Math.floor(roll() * (all.length - 1)), 1);
+  return all;
+}
 
 /** The start of a leg. */
 function setOut(season: Season, rules: readonly RuleId[], seed: number): Game {
@@ -32,7 +41,7 @@ function setOut(season: Season, rules: readonly RuleId[], seed: number): Game {
 }
 
 /** A new season, under these handicaps from beginning to end. */
-export const newSeason = (rules: readonly RuleId[] = [], seed: number = 1): Game => setOut({ route: routeOf(), leg: 0 }, rules, seed);
+export const newSeason = (rules: readonly RuleId[] = [], seed: number = 1): Game => setOut({ route: routeOf(seed), leg: 0 }, rules, seed);
 
 /** The yard after this one, or -1 if this is the last, or no season. */
 export const nextYard = (g: Game): number => g.season?.route[g.season.leg + 1] ?? -1;

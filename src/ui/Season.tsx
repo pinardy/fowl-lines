@@ -3,7 +3,7 @@ import type { Bird, FlockId, Game } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { RULES } from "../game/honours";
 import { LEG } from "../game/legs";
-import { choices, eggsNext, heldSoFar, isOver, nextYard, routeOf } from "../game/season";
+import { LONG, choices, eggsNext, heldSoFar, isOver, nextYard, routeOf } from "../game/season";
 import { YARDS } from "../game/yards";
 import { Egg } from "./Icons";
 import { Medal, Plate } from "./Medals";
@@ -31,10 +31,10 @@ export function SeasonPicture() {
 
 /** How far seasons have got, or how far along the one being played is. */
 export function seasonLine({ season, away }: Store): string {
-  const all = YARDS.length;
+  const all = LONG;
   if (away?.season) return `Yard ${away.season.leg + 1} of ${away.season.route.length}: ${YARDS[away.map].name}`;
   if (season.won) return "Held every yard";
-  return season.best ? `Best: yard ${Math.min(all, Math.floor(season.best / LEG) + 1)} of ${all}` : "Every yard in a row. Your eggs and one bird come along.";
+  return season.best ? `Best: yard ${Math.min(all, Math.floor(season.best / LEG) + 1)} of ${all}` : "Nine yards in a row. Your eggs and one bird come along.";
 }
 
 /** Where the hint goes, until the bird who came along has been put down. Tapped or dragged, just like a card in the shop. */

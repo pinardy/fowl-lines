@@ -46,6 +46,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     dam: 0,
     glaze: [],
     gate: freshGate(map),
+    way: "yard",
     season: null,
     guest: null,
     sat: 0,

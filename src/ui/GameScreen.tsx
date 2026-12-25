@@ -140,7 +140,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // Writes the game down: after every round, and when the page is left.
   const keep = useCallback(() => {
     const g = game.current;
-    now.current.onStore((s) => ({ [slotOf(g)]: g.phase === "lost" || isOver(g) ? null : copyGame(g), ...record(s, g) }));
+    const slot = slotOf(g);
+    now.current.onStore((s) => ({ ...(slot && { [slot]: g.phase === "lost" || isOver(g) ? null : copyGame(g) }), ...record(s, g) }));
   }, [now]);
   useEffect(() => {
     live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));

@@ -645,6 +645,8 @@ export interface Game {
   glaze: Glaze[];
   /** The gate, in a yard where the path forks. */
   gate: Gate | null;
+  /** What sort of a game this is. A season is played in yards like any other. */
+  way: Way;
   /** Which leg of a season this is (see season.ts), or null if it is a game by itself. */
   season: Season | null;
   /** The bird who came along from the leg before, until she is put down. */
@@ -656,6 +658,9 @@ export interface Game {
   scarecrow: Scarecrow | null;
   events: GameEvent[];
 }
+
+/** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
+export type Way = "yard" | "puzzle" | "fox" | "field";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {

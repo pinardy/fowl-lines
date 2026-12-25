@@ -15,18 +15,20 @@ import { revive } from "./revive";
 import { rainsNext } from "./river";
 import { kindsIn, queueFor, roundPay, toughness } from "./rounds";
 import { warnings } from "./scout";
-import { GUEST, canStand, choices, eggsNext, guestSpot, heldSoFar, isOver, newSeason, nextLeg, nextYard, routeOf, settle } from "./season";
+import { GUEST, LONG, canStand, choices, eggsNext, guestSpot, heldSoFar, isOver, newSeason, nextLeg, nextYard, routeOf, settle } from "./season";
 import { setPieceOf } from "./setpieces";
 import { bring, put, rich, round, saved } from "./testing";
 import { useAbility, useKind } from "./tricks";
 import { ROUNDS, YARDS } from "./yards";
 import { readStore, record, slotOf } from "../ui/store";
 
-const all = YARDS.length;
-const called = (name: string) => YARDS.findIndex((y) => y.name === name);
+/** How many yards there are in one. */
+const all = Math.min(LONG, YARDS.length);
 /** The leg of a season that is played in this yard. */
 const legIn = (map: number, change: Partial<Game> = {}): Game => {
-  const route = routeOf();
+  // One that is not among those picked takes the place of the fifth.
+  const picked = routeOf();
+  const route = picked.includes(map) ? picked : picked.map((m, i) => (i === 4 ? map : m));
   const season = { route, leg: route.indexOf(map) };
   return { ...newGame(map, change.rules), season, corn: 1e6, ...change };
 };
@@ -52,16 +54,20 @@ function free(g: Game, kind: Parameters<typeof spotFor>[1]): [number, number] {
 }
 
 describe("the rounds of a leg", () => {
-  it("goes through every yard once, the easy ones first", () => {
-    const route = routeOf();
-    expect([...route].sort((a, b) => a - b)).toEqual(YARDS.map((_, i) => i));
-    const grades = route.map((map) => ["Easy", "Medium", "Hard"].indexOf(YARDS[map].grade));
-    expect(grades).toEqual([...grades].sort());
-    // Yards added later find their own places.
-    const more = routeOf([...YARDS, { ...YARDS[0], grade: "Medium" }, { ...YARDS[0], grade: "Hard" }]);
-    expect(more).toHaveLength(all + 2);
-    expect(more[more.length - 1]).toBe(all + 1);
-    expect(more.indexOf(all)).toBeLessThan(more.indexOf(called("Short Cut")));
+  it("goes through nine yards at the most, once each and the easy ones first", () => {
+    const more = [...YARDS, { ...YARDS[0], grade: "Medium" as const }, { ...YARDS[0], grade: "Hard" as const }, { ...YARDS[0], grade: "Hard" as const }];
+    for (const yards of [YARDS, more, YARDS.slice(0, 5)])
+      for (let seed = 1; seed < 40; seed++) {
+        const route = routeOf(seed, yards);
+        expect(route).toHaveLength(Math.min(LONG, yards.length));
+        expect(new Set(route).size).toBe(route.length);
+        const grades = route.map((map) => ["Easy", "Medium", "Hard"].indexOf(yards[map].grade));
+        expect(grades).toEqual([...grades].sort());
+        expect(yards[route[0]].grade).toBe("Easy");
+        expect(routeOf(seed, yards)).toEqual(route);
+      }
+    // They are not the same ones every time, and in the end they all get a turn.
+    expect(new Set(Array.from({ length: 200 }, (_, i) => routeOf(i + 1, more)).flat()).size).toBe(more.length);
   });
 
   it("picks ten of the yard's own, in order, and ends with its last", () => {
@@ -161,7 +167,7 @@ describe("from one leg to the next", () => {
     const g = holdLeg(newSeason(["swift"], 5));
     Object.assign(g, { eggs: 9, eggsLost: 11, seenOff: 70, corn: 5000 });
     const next = nextLeg(g, 0, 6);
-    expect(next).toMatchObject({ eggs: 9 + EGGS_BACK, eggsLost: 11, seenOff: 70, rules: ["swift"], round: 0, phase: "build", guest: null, map: routeOf()[1], towers: [], perks: [] });
+    expect(next).toMatchObject({ eggs: 9 + EGGS_BACK, eggsLost: 11, seenOff: 70, rules: ["swift"], round: 0, phase: "build", guest: null, map: g.season!.route[1], towers: [], perks: [] });
     expect(next.corn).toBe(legCorn(next.map, next.season!));
     expect(heldSoFar(next)).toBe(LEG);
     g.eggs = MAX_EGGS - 1;
@@ -253,7 +259,7 @@ describe("from one leg to the next", () => {
     for (let leg = 1; leg < all; leg++) {
       holdLeg(g);
       expect(isOver(g)).toBe(false);
-      expect(nextYard(g)).toBe(routeOf()[leg]);
+      expect(nextYard(g)).toBe(g.season!.route[leg]);
       g = nextLeg(g, 0, leg);
     }
     holdLeg(g);
@@ -271,7 +277,7 @@ describe("what is kept about seasons", () => {
     hold(away);
     const s = readStore({ game, away });
     expect(s.game).toMatchObject({ map: 1, season: null });
-    expect(s.away).toMatchObject({ round: 1, season: { leg: 0, route: routeOf() } });
+    expect(s.away).toMatchObject({ round: 1, season: { leg: 0, route: away.season!.route } });
     expect([slotOf(s.game!), slotOf(s.away!)]).toEqual(["game", "away"]);
   });
 

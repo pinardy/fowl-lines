@@ -291,7 +291,7 @@ describe("medals", () => {
     clear(g, 1);
     step(g);
     expect(g.medals).toEqual([]);
-    expect(record(readStore({}), g).medals[0]).toEqual([]);
+    expect(record(readStore({}), g).medals![0]).toEqual([]);
   });
 
   it("want every egg, and laying another does not bring one back", () => {

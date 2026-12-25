@@ -1,21 +1,21 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RuleId } from "../game/types";
 import { ROUNDS, YARDS } from "../game/yards";
 import { HowTo } from "./HowTo";
 import { Icon } from "./Icons";
 import { useInstallPrompt } from "./install";
-import { Handicaps, Medal, Pinned, Plates } from "./Medals";
+import { Handicaps, Medal, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
-import { SeasonPicture, seasonLine } from "./Season";
 import type { Store } from "./store";
 import { useTwice } from "./useTwice";
+import { WAYS, type WayDef } from "./ways";
 
 interface Props {
   store: Store;
   onPlay(map: number): void;
   onCarryOn(): void;
-  /** Goes on with the season being played if there is one, unless it is to be a new one. */
-  onSeason(again: boolean): void;
+  /** Plays something that is not a yard. If there is one to go on with it is that one, unless it is to be a new one. */
+  onWay(way: WayDef, again: boolean): void;
   onRules(rules: RuleId[]): void;
   onMute(): void;
   onMusic(): void;
@@ -25,22 +25,33 @@ interface Props {
 const bestOf = ({ won, best }: Store, map: number): string =>
   best[map] > ROUNDS ? `Held all ${ROUNDS} rounds, and on to ${best[map]}` : won[map] ? `Held all ${ROUNDS} rounds` : best[map] ? `Best: round ${best[map]} of ${ROUNDS}` : `${ROUNDS} rounds to hold`;
 
-/** What the season is picked by, where a yard has its number. */
-const SEASON = -1;
-/** The yard that was picked last, to come back to after a game. */
+/** What was picked last, to come back to after a game: the yard, the other thing to play, and which of the two halves was up. */
 let lately: number | undefined;
+let lastWay: WayDef | undefined;
+let half: "yards" | "ways" | undefined;
 
-export function Title({ store, onPlay, onCarryOn, onSeason, onRules, onMute, onMusic }: Props) {
+export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusic }: Props) {
   const [how, setHow] = useState(false);
   const [picking, setPicking] = useState(false);
   const install = useInstallPrompt();
   const game = store.game;
   // To begin with: the yard that was being played, or else the first one not held yet.
-  const [picked, setPicked] = useState(() => lately ?? game?.map ?? (store.away ? SEASON : undefined) ?? Math.max(0, store.won.indexOf(false)));
+  const [picked, setPicked] = useState(() => lately ?? game?.map ?? Math.max(0, store.won.indexOf(false)));
   const pick = (map: number) => setPicked((lately = map));
-  const yard = picked === SEASON ? null : YARDS[picked];
-  const { season } = store;
-  const again = useTwice(() => onSeason(true));
+  const [way, setWay] = useState(() => lastWay ?? WAYS.find((w) => w.going(store)) ?? WAYS[0]);
+  const [yards, setYards] = useState(() => (half ? half === "yards" : !!game || !way.going(store)));
+  const turn = (to: boolean) => {
+    half = to ? "yards" : "ways";
+    setYards(to);
+  };
+  const yard = YARDS[picked];
+  const again = useTwice(() => onWay(way, true));
+  // There are more yards than there is room for, so the strip begins where the picked one can be seen.
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = strip.current?.querySelector<HTMLElement>(".on");
+    if (on) strip.current!.scrollLeft = on.offsetLeft - (strip.current!.clientWidth - on.offsetWidth) / 2;
+  }, [yards]);
   return (
     <div className="title">
       <header>
@@ -50,6 +61,14 @@ export function Title({ store, onPlay, onCarryOn, onSeason, onRules, onMute, onM
         <div>
           <h1>Fowl Lines</h1>
           <p>The raiders have a path to the henhouse. Line it with chickens.</p>
+        </div>
+        <div className="halves" role="group" aria-label="What to play">
+          <button className={yards ? "on" : ""} onClick={() => turn(true)} aria-pressed={yards}>
+            Yards
+          </button>
+          <button className={yards ? "" : "on"} onClick={() => turn(false)} aria-pressed={!yards}>
+            More to play
+          </button>
         </div>
         <div className="title-buttons">
           <button
@@ -64,22 +83,32 @@ export function Title({ store, onPlay, onCarryOn, onSeason, onRules, onMute, onM
           </button>
         </div>
       </header>
-      <div className="yard-list" role="group" aria-label="Yards" style={{ "--across": Math.ceil((YARDS.length + 1) / 2) } as CSSProperties}>
-        {YARDS.map(({ name, grade }, i) => (
-          <button key={name} className={i === picked ? "on" : ""} onClick={() => pick(i)} aria-pressed={i === picked} aria-label={`${name}, ${grade}. ${bestOf(store, i)}.`}>
-            <YardPicture map={i} w={280} first={i === picked} />
-            {store.won[i] ? <Medal id="held" size={34} /> : store.best[i] > 0 && <em>{store.best[i]}</em>}
-            <span>{name}</span>
-          </button>
-        ))}
-        <button className={picked === SEASON ? "on" : ""} onClick={() => pick(SEASON)} aria-pressed={picked === SEASON} aria-label={`The long season. ${seasonLine(store)}`}>
-          <SeasonPicture />
-          {season.won ? <Medal id="held" size={34} /> : season.best > 0 && <em>{season.best}</em>}
-          <span>Season</span>
-        </button>
-      </div>
+      {yards ? (
+        <div ref={strip} className="yard-list" role="group" aria-label="Yards" style={{ "--across": Math.ceil(YARDS.length / 2) } as CSSProperties}>
+          {YARDS.map(({ name, grade }, i) => (
+            <button key={name} className={i === picked ? "on" : ""} onClick={() => pick(i)} aria-pressed={i === picked} aria-label={`${name}, ${grade}. ${bestOf(store, i)}.`}>
+              <YardPicture map={i} w={280} first={i === picked} />
+              {store.won[i] ? <Medal id="held" size={34} /> : store.best[i] > 0 && <em>{store.best[i]}</em>}
+              <span>{name}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="way-list" role="group" aria-label="More to play">
+          {WAYS.map((w) => {
+            const mark = w.mark(store);
+            return (
+              <button key={w.id} className={w === way ? "on" : ""} onClick={() => setWay((lastWay = w))} aria-pressed={w === way} aria-label={`${w.name}. ${w.line(store)}`}>
+                <w.Picture />
+                {mark === true ? <Medal id="held" size={34} /> : mark !== false && mark > 0 && <em>{mark}</em>}
+                <span>{w.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="yard-card" aria-live="polite">
-        {yard ? (
+        {yards ? (
           <>
             <div>
               <h2>
@@ -97,17 +126,17 @@ export function Title({ store, onPlay, onCarryOn, onSeason, onRules, onMute, onM
         ) : (
           <>
             <div>
-              <h2>The long season</h2>
-              <p>{seasonLine(store)}</p>
+              <h2>{way.name}</h2>
+              <p>{way.line(store)}</p>
             </div>
-            {season.ruled.length > 0 && <Plates rules={season.ruled} says="Won with" />}
-            {store.away && (
+            {way.extra?.(store)}
+            {way.going(store) && (
               <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
                 {again.armed ? "Tap again" : "Start again"}
               </button>
             )}
-            <button className="big" onClick={() => onSeason(false)} aria-label={store.away ? "Go on with the season" : "Play the long season"}>
-              {store.away ? "Go on" : "Play"}
+            <button className="big" onClick={() => onWay(way, false)} aria-label={`${way.going(store) ? "Go on with" : "Play"}: ${way.name}`}>
+              {way.going(store) ? "Go on" : "Play"}
             </button>
           </>
         )}

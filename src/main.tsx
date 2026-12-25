@@ -39,7 +39,8 @@ const hot = (window as { claude?: { hot?: Hot } }).claude?.hot;
 hot?.snapshot?.(() => {
   const store = readStore();
   const game = live.game?.();
-  return game ? { ...store, [slotOf(game)]: game } : store;
+  const slot = game && slotOf(game);
+  return slot ? { ...store, [slot]: game } : store;
 });
 if (hot?.ready) hot.ready(start);
 else start(hot?.data ?? {});
