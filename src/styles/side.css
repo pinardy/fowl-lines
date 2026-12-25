@@ -1008,11 +1008,30 @@
   margin-left: 0;
 }
 
+.next .mark,
+.phone:not(.roomy) .side:not(.picked) .piece span:not(.mark),
 .next .rest.tight,
 .phone:not(.roomy) .side:not(.picked) .next > span,
 .phone:not(.roomy) .side:not(.picked) .next .squeezed,
 .phone:not(.roomy) .side:not(.picked) .next .rest {
   display: none;
+}
+
+.phone:not(.roomy) .side:not(.picked) .piece .mark {
+  display: grid;
+}
+
+.phone:not(.roomy) .side:not(.picked) .next,
+.phone:not(.roomy) .side:not(.picked) .next.many {
+  gap: 2px;
+}
+
+.phone:not(.roomy) .side:not(.picked) .next > div {
+  padding: 0 1px;
+}
+
+.phone:not(.roomy) .side:not(.picked) .next .rest {
+  margin: auto 1px;
 }
 
 .phone:not(.roomy) .side:not(.picked) .next .rest.tight {

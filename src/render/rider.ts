@@ -103,7 +103,9 @@ export function drawPerches(ctx: Ctx, g: Game, tick: number, moving?: Bird) {
     if (!canCarry(b.kind) || (b.rider && b.rider !== moving)) continue;
     const at = FLOCK[b.kind].goes ? { x: b.x, y: b.y } : b;
     ctx.beginPath();
-    ctx.ellipse(at.x, at.y - liftOf(g.map, b) + 2, 25, 10, 0, 0, Math.PI * 2);
+    // Out beyond a nest, if there is one.
+    const wide = b.kind === "goose" ? 33 : 26;
+    ctx.ellipse(at.x, at.y - liftOf(g.map, b) + 2, wide, wide * 0.42, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;

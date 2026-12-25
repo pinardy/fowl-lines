@@ -617,7 +617,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
         step("At a gallop", 340, "Her bird is 70% quicker instead of 45%.", (s) => {
           s.rally = 0.7;
         }),
-        step("Hold on tight", 1600, "Her bird is twice as quick, and hits 25% harder.", (s) => {
+        step("Hold on tight", 1900, "Her bird is twice as quick, and hits 25% harder.", (s) => {
           s.rally = 1;
           s.feed = 0.25;
         }),
