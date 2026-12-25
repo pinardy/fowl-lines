@@ -3,6 +3,7 @@ import { waysIn } from "../game/fork";
 import { NEW_RAIDER } from "../game/fresh";
 import { lastRound, ownRound } from "../game/legs";
 import { latestRound } from "../game/overlap";
+import { comingIn, puzzleOf } from "../game/puzzles";
 import { RAIDERS } from "../game/raiders";
 import { HZ, queueFor } from "../game/rounds";
 import { beachOf, inSea, shoreOf, waysOpen } from "../game/sea";
@@ -133,7 +134,7 @@ const waiting = (map: number, lane: number): number => (GONE - (beachOf(map, lan
 let fleet: Fleet | null = null;
 
 /** The beaches the next round will land on, if there is to be one. */
-const nextTo = (g: Game): readonly number[] => (!g.onward && latestRound(g) >= lastRound(g) ? [] : waysOpen(g.map, ownRound(g, latestRound(g) + 1), waysIn(g.map)));
+const nextTo = (g: Game): readonly number[] => (g.puzzle ? (g.phase === "build" ? (puzzleOf(g)?.wave ?? []).map(([, , , , lane = 0]) => lane) : []) : !g.onward && latestRound(g) >= lastRound(g) ? [] : waysOpen(g.map, ownRound(g, latestRound(g) + 1), waysIn(g.map)));
 
 /** Where a boat wants to be, and how many ticks it has to get there. */
 function bound(g: Game, lane: number, next: readonly number[]): [to: number, ticks: number] {
@@ -309,8 +310,9 @@ function drawBoat(ctx: Ctx, g: Game, lane: number, part: number, tick: number) {
   // A fox has yet to say who is to go in it.
   if (!queue.length && g.way !== "fox") {
     const own = ownRound(g, latestRound(g) + 1);
-    const key = `${g.map}:${own}`;
-    if (coming.key !== key) coming = { key, queue: queueFor(g.map, own, 0) };
+    const puzzle = puzzleOf(g);
+    const key = `${g.map}:${puzzle?.id ?? own}`;
+    if (coming.key !== key) coming = { key, queue: puzzle ? comingIn(puzzle, 1, 0) : queueFor(g.map, own, 0) };
     // Not while it is still the boat that brought the last of this round.
     if (g.phase !== "wave" || part <= waiting(g.map, lane) + 0.02) queue = coming.queue;
   }

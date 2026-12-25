@@ -1,4 +1,5 @@
 import type { Cart, Game, Point, Raider } from "./types";
+import { puzzleOf } from "./puzzles";
 import { HZ } from "./rounds";
 import { STEP, YARDS, pathsOf } from "./yards";
 
@@ -116,11 +117,11 @@ export function dueAt(g: Pick<Game, "train">, s: number): number {
   return left < -BY ? left + EVERY : left;
 }
 
-/** Moves the timetable on. Between rounds nobody sends a train out, but one that has whistled already goes through. */
+/** Moves the timetable on. Between rounds nobody sends a train out, but one that has whistled already goes through. In a puzzle they may never stop. */
 export function tickTimetable(g: Game) {
   const line = lineOf(g.map);
   if (!line) return;
-  const idle = g.phase !== "wave" && (g.train < DUE + ticksFor(crossingsOf(g.map)[0]?.s ?? 0) - LAMPS || g.train > goneAt(line) + 40);
+  const idle = g.phase !== "wave" && !puzzleOf(g)?.trains && (g.train < DUE + ticksFor(crossingsOf(g.map)[0]?.s ?? 0) - LAMPS || g.train > goneAt(line) + 40);
   g.train = idle || g.train + 1 >= EVERY ? 0 : g.train + 1;
 }
 

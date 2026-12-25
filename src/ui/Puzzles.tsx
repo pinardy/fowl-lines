@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PUZZLES, isOpen, solvedOf, yardOf } from "../game/puzzles";
+import { BOOKS, PUZZLES, TURNS_AT, isBookOpen, isOpen, solvedOf, yardOf, type Puzzle } from "../game/puzzles";
 import { Medal } from "./Medals";
 import { BirdPicture, RaiderPicture, YardPicture } from "./Pictures";
 import { Icon } from "./Icons";
@@ -20,10 +20,23 @@ export const PuzzlePicture = () => (
   </div>
 );
 
-export const puzzleLine = ({ solved }: Store): string => `${solvedOf(solved)} of ${PUZZLES.length} solved`;
+/** The title counts every puzzle there is, and the page those of one book. */
+const ALL = BOOKS.flat();
+const countOf = (solved: readonly string[], of: readonly Puzzle[]): string => `${solvedOf(solved, of)} of ${of.length} solved`;
+export const puzzleLine = ({ solved }: Store): string => countOf(solved, ALL);
 
 /** For the corner of its card: how many, until it is all of them. */
-export const puzzleMark = ({ solved }: Store): boolean | number => solvedOf(solved) === PUZZLES.length || solvedOf(solved);
+export const puzzleMark = ({ solved }: Store): boolean | number => solvedOf(solved, ALL) === ALL.length || solvedOf(solved, ALL);
+
+/** The book that was open last, to come back to. After a while away it is the one the last to be solved is in. */
+let lately: number | undefined;
+const bookLast = (solved: readonly string[]): number => {
+  for (let i = solved.length - 1; i >= 0; i--) {
+    const n = BOOKS.findIndex((book) => book.some((p) => p.id === solved[i]));
+    if (n >= 0) return n;
+  }
+  return 0;
+};
 
 /** Something over a puzzle that cannot be played yet. */
 const Lock = () => (
@@ -34,29 +47,56 @@ const Lock = () => (
   </svg>
 );
 
-/** The page of puzzles, and the one being played. */
+/** The page of puzzles, a book at a time, and the one being played. */
 export function PuzzleScreen({ store, onStore, onQuit }: WayProps) {
-  const [playing, setPlaying] = useState<number | null>(null);
   const { solved } = store;
-  if (playing !== null) {
-    // The one after it, or if there is none the first one still to be done.
-    const left = PUZZLES.map((p, i) => ({ p, i })).filter(({ p, i }) => i !== playing && !solved.includes(p.id) && isOpen(i, solved));
-    const next = left.find(({ i }) => i > playing) ?? left[0];
-    return <PuzzlePlay key={PUZZLES[playing].id} p={PUZZLES[playing]} store={store} onStore={onStore} onBack={() => setPlaying(null)} onNext={next && (() => setPlaying(next.i))} />;
+  const [at, setAt] = useState(() => lately ?? bookLast(solved));
+  const [playing, setPlaying] = useState<Puzzle | null>(null);
+  const turnTo = (n: number) => setAt((lately = n));
+  const book = BOOKS[at];
+  const canPlay = (p: Puzzle): boolean => {
+    const n = BOOKS.findIndex((all) => all.includes(p));
+    return isBookOpen(n, solved) && isOpen(BOOKS[n].indexOf(p), solved, BOOKS[n]);
+  };
+  if (playing) {
+    // The one after it, or if there is none the first one still to be done, in this book if it can be.
+    const left = [...book, ...ALL].filter((p) => p !== playing && !solved.includes(p.id) && canPlay(p));
+    const next = left.find((p) => book.indexOf(p) > book.indexOf(playing)) ?? left[0];
+    const go = (p: Puzzle) => {
+      turnTo(BOOKS.findIndex((all) => all.includes(p)));
+      setPlaying(p);
+    };
+    return <PuzzlePlay key={playing.id} p={playing} store={store} onStore={onStore} onBack={() => setPlaying(null)} onNext={next && (() => go(next))} />;
   }
+  const more = at > 0 && !isBookOpen(at, solved) ? TURNS_AT - solvedOf(solved, BOOKS[at - 1]) : 0;
   return (
     <div className="title puzzles">
       <header>
         <h2>Puzzles</h2>
-        <span>{puzzleLine(store)}</span>
+        <span>{more ? `Solve ${more} more in Book ${at} to open this` : countOf(solved, book)}</span>
+        <div className="halves" role="group" aria-label="Which book">
+          {BOOKS.map((_, n) => (
+            <button
+              key={n}
+              className={n === at ? "on" : ""}
+              onClick={() => {
+                sound("tick");
+                turnTo(n);
+              }}
+              aria-pressed={n === at}
+            >
+              {`Book ${n + 1}`}
+            </button>
+          ))}
+        </div>
         <button className="round-btn" onClick={onQuit} aria-label="Back to the title">
           <Icon name="close" size={26} />
         </button>
       </header>
-      <div className="puzzle-list" role="group" aria-label="Puzzles">
-        {PUZZLES.map((p, i) => {
+      <div className="puzzle-list" role="group" aria-label={`Puzzles, book ${at + 1}`}>
+        {book.map((p, i) => {
           const done = solved.includes(p.id);
-          const open = isOpen(i, solved);
+          const open = canPlay(p);
           return (
             <button
               key={p.id}
@@ -64,7 +104,7 @@ export function PuzzleScreen({ store, onStore, onQuit }: WayProps) {
               disabled={!open}
               onClick={() => {
                 sound("pick");
-                setPlaying(i);
+                setPlaying(p);
               }}
               aria-label={`${i + 1}. ${p.name}, ${p.yard}. ${done ? "Solved" : open ? "Not solved yet" : "Not open yet"}.`}
             >
