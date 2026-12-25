@@ -1,6 +1,7 @@
 import type { Bird, Game, RaiderId } from "./types";
 import { eggsOf, nightIn, putAway, type Night, type Terms } from "./fox";
 import { newGame } from "./fresh";
+import { withRiders } from "./state";
 import { YARDS } from "./yards";
 
 // Two players and one phone. Each of them has a flock of their own, in the same yard with the same corn, and each is the
@@ -93,12 +94,12 @@ export function goOn(d: Duel) {
   if (d.part === "guard") {
     const { g, news } = ownOf(d);
     putAway(ownOf(d));
-    if (news) news.birds = g.towers.filter((b) => d.before[b.id] !== marksOf(b)).map(({ id, kind }) => ({ id, kind }));
+    if (news) news.birds = withRiders(g.towers).filter((b) => d.before[b.id] !== marksOf(b)).map(({ id, kind }) => ({ id, kind }));
   }
   const parts = partsOf(d);
   // A raid that is over for good is gone from the list, but then it is still whatever comes first that is next.
   const next = parts[parts.indexOf(d.part) + 1];
-  if (next === "guard") d.before = Object.fromEntries(ownOf(d).g.towers.map((b) => [b.id, marksOf(b)]));
+  if (next === "guard") d.before = Object.fromEntries(withRiders(ownOf(d).g.towers).map((b) => [b.id, marksOf(b)]));
   if (next) return void (d.part = next);
   do d.turn++;
   while (d.turn <= LAST && !partsOf(d).length);

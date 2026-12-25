@@ -323,7 +323,7 @@ export const nameOf = (kind: RaiderId | null): string => (kind ? RAIDERS[kind].n
 export function missesOf(kind: FlockId): RaiderId[] {
   const def = FLOCK[kind];
   if (kind === "duke" || kind === "clover" || kind === "goose") return ["magpie", "hawk", ...(kind === "duke" ? [] : ["mole" as const])];
-  if (kind === "tom") return ["mole", "magpie", "hawk"];
+  if (kind === "tom" || kind === "turkey") return ["mole", "magpie", "hawk"];
   if (kind === "dot") return ["badger", "sow"];
   return def.shot === "egg" || def.shot === "stone" ? ["bucket", "mole"] : ["mole"];
 }

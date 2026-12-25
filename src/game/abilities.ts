@@ -6,10 +6,12 @@ import { isAsleep } from "./dared";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
 import { honeyFlies } from "./perks";
 import { HZ } from "./rounds";
+import { whopper } from "./pumpkins";
 import { throwAt } from "./shots";
 import { nightFlight } from "./sorties";
-import { has, isFlying, isUnder } from "./state";
+import { has, isFlying, isUnder, withRiders } from "./state";
 import { ringAt } from "./wind";
+import { hostOf } from "./wren";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -178,6 +180,30 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: () => ALL_OVER,
     use: nightFlight,
   },
+  turkey: {
+    name: "The whopper",
+    blurb: "One huge pumpkin rolls all the way to the hedge. 4 times the damage, and a 2-second stun.",
+    rest: 50,
+    reach: () => ALL_OVER,
+    use: whopper,
+  },
+  wren: {
+    name: "Full tilt",
+    blurb: "Shakes her bird awake, and doubles its speed for 6 seconds.",
+    rest: 45,
+    lasts: 6,
+    reach: () => ALL_OVER,
+    use(g, b) {
+      const bird = hostOf(g, b);
+      if (!bird || isAsleep(g, bird) || !inReach(g, bird, bird.s.range).length) return false;
+      bird.stunUntil = Math.min(bird.stunUntil, g.tick);
+      return true;
+    },
+    // Twice whatever she makes of it already.
+    during(s) {
+      s.rally = 1 + 2 * s.rally;
+    },
+  },
 };
 
 /** Why a bird cannot do her trick now, or null if she can. */
@@ -207,7 +233,7 @@ export function tricksIn(g: Game): TrickState[] {
   if (g.rules.includes("notricks")) return all;
   for (const kind of FLOCK_ORDER) {
     const trick = ABILITIES[kind];
-    const birds = trick ? g.towers.filter((b) => b.kind === kind && isPinned(b.up) && !isAsleep(g, b)) : [];
+    const birds = trick ? withRiders(g.towers).filter((b) => b.kind === kind && isPinned(b.up) && !isAsleep(g, b)) : [];
     if (!trick || !birds.length) continue;
     const turns = has(g, "encore") ? 2 : 1;
     const ready = birds.reduce((n, b) => n + (b.rest <= 0 && b.stunUntil <= g.tick && !isBroody(g, b) ? turns - b.encore : 0), 0);

@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren";
 
 export interface Palette {
   body: string;
@@ -69,10 +69,10 @@ export type RaiderId =
   | "ferret"
   | "goat"
   | "cuckoo";
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
-/** Where a bird can be put. */
-export type Ground = "grass" | "path" | "water";
+/** Where a bird can be put: the last of them is on somebody else. */
+export type Ground = "grass" | "path" | "water" | "back";
 /** Which raider in reach a bird throws at. */
 export type Aim = "first" | "last" | "strong" | "close";
 /** How many steps of the red and of the blue rosette have been bought. */
@@ -160,6 +160,11 @@ export interface Stats {
   daunt: number;
   /** The stars that are counted in (see hands.ts). */
   stars: number;
+  /** Hector: his pumpkins follow the path round corners, and roll back again, each 0 or 1 (see pumpkins.ts). */
+  bends: number;
+  again: number;
+  /** Wren: nothing leaves her bird dizzy. 0 or 1. */
+  nerve: number;
 }
 
 export interface Upgrade {
@@ -423,6 +428,8 @@ export interface Bird extends Point {
   sits: number;
   /** There is a cuckoo's egg under her until this tick, and she will not get off it (see cuckoo.ts). 0 without one. */
   broody: number;
+  /** The Wren who sits on this bird's back, or null. She is in the yard, but not in `towers` (see wren.ts). */
+  rider: Bird | null;
 }
 
 /** An iron basket of hot coals on the grass, which thaws the path near it. Nobody's bird, and nobody's supper. */
@@ -584,6 +591,29 @@ export interface Shot extends Point {
   s: Stats;
 }
 
+/** One of Hector's pumpkins, on its way down the path (see pumpkins.ts). */
+export interface Pumpkin extends Point {
+  id: number;
+  /** The Hector who rolled it. */
+  from: number;
+  /** The path it is on, how far along, which way it is going, and how much further it goes and how far it has come. */
+  lane: number;
+  d: number;
+  way: 1 | -1;
+  left: number;
+  came: number;
+  /** Where he stood from the place it came on to the path at, and the ticks since it left him. */
+  ox: number;
+  oy: number;
+  t: number;
+  /** How far round it has turned. */
+  spin: number;
+  big: boolean;
+  /** The raiders it has hit on its way this way. */
+  hit: number[];
+  s: Stats;
+}
+
 /** A loaded corn cart on its way to the henhouse (see cart.ts). */
 export interface Cart extends Point {
   /** The round it came with, the path it is on, how far along, and how far it moved this tick. */
@@ -670,7 +700,11 @@ export type GameEvent =
   /** A goat has had a mouthful of hay, or the last of a bale. */
   | { t: "chewed" | "eaten"; x: number; y: number }
   /** A bird has been left with a cuckoo's egg, or it has been taken off her. */
-  | { t: "cuckooed" | "relieved"; x: number; y: number };
+  | { t: "cuckooed" | "relieved"; x: number; y: number }
+  /** Hector has set a pumpkin rolling, it has bowled into somebody, and it has gone to bits. */
+  | { t: "roll" | "bowl" | "splat"; x: number; y: number; big: boolean }
+  /** Wren has hopped on to another bird. */
+  | { t: "hop"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -811,6 +845,8 @@ export interface Game {
   golden: boolean;
   /** The mouthfuls that goats have had out of each hay bale since the yard was last quiet, in the order the yard has them (see hay.ts). */
   hay: number[];
+  /** Hector's pumpkins, while they roll. */
+  pumpkins: Pumpkin[];
   events: GameEvent[];
 }
 

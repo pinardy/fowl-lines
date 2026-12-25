@@ -181,6 +181,7 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
             corn={g.corn}
             keeps={false}
             onClose={() => setSelected(0)}
+            onPick={setSelected}
             onUpgrade={(id, path) => {
               if (!upgrade(g, id, path)) sound("tick");
               redraw();

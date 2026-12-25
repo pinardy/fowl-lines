@@ -24,8 +24,8 @@ const put = (g: Game, kind: FlockId, up: Up = [0, 0], [x, y]: readonly [number, 
 /** Level with that, along the path. */
 const LEVEL = 380;
 
-it("stand at the end of the shop, with rosettes and a trick each", () => {
-  expect(FLOCK_ORDER.slice(-2)).toEqual(["goose", "owl"]);
+it("stand at the end of the first fourteen in the shop, with rosettes and a trick each", () => {
+  expect(FLOCK_ORDER.slice(12, 14)).toEqual(["goose", "owl"]);
   for (const kind of ["goose", "owl"] as const) {
     expect(ABILITIES[kind]).toBeDefined();
     for (const steps of FLOCK[kind].paths!) {

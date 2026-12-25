@@ -8,12 +8,14 @@ import { between } from "./fork";
 import { shareLunch } from "./friends";
 import { isBuried } from "./frost";
 import { reekOn } from "./mischief";
+import { runHector } from "./pumpkins";
 import { restat } from "./restat";
 import { isUp, wetShare } from "./river";
 import { HZ } from "./rounds";
 import { throwAt } from "./shots";
 import { runGoose, runOwl } from "./sorties";
 import { isFlying } from "./state";
+import { perch } from "./wren";
 
 // The birds' turn.
 
@@ -35,6 +37,9 @@ export function runBirds(g: Game) {
     b.age++;
     b.act++;
     const s = b.s;
+    perch(b);
+    // Whatever it was, a Wren who knows how has shaken it off already.
+    if (b.rider?.s.nerve) b.stunUntil = Math.min(b.stunUntil, g.tick);
     if (b.kind === "tom") {
       if (b.hp <= 0 && b.used < s.lives) {
         // Not this time.
@@ -87,6 +92,9 @@ export function runBirds(g: Game) {
       }
       case "goose":
         runGoose(g, b, pace);
+        break;
+      case "turkey":
+        runHector(g, b, pace);
         break;
       default: {
         if (!FLOCK[b.kind].shot || (b.cd -= pace) > 0) break;

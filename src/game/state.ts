@@ -8,13 +8,15 @@ import { isLoft, pathOf, toHenhouse } from "./yards";
 // What everybody asks about a game as it stands. Nothing here changes one, or needs any of the other rules to answer.
 
 /** A bird in the yard, or a raider, by number. Nobody goes by 0. */
-export const birdOf = (g: Game, id: number): Bird | undefined => g.towers.find((b) => b.id === id);
+export const birdOf = (g: Game, id: number): Bird | undefined => g.towers.find((b) => b.id === id) ?? g.towers.find((b) => b.rider?.id === id)?.rider ?? undefined;
 export const raiderOf = (g: Game, id: number): Raider | undefined => g.raiders.find((r) => r.id === id);
 
+/** Some birds, and whoever sits on their backs. */
+export const withRiders = (birds: readonly Bird[]): Bird[] => birds.flatMap((b) => (b.rider ? [b, b.rider] : b));
 /** The birds under somebody's arm. */
 export const carried = (g: Game): Bird[] => g.raiders.flatMap((r) => r.bird ?? []);
 /** Everybody with a place in the yard, whether she is in it or not. */
-export const everyBird = (g: Game): Bird[] => [...g.towers, ...carried(g)];
+export const everyBird = (g: Game): Bird[] => withRiders([...g.towers, ...carried(g)]);
 
 /** Whether a perk has been picked on a market day. */
 export const has = (g: Game, id: PerkId): boolean => g.perks.includes(id);

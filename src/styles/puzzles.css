@@ -177,6 +177,7 @@
 .puzzle-cards .card,
 .phone .puzzle-cards .card {
   display: flex;
+  flex-direction: column;
   justify-content: center;
 }
 

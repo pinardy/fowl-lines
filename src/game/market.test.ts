@@ -248,6 +248,7 @@ describe("prices", () => {
         if (FLOCK[kind].once) continue;
         const spot: [number, number] = FLOCK[kind].ground === "water" ? [540, 150] : FLOCK[kind].ground === "path" ? [840, 400] : [800, 300];
         const g = rich();
+        if (FLOCK[kind].ground === "back") put(g, "henrietta", ...spot);
         // Bought and brought on before the perk, sold after it, and then the same all over again.
         let b = put(g, kind, ...spot, [2, 1]);
         g.perks = [...perks];
@@ -506,7 +507,8 @@ describe("best friends", () => {
   it("are pairs of two different birds, each pair written once, and leave nobody out", () => {
     const keys = FRIENDSHIPS.map(({ pair }) => [...pair].sort().join());
     expect(new Set(keys).size).toBe(keys.length);
-    for (const kind of FLOCK_ORDER) expect(FRIENDSHIPS.some(({ pair }) => pair.includes(kind)), kind).toBe(true);
+    // Wren is on somebody's back all day, and that will do for her.
+    for (const kind of FLOCK_ORDER) if (FLOCK[kind].ground !== "back") expect(FRIENDSHIPS.some(({ pair }) => pair.includes(kind)), kind).toBe(true);
     for (const { pair: [a, b], says } of FRIENDSHIPS) {
       expect(a).not.toBe(b);
       expect(friendship(a, b)).toBe(friendship(b, a));

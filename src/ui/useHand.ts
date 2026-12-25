@@ -13,6 +13,7 @@ import { HEIGHT, WIDTH } from "../game/yards";
 import { unlockAudio } from "../audio/sounds";
 import type { Particles } from "../render/particles";
 import { isRightOn, raiderAt } from "../render/picked";
+import { seatOn } from "../render/rider";
 import { HIM, isOnHim } from "../render/scarecrow";
 import { brazierAt } from "../render/winter";
 import { DOG } from "./Bramble";
@@ -63,6 +64,13 @@ export function birdAt(g: Game, at: Point, spare: number = 0): number {
         best = dist;
         found = b.id;
       }
+    }
+    if (!b.rider) continue;
+    const seat = seatOn(g, b);
+    const dist = Math.hypot(at.x - seat.x, at.y - (seat.y - 10));
+    if (dist < 18 + spare && dist < best) {
+      best = dist;
+      found = b.rider.id;
     }
   }
   return found;

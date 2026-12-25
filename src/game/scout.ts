@@ -57,7 +57,7 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
   wolf: { text: "Tougher than a badger and faster than a fox.", bring: ["ziggy", "duke", "goose"], ahead: 1 },
   sow: {
     text: "Slow, but has 15 times the health of a fox. When she is seen off, 5 quick piglets burst out. Hit the lot of them at once.",
-    bring: ["duke", "puddles", "pepper"],
+    bring: ["turkey", "duke", "puddles"],
     ahead: 1,
   },
   ratking: {

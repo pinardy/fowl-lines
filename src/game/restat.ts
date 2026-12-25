@@ -6,6 +6,7 @@ import { DARK, hayShare, inDark } from "./ground";
 import { handStats } from "./hands";
 import { onHay } from "./hay";
 import { hayOf, perkStats } from "./perks";
+import { hostOf, perch, rideStats } from "./wren";
 
 /**
  * Works out every bird's numbers again: her own upgrades, the bale she is on, what her friend and the perks do for her, and the
@@ -21,6 +22,12 @@ export function restat(g: Game) {
     friendStats(g, b);
     perkStats(g, b);
     handStats(b);
+    if (b.rider) {
+      perch(b);
+      b.rider.s = statsOf(b.rider.kind, b.rider.up);
+      if (b.rider.power > 0) ABILITIES[b.rider.kind]?.during?.(b.rider.s);
+      rideStats(b);
+    }
     const { range } = b.s;
     if (b.power > 0) ABILITIES[b.kind]?.during?.(b.s);
     return range;
@@ -58,16 +65,24 @@ export function statsAt(g: Game, kind: FlockId, { x, y }: Point, up: Up = [0, 0]
 const ringOf = (s: Stats): number => s.range || s.splash || 0;
 
 /**
- * How far a bird in the yard would reach with the next step on one of her paths, where she stands and with everybody round
- * her, or 0 if it makes no odds. It is tried out on a copy, so she keeps the friend she has. Whether there is corn for it is
- * neither here nor there.
+ * A bird's numbers with the next step on one of her paths, where she stands and with everybody round her, or null if there is
+ * no such step. For a Wren they are her bird's, as she has none to speak of herself. It is tried out on a copy, so she keeps
+ * the friend she has. Whether there is corn for it is neither here nor there.
  */
-export function reachWith(g: Game, b: Bird, path: number): number {
-  if (!FLOCK[b.kind].paths || !canUpgrade(b.up, path)) return 0;
+export function statsWith(g: Game, b: Bird, path: number): Stats | null {
+  if (!FLOCK[b.kind].paths || !canUpgrade(b.up, path)) return null;
   const up: Up = [b.up[0], b.up[1]];
   up[path]++;
-  const then: Game = { ...g, towers: g.towers.map((t) => (t === b ? { ...t, up } : { ...t })), events: [] };
+  const who = hostOf(g, b) ?? b;
+  const tried = (t: Bird): Bird => ({ ...t, ...(t === b && { up }), rider: t.rider && tried(t.rider) });
+  const then: Game = { ...g, towers: g.towers.map(tried), events: [] };
   restat(then);
-  const reach = ringOf(then.towers[g.towers.indexOf(b)].s);
-  return Math.abs(reach - ringOf(b.s)) < 1 ? 0 : reach;
+  return then.towers[g.towers.indexOf(who)].s;
+}
+
+/** How far she would reach with it, or her bird would if she is a Wren, or 0 if it makes no odds. */
+export function reachWith(g: Game, b: Bird, path: number): number {
+  const s = statsWith(g, b, path);
+  const reach = s ? ringOf(s) : 0;
+  return Math.abs(reach - ringOf((hostOf(g, b) ?? b).s)) < 1 ? 0 : reach;
 }

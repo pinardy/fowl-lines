@@ -4,6 +4,7 @@ import { RAIDERS } from "../game/raiders";
 import type { Heads } from "../game/rounds";
 import { SET_PIECES, type SetPieceId } from "../game/setpieces";
 import { Corn, Icon } from "./Icons";
+import { PieceMark, fitting } from "./PieceMark";
 import { RaiderPicture } from "./Pictures";
 import { WindSign } from "./Wind";
 
@@ -44,12 +45,18 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
   const piece = ahead ? coming : null;
   const says = `${ahead ? "Next" : "Now"}: ${[...(piece ? [SET_PIECES[piece].name] : []), ...(wind ? [`wind blowing ${wind}`] : []), ...heads.map(([kind, n]) => `${RAIDERS[kind].name} ${n}`)].join(", ")}`;
   const rest = heads.length > MOST ? heads.slice(MOST - 1).reduce((sum, [, n]) => sum + n, 0) : 0;
+  // On a small phone the button for sending by itself is beside them, and there is less room still.
+  const fit = fitting(heads, (wind ? 1 : 0) + (piece ? 1 : 0));
+  const tight = heads.slice(fit).reduce((sum, [, n]) => sum + n, 0);
   return (
     <div className="send">
       <div className={`next${heads.length > 3 ? " many" : ""}${busy && armed ? " armed" : ""}`} role="img" aria-label={says}>
         {wind && <WindSign wind={wind} />}
         {piece ? (
           <em className={`piece ${piece}`}>
+            <span className="mark">
+              <PieceMark piece={piece} />
+            </span>
             {/* In a crowd there is no room for both words of it on a small phone. */}
             {piece === "cart" && heads.length > 4 ? (
               <>
@@ -59,19 +66,20 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
                 </span>
               </>
             ) : (
-              SET_PIECES[piece].name
+              <span className="name">{SET_PIECES[piece].name}</span>
             )}
           </em>
         ) : (
           !wind && <span>{ahead ? "Next" : "Now"}</span>
         )}
         {heads.map(([kind, n], i) => (
-          <div key={kind} className={`${RAIDERS[kind].boss ? "boss" : ""}${rest && i >= MOST - 1 ? " extra" : ""}`} title={RAIDERS[kind].name}>
+          <div key={kind} className={`${RAIDERS[kind].boss ? "boss" : ""}${rest && i >= MOST - 1 ? " extra" : ""}${i >= fit ? " squeezed" : ""}`} title={RAIDERS[kind].name}>
             <RaiderPicture kind={kind} w={60} h={42} />
             <b>{n}</b>
           </div>
         ))}
         {rest > 0 && <em className="rest">{`+${rest}`}</em>}
+        {tight > 0 && <em className="rest tight">{`+${tight}`}</em>}
       </div>
       <div className="send-row">
         {busy ? (
@@ -123,9 +131,10 @@ export const Send = memo(function Send({ coming, wind, last, heads, phase, left,
           <b>{speed}×</b>
         </button>
       </div>
-      <button className={`auto${auto ? " on" : ""}`} onClick={onAuto} aria-pressed={auto}>
+      <button className={`auto${auto ? " on" : ""}`} onClick={onAuto} aria-pressed={auto} aria-label="Send the next round by itself">
         <Icon name="auto" size={15} />
-        <span>
+        <span className="word">Auto</span>
+        <span className="said">
           <span className="long">Send the next round by itself</span>
           <span className="short">Auto-send</span>
           {": "}

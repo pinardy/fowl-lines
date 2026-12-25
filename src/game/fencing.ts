@@ -137,6 +137,8 @@ export function setLay(g: Game, { fences, kit, path, open, why }: Trial): boolea
   g.fences = fences;
   g.kit = tidyKit(kit);
   g.map = map;
+  // One still rolling would be on a path that is not there any more.
+  g.pumpkins = [];
   if (gateIn(kit) < 0) g.wicket = { open: false, rest: 0 };
   for (const [b, seat] of seats) Object.assign(b, seat);
   for (const b of g.towers) b.face = seats.has(b) ? (pointAt(pathOf(map, b.lane), b.d).dx > 0.35 ? -1 : 1) : faceAt(map, b);
