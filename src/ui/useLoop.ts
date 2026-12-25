@@ -50,10 +50,12 @@ interface Given {
   selected: number;
   placing: Held | null;
   moving: number;
-  /** The fences in hand, in an open field, or null. */
-  pen: MutableRefObject<FencePen> | null;
+  /** The fences in hand, in an open field, if there are any. */
+  pen?: MutableRefObject<FencePen> | null;
   /** Which path of the picked bird is being thought about, if either. */
   trying: number | null;
+  /** Moves the game on by a tick, if there is more to that than usual. */
+  onTick?(): void;
   onEvent(e: GameEvent): void;
   /** Something shown round the yard has changed. */
   onChange(): void;
@@ -105,7 +107,8 @@ export function useLoop(given: Given) {
       } else if (!sheet) {
         owed += passed * speed;
         while (owed >= TICK && steps < MOST_STEPS) {
-          step(g);
+          if (latest.current.onTick) latest.current.onTick();
+          else step(g);
           passOn(g);
           particles.current.step();
           owed -= TICK;
@@ -132,7 +135,7 @@ export function useLoop(given: Given) {
         drawn = 0;
       }
       const waited = time - drawn >= (sheet === "won" ? WON_FRAME : SHEET_FRAME);
-      const due = sheet ? waited : steps > 0 || placing !== null || pen !== null || (frozen && waited);
+      const due = sheet ? waited : steps > 0 || placing !== null || !!pen || (frozen && waited);
       if (!due && drawn) return;
       drawn = time;
       const { x, y, show } = pointer.current;

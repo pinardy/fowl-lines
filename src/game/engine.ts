@@ -1,4 +1,4 @@
-import type { Game } from "./types";
+import type { Coming, Game } from "./types";
 import { harvest } from "./beds";
 import { SCRATCHES } from "./flock";
 import { spawn } from "./fresh";
@@ -36,10 +36,10 @@ import { runBirds } from "./turns";
 // raider (blows, aim, shots, sorties, abilities), `restat`, whose turn it is (march, turns, tricks), and this. What the
 // player does is in birds, braziers, moving (the scarecrow) and market.
 
-/** Starts the next round, when the last one is over. */
-export function sendRound(g: Game): boolean {
+/** Starts the next round, when the last one is over. `line` is who comes in it, if that is not for the yard to say (see fox.ts). */
+export function sendRound(g: Game, line?: Coming[]): boolean {
   if (g.phase !== "build") return false;
-  callRound(g, g.round + 1);
+  callRound(g, g.round + 1, undefined, line);
   if (isTrying(g, "both")) sendEarly(g);
   return true;
 }
@@ -55,7 +55,7 @@ export function sendEarly(g: Game): boolean {
   return true;
 }
 
-function callRound(g: Game, round: number, early?: number) {
+function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   const quiet = g.phase === "build";
   const dry = !isRaining(g);
   g.phase = "wave";
@@ -64,7 +64,7 @@ function callRound(g: Game, round: number, early?: number) {
   const own = ownRound(g, round);
   const fresh = rushed(
     g,
-    queueFor(g.map, own, g.tick).map((c) => ({ ...c, round })),
+    (line ?? queueFor(g.map, own, g.tick)).map((c) => ({ ...c, round })),
   );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.

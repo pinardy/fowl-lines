@@ -47,7 +47,7 @@ const LATE = 9;
 const BESIDE = 12;
 
 /** The nearest bird to a place on the yard, `spare` outside her or less. Nobody is 0. */
-function birdAt(g: Game, at: Point, spare: number = 0): number {
+export function birdAt(g: Game, at: Point, spare: number = 0): number {
   let found = 0;
   let best = Infinity;
   for (const b of g.towers) {
