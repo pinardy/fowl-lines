@@ -1,12 +1,13 @@
 import type { Game, Raider } from "./types";
 import { HZ } from "./rounds";
-import { MAKING_OFF, UNDER, WADING_IN, isDiving, offing } from "./sea";
+import { MAKING_OFF, UNDER, WADING_IN, comesOut, isDiving, offing } from "./sea";
 import { isThere } from "./strays";
 import { YARDS } from "./yards";
 
 // Barnacle, the old otter, who is the last boss at The Island. He rows himself ashore and walks up the path like anybody
 // else. When he has been hurt enough he runs for the water, swims round to the next beach, and starts again from there. He
-// does it twice, so he will have been up every path there is.
+// does it twice, so he will have been up every path there is. On the Show Ground there is only a river, and he comes out of
+// that where the path goes through it, to do the rest all over again.
 
 /** What he has left of his health when he takes to the water, the first time and the second. */
 export const SWIMS_AT = [2 / 3, 1 / 3] as const;
@@ -25,7 +26,7 @@ export function barnacle(g: Game, r: Raider) {
       if (!isThere(g, r)) return;
       g.events.push({ t: "dive", x: r.x, y: r.y });
       r.lane = (r.lane + 1) % YARDS[g.map].lanes.length;
-      Object.assign(r, offing(g.map, r.lane), { d: 0, off: UNDER, wait: SWIM });
+      Object.assign(r, offing(g.map, r.lane), { d: Math.min(r.d, comesOut(g.map)!), off: UNDER, wait: SWIM });
       return;
     case UNDER:
       if (--r.wait > 0) return;
@@ -37,7 +38,7 @@ export function barnacle(g: Game, r: Raider) {
       return;
     default: {
       const swims = due(r);
-      if (swims <= r.swims || !YARDS[g.map].sea) return;
+      if (swims <= r.swims || comesOut(g.map) === null) return;
       r.swims = swims;
       r.off = MAKING_OFF;
       g.events.push({ t: "dash" });

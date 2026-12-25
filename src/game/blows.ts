@@ -10,6 +10,7 @@ import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
 import { repay } from "./rook";
+import { paysAs } from "./rush";
 import { HZ } from "./rounds";
 import { everyBird, isFlying, isUnder, isWinged, pushedBack } from "./state";
 
@@ -36,7 +37,7 @@ interface Blow {
 
 /** The corn for seeing a raider off where it is now. Double, while a Goldie has the harvest in. Nobody is paid for twice. */
 export const pays = (g: Game, r: Raider): number =>
-  r.risen ? 0 : halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r));
+  r.risen ? 0 : halved(g, RAIDERS[r.kind].corn * (g.towers.some((b) => b.kind === "goldie" && b.power > 0) ? 2 : 1) * doorShare(g, r) * paysAs(g, r));
 
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0) return;

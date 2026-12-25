@@ -4,6 +4,7 @@ import { isFull } from "./honours";
 import { lastRound } from "./legs";
 import { MARKET_LATER, PERKS, isPerk, type Perk } from "./perks";
 import { restat } from "./restat";
+import { isRush } from "./rush";
 import { everyBird, has } from "./state";
 import { ROUNDS } from "./yards";
 
@@ -24,9 +25,9 @@ const RIBBON = 0.8;
 
 /** Whether there is a market after this round. */
 export const isMarketRound = (round: number): boolean => (round < ROUNDS ? round > 0 && round % MARKET_EVERY === 0 : round > ROUNDS && (round - ROUNDS) % MARKET_LATER === 0);
-/** The same for a leg of a season, which is short, so they come sooner. There is none for the last round alone. */
+/** The same for a leg of a season, which is short, so they come sooner. There is none for the last round alone, nor any in a boss rush. */
 const LEG_EVERY = 3;
-export const marketAfter = (g: Game, round: number): boolean => (g.season ? round > 0 && round % LEG_EVERY === 0 && round < lastRound(g) - 1 : isMarketRound(round));
+export const marketAfter = (g: Game, round: number): boolean => !isRush(g) && (g.season ? round > 0 && round % LEG_EVERY === 0 && round < lastRound(g) - 1 : isMarketRound(round));
 
 /** Numbers from 0 to 1, always the same ones for the same seed. */
 export function dice(seed: number): () => number {

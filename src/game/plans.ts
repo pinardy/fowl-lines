@@ -1,5 +1,6 @@
 import type { RaiderId } from "./types";
 import { RAIDERS } from "./raiders";
+import { boutIn, isShowGround } from "./rush";
 import { isField } from "./yards";
 
 // What each yard does with the rounds. Long Meadow plays the script in rounds.ts as it is written. The others have
@@ -456,6 +457,7 @@ const paired = (groups: readonly Group[]): readonly Group[] =>
 
 /** What comes in a round of a yard, given what the script has for that round. */
 export function planFor(map: number, round: number, script: readonly Group[]): readonly Group[] {
+  if (isShowGround(map)) return boutIn(round);
   const plan = isField(map) ? OPEN_FIELD : PLANS[map];
   if (!plan) return script;
   if (plan.own[round]) return paired(crowned(plan.own[round], plan.boss));

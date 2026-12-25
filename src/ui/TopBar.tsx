@@ -5,6 +5,7 @@ import { isWinter } from "../game/frost";
 import { lastRound } from "../game/legs";
 import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
+import { boutNow, calledOut, isRush, isShowGround } from "../game/rush";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
@@ -47,12 +48,12 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
   return (
     <>
       <Edges alarm={alarm} />
-      <div className={`hud${(winter || g.way === "field") && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
+      <div className={`hud${((winter && !isRush(g)) || g.way === "field") && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
         <Eggs eggs={g.eggs} alarm={alarm} />
         <CornChip corn={g.corn} robbed={robbed} />
         <div className="chip round" title={YARDS[g.map].name}>
-          {"Round "}
-          <b>{roundName(g)}</b>
+          {isRush(g) ? "Boss " : "Round "}
+          <b>{isRush(g) ? boutNow(g) : roundName(g)}</b>
           {g.dare && g.phase === "wave" ? (
             <DareMark g={g} />
           ) : !g.onward && (
@@ -63,7 +64,7 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
           )}
         </div>
         <MarketCorner g={g} onOpen={onMarket} onShow={onMenu} />
-        {winter && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
+        {winter && !isRush(g) && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
         {children}
         {isOn(g, "fog") && !murk && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
         {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
@@ -100,10 +101,10 @@ export function Banner({ map, own, n, boss, early }: Calling & { map: number; ow
   const piece = setPieceOf(map, own);
   return (
     <div className={`banner${boss ? " boss" : ""}`}>
-      {`Round ${n}`}
+      {isShowGround(map) ? calledOut(own) : `Round ${n}`}
       {early !== undefined && <small className="early">{`Sent early: +${early} corn`}</small>}
       {rainsIn(map, own) && !boss && <small>Rain: the river is up</small>}
-      {boss && <small>Something big is coming</small>}
+      {boss && !isShowGround(map) && <small>Something big is coming</small>}
       {piece && <small>{SET_PIECES[piece].text}</small>}
     </div>
   );

@@ -50,6 +50,6 @@ export const WAYS: readonly WayDef[] = [
   { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, going: () => false, Screen: PuzzleScreen },
   { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, going: () => false, Screen: FoxScreen },
   { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, going: ({ open }) => !!open, Screen: FieldScreen },
-  { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, going: () => false, Screen: RushScreen },
+  { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, going: ({ parade }) => !!parade, Screen: RushScreen },
   { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, going: () => false, Screen: DuelScreen },
 ];

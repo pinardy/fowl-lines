@@ -5,6 +5,7 @@ import { isFlying, isUnder } from "../game/state";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import type { Backdrop } from "./field";
 import { TALL } from "./reek";
+import { scatter } from "./scenery";
 import { oval } from "./things";
 
 // The river: painted into the backdrop with the bank it floods marked out, then drawn over the top when it is up,
@@ -153,6 +154,39 @@ export function paintFord(ctx: Ctx, map: number, rnd: () => number) {
     oval(ctx, x, y + 1, size + 0.8, size * 0.6 + 0.8, "rgba(40,80,96,0.35)");
     oval(ctx, x, y, size, size * 0.6, rnd() > 0.5 ? "#c9b48e" : "#a9a08e");
   }
+  ctx.restore();
+}
+
+/** The river in the snow: grey, with ice along both sides of it, and the bank that floods a little trodden. Goes under the path. */
+export function paintIcyRiver(ctx: Ctx, map: number) {
+  const course = riverOf(map);
+  const { river } = YARDS[map];
+  if (!course || !river) return;
+  ctx.save();
+  clipGround(ctx);
+  ctx.lineJoin = "round";
+  for (const [half, fill] of [
+    [river.flood, "#93abc4"],
+    [river.half + 7, "#7f98b2"],
+    [river.half + 2, "#d3e8f1"],
+    [river.half - 5, "#8fc4d8"],
+    [river.half - 8, "#3a7594"],
+    [river.half * 0.3, "#4a87a5"],
+  ] as const) {
+    traceBanks(ctx, course, half);
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** And where the path goes through it. Goes over the path. */
+export function paintIcyFord(ctx: Ctx, map: number) {
+  const { river } = YARDS[map];
+  if (!river) return;
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  paintFord(ctx, map, scatter(734));
   ctx.restore();
 }
 

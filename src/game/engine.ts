@@ -24,6 +24,7 @@ import { isRaining, rainsIn } from "./river";
 import { HZ, queueFor } from "./rounds";
 import { getUsedToHim } from "./scarecrow";
 import { setPieceOf } from "./setpieces";
+import { dress } from "./showground";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { runTrain } from "./train";
@@ -185,6 +186,7 @@ function settle(g: Game) {
       g.events.push({ t: "won" });
     } else {
       g.phase = "build";
+      dress(g);
       openMarket(g);
       offerDare(g);
     }

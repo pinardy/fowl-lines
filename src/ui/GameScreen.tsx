@@ -21,7 +21,9 @@ import { atRisk, onBank } from "../game/river";
 import { headsIn, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { isOver, newSeason, nextLeg } from "../game/season";
+import { isRush } from "../game/rush";
 import { setPieceOf } from "../game/setpieces";
+import { newRush } from "../game/showground";
 import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
@@ -156,7 +158,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const keep = useCallback(() => {
     const g = game.current;
     const slot = slotOf(g);
-    now.current.onStore((s) => ({ ...(slot && { [slot]: g.phase === "lost" || isOver(g) ? null : copyGame(g) }), ...record(s, g) }));
+    now.current.onStore((s) => ({ ...(slot && { [slot]: g.phase === "lost" || isOver(g) || (isRush(g) && g.phase === "won") ? null : copyGame(g) }), ...record(s, g) }));
   }, [now]);
   useEffect(() => {
     live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));
@@ -355,7 +357,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     if (g.gate && !swing(g)) sound("tick");
     redraw();
   };
-  const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : g.way === "field" ? newField(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
+  const restart = () => begin(g.season ? newSeason(g.rules, freshSeed()) : g.way === "field" ? newField(g.rules, freshSeed()) : g.way === "rush" ? newRush(g.rules, freshSeed()) : newGame(g.map, g.rules, freshSeed()));
   const freeze = () => {
     unlockAudio();
     if (unstopped) return setSheet("pause");
@@ -436,6 +438,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           warnings={atRisk(g).length ? coming.slice(0, 1) : coming}
           costOf={(kind) => birdCost(g, kind)}
           afford={afford}
+          rush={isRush(g)}
           holding={auto && !busy && coming.some((w) => w.wait)}
           onRead={(w) => setRead((old) => new Set(old).add(warningKey(w)))}
           onPress={pressCard}

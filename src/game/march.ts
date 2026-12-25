@@ -21,6 +21,7 @@ import { pinch } from "./rook";
 import { HZ } from "./rounds";
 import { ownRound } from "./legs";
 import { mindHim, placeOf } from "./scarecrow";
+import { bossTakes, hurryOf, isRush } from "./rush";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
 import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
@@ -51,6 +52,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   const { speed } = RAIDERS[r.kind];
   const walks = onFoot(g, r);
   let v = (speed / HZ) * (g.rules.includes("swift") ? SWIFT : 1) * moonPace(g.map, r, ownRound(g, r.round)) * (BOSS_PACE[r.kind]?.(g, r) ?? 1);
+  if (isRush(g)) v *= hurryOf(r);
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
   if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
@@ -108,7 +110,7 @@ function arrive(g: Game, r: Raider) {
     flee(g, r, loseEggs(g, r.loot, true));
   } else if (r.d >= pathOf(g.map, r.lane).length && !grab(g, r) && !pinch(g, r)) {
     r.hp = 0;
-    const eggs = loseEggs(g, RAIDERS[r.kind].eggs);
+    const eggs = loseEggs(g, isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : RAIDERS[r.kind].eggs);
     g.events.push({ t: "in", kind: r.kind, eggs });
   }
 }

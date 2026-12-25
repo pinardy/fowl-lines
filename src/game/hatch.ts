@@ -6,6 +6,7 @@ import { dice } from "./market";
 import { canHave } from "./perks";
 import { restat } from "./restat";
 import { onBank } from "./river";
+import { isRush } from "./rush";
 import { birdOf, everyBird } from "./state";
 
 // Hatching an egg. One is taken from the henhouse and put under a hen, who throws slower for as long as she sits on it
@@ -45,7 +46,7 @@ export const isHatching = (g: Game): boolean => g.gift !== null || everyBird(g).
 
 /** Whether a bird can be given an egg now. Not if it could not hatch before the last round is over, nor where it would get wet. */
 export const canSit = (g: Game, b: Bird): boolean =>
-  g.phase === "build" && isSitter(b.kind) && g.round >= (g.season ? SOONER : SETTLED) && g.eggs > KEEPS && (g.onward || g.round + SIT_FOR < lastRound(g)) && !onBank(g.map, b) && !isHatching(g);
+  g.phase === "build" && !isRush(g) && isSitter(b.kind) && g.round >= (g.season ? SOONER : SETTLED) && g.eggs > KEEPS && (g.onward || g.round + SIT_FOR < lastRound(g)) && !onBank(g.map, b) && !isHatching(g);
 
 /** Puts an egg from the henhouse under a bird. */
 export function sit(g: Game, id: number): boolean {

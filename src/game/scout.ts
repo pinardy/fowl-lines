@@ -4,6 +4,7 @@ import { legRounds, lastRound, ownRound } from "./legs";
 import { latestRound } from "./overlap";
 import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
+import { boutNow, isRush, LINE_UP, saysOf } from "./rush";
 import { YARDS } from "./yards";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
@@ -199,8 +200,23 @@ export interface Warning {
 /** What a warning is remembered by, once it has been put away. */
 export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.kind}:${w.round}`;
 
+/** In a boss rush it is only ever about who is next: the boss, and whoever comes along with him that nobody here can do a thing about. */
+function rushWarnings(g: Game, read: ReadonlySet<string>): Warning[] {
+  const round = boutNow(g);
+  const boss = LINE_UP[round - 1];
+  return RAIDER_ORDER.filter((kind) => kindsIn(g.map, round).includes(kind) && (kind === boss || (ADVICE[kind]?.grave && !RAIDERS[kind].boss)))
+    .map((kind): Warning => {
+      const bring = bringFor(kind).map((id) => ({ kind: id, have: g.towers.some((b) => b.kind === id && !FLOCK[id].once) }));
+      const ready = bring.some((b) => b.have);
+      return { kind, round, next: true, text: kind === boss ? saysOf(round) : ADVICE[kind]!.text, bring, ready, wait: !ready };
+    })
+    .filter((w) => (w.kind === boss || !w.ready) && !read.has(warningKey(w)))
+    .sort((a, b) => Number(b.kind === boss) - Number(a.kind === boss));
+}
+
 /** What to warn about now, given the raiders already met and the warnings already put away. */
 export function warnings(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
+  if (isRush(g)) return g.phase === "build" ? rushWarnings(g, read) : [];
   const soonest = latestRound(g) + 1;
   const out: Warning[] = [];
   for (const kind of RAIDER_ORDER) {

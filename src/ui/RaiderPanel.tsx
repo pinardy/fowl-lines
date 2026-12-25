@@ -5,6 +5,7 @@ import { FLOCK } from "../game/flock";
 import { plightOf, type Plight } from "../game/plight";
 import { RAIDERS } from "../game/raiders";
 import { beakful } from "../game/rook";
+import { bossTakes, isRush } from "../game/rush";
 import { bringFor } from "../game/scout";
 import { Corn, Egg, Icon } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -87,7 +88,7 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
   const { name, eggs, blurb } = RAIDERS[r.kind];
   const bring = bringFor(r.kind);
   const left = Math.max(1, Math.ceil(r.hp));
-  const takes = r.loot || eggs;
+  const takes = r.loot || (isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : eggs);
   const all = takes > 50;
   const robs = !!RAIDERS[r.kind].robs;
   // What it has already got hold of, which is lost if it gets back to the hedge.

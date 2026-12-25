@@ -1,5 +1,6 @@
 import type { Point, Tree } from "../game/types";
 import { outlook } from "../game/trees";
+import { isWinter } from "../game/frost";
 import { YARDS } from "../game/yards";
 import { CREAM } from "../palette";
 import { blit, findSprite, makeSprite } from "./sprites";
@@ -42,8 +43,17 @@ const APPLES: readonly [x: number, y: number][] = [
   [0.02, -0.4],
 ];
 
+/** The snow on a tree, on top of each clump that sticks out. */
+function paintSnow(ctx: Ctx, r: number, way: number) {
+  for (const [dy, size, fill] of [
+    [-0.28, 0.8, "#b9cbdc"],
+    [-0.36, 0.72, "#f1f7fb"],
+  ] as const)
+    for (const [x, y, wide, light] of CLUMPS) if (light) oval(ctx, x * r * way, (y + dy * wide) * r, size * wide * r, size * wide * r * 0.5, fill);
+}
+
 /** One apple tree, the foot of its trunk on the origin. `n` turns it about, so that no two next to each other match. */
-function paintTree(ctx: Ctx, r: number, n: number) {
+function paintTree(ctx: Ctx, r: number, n: number, snowy: boolean = false) {
   const way = n % 2 ? -1 : 1;
   // Its shade on the grass, which is the part that stops a throw.
   oval(ctx, 0, 0, r * 1.16, r * 0.62, "rgba(16,44,24,0.2)");
@@ -73,6 +83,7 @@ function paintTree(ctx: Ctx, r: number, n: number) {
     const out = 0.24 + ((i * 37) % 60) / 100;
     oval(ctx, Math.cos(a) * out * r * 0.95, -r * 1.3 + Math.sin(a) * out * r * 0.8, 3, 1.5, i % 3 ? "#79c06c" : "#2f7a43", a);
   }
+  if (snowy) paintSnow(ctx, r, way);
   APPLES.forEach(([x, y], i) => (i + n) % 5 !== 0 && apple(ctx, x * r * way, y * r, 3.5));
 }
 
@@ -90,7 +101,7 @@ export function paintTrees(ctx: Ctx, map: number) {
     .forEach(({ t, i }) => {
       ctx.save();
       ctx.translate(t.x, t.y);
-      paintTree(ctx, t.r, i);
+      paintTree(ctx, t.r, i, isWinter(map));
       ctx.restore();
     });
 }
@@ -118,14 +129,14 @@ export function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
 }
 
 /** A tree over the top of whoever is behind it, `k` pixels to the unit, in the light the yard is in. */
-export function drawTree(ctx: Ctx, t: Tree, n: number, k: number, wash: string | null, murk: string | null) {
+export function drawTree(ctx: Ctx, t: Tree, n: number, k: number, wash: string | null, murk: string | null, snowy: boolean = false) {
   const { up, down, side } = CROWN;
   // The light a yard is in only ever changes for a full moon.
-  const key = TREE + (n * 2 + (murk ? 1 : 0)) * 1000 + (wash ? parseInt(wash.slice(1), 16) % 997 : 999);
+  const key = TREE + (n * 2 + (murk ? 1 : 0) + (snowy ? 1000 : 0)) * 1000 + (wash ? parseInt(wash.slice(1), 16) % 997 : 999);
   const sprite =
     findSprite(key) ??
     makeSprite(key, { left: t.r * side, right: t.r * side, up: t.r * up, down: t.r * (down + 0.4) }, (c) => {
-      paintTree(c, t.r, n);
+      paintTree(c, t.r, n, snowy);
       if (wash || murk) inLight(c, wash, murk);
     });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
