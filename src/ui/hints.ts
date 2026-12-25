@@ -3,6 +3,8 @@ import { isReady, minds } from "../game/dog";
 import { FLOCK, himOrHer } from "../game/flock";
 import { forkOf } from "../game/fork";
 import { SIT_FOR, canSit } from "../game/hatch";
+import { GOLD_PAYS, goldIs, goldThief } from "../game/golden";
+import { halved } from "../game/honours";
 import { eggsOut } from "../game/mischief";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
@@ -39,6 +41,8 @@ interface Hands {
   armed: boolean;
   /** Rounds send themselves. */
   auto: boolean;
+  /** What the golden egg is for has been said. */
+  gilded: boolean;
   /** The kinds of raider met before. */
   met: readonly string[];
   /** The bird whose panel is open. */
@@ -55,7 +59,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
   return `Round ${latestRound(g) + 1} on top of what is here, for ${earlyCorn(g)} corn.${look}${atRisk(g).length ? ` ${rainsNext(g) ? "It will rain" : "Brook is coming"}, and the bank will flood.` : ""}`;
 }
 
-export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, met, picked, sentDog = true }: Hands): string {
+export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, gilded, met, picked, sentDog = true }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
   if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
@@ -70,11 +74,13 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
+  if (!gilded && !busy && g.round > 0 && goldIs(g) === "home") return `Your golden egg pays ${halved(g, GOLD_PAYS)} corn a round, until a thief gets it.`;
   if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over your fences.";
   const stolen = busy && eggsOut(g);
   const lastEgg = stolen && g.eggs <= 0;
   if (busy && cryFor(g) && !lastEgg) return cryFor(g);
   if (lastEgg) return "A stoat has your last egg! If it gets away, that is the end.";
+  if (goldThief(g)) return "Your golden egg! See the thief off before it gets away.";
   if (stolen) return "A stoat has an egg. See it off before it gets away.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";

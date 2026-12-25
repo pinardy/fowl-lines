@@ -4,6 +4,7 @@ import { RAIDERS } from "../game/raiders";
 import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { lastEaten, scrapsOf } from "./beds";
+import { showGold } from "./golden";
 import type { Particles } from "./particles";
 import { showTrick } from "./tricks";
 
@@ -266,5 +267,7 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.spark(e.x, e.y - 24, 10);
         if (e.n) p.word(e.x, e.y - 62, `${e.n} up again`, STRAW, 20);
         break;
+      default:
+        showGold(g, e, p);
     }
 }

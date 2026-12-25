@@ -59,7 +59,7 @@ const flockOf = (g: Game): Bird[] => (g.guest ? [...g.towers, g.guest] : g.tower
 export function nextLeg(g: Game, id: number, seed: number): Game {
   const next = setOut({ ...g.season!, leg: g.season!.leg + 1 }, g.rules, seed);
   // The counts at the end are for the whole season.
-  Object.assign(next, { eggs: eggsNext(g), eggsLost: g.eggsLost, seenOff: g.seenOff, sat: g.sat, dares: g.dares });
+  Object.assign(next, { eggs: eggsNext(g), eggsLost: g.eggsLost, seenOff: g.seenOff, sat: g.sat, dares: g.dares, golden: g.golden });
   const b = flockOf(g).find((t) => t.id === id);
   // As good as new, but for what she has learnt. Nothing has been spent on her here, so selling her brings in nothing.
   if (b) next.guest = { ...NEW_BIRD, id: GUEST, kind: b.kind, x: 0, y: 0, up: [...b.up], face: 1, spent: 0, aim: b.aim, tally: b.tally, s: statsOf(b.kind, b.up) };

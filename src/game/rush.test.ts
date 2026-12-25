@@ -100,6 +100,8 @@ describe("a boss rush", () => {
 
   it("pays for each boss, a little more each time", () => {
     const g = rush();
+    // That pays as well, for as long as it is there.
+    g.golden = false;
     const was = g.corn;
     hold(g);
     expect(g.corn - was).toBe(payIn(g, 1));

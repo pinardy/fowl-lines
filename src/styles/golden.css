@@ -1,0 +1,11 @@
+/* The golden egg on the counter, while somebody is making off with it. */
+.eggs.robbed-gold svg {
+  animation: gold-out 0.7s ease-in-out infinite;
+}
+
+@keyframes gold-out {
+  50% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+}

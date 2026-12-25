@@ -3,6 +3,7 @@ import { closest } from "./aim";
 import { curlUp, prickly, tipOver } from "./hedgehog";
 import { STARS, starsOf } from "./hands";
 import { halved } from "./honours";
+import { winBack } from "./golden";
 import { recover } from "./mischief";
 import { enrage } from "./lynx";
 import { heightOf, knockOff } from "./loft";
@@ -59,6 +60,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     const by = how.from ? everyBird(g).find((b) => b.id === how.from) : undefined;
     if (by && ++by.tally && STARS.includes(by.tally)) g.events.push({ t: "star", x: by.x, y: by.y, n: starsOf(by) });
     recover(g, r);
+    winBack(g, r);
     repay(g, r);
     sitDown(g, r);
     enrage(g, r);

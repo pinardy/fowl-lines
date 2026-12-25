@@ -15,7 +15,7 @@ const END = pathOf(0).length;
 
 /** A round under way in the Long Meadow with nobody in it but these, each so far along the path. */
 function yard(...raiders: [kind: RaiderId, d: number][]): Game {
-  const g = newGame(0);
+  const g = { ...newGame(0), golden: false };
   g.corn = 100000;
   sendRound(g);
   g.queue = raiders.map(([kind]) => ({ kind, at: 0, round: 1, lane: 0 }));

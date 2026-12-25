@@ -14,12 +14,12 @@ export function Corn({ size: size = 22 }: { size?: number }) {
   );
 }
 
-/** An egg: what is at stake. */
-export function Egg({ size: size = 22 }: { size?: number }) {
+/** An egg: what is at stake. `gold` is for the golden one. */
+export function Egg({ size: size = 22, gold }: { size?: number; gold?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden="true">
-      <path d="M0 -10 C5.5 -10 8.5 -2 8.5 2.6 C8.5 7.4 4.8 10 0 10 C-4.8 10 -8.5 7.4 -8.5 2.6 C-8.5 -2 -5.5 -10 0 -10 Z" fill="#fff6e3" />
-      <ellipse cx="1.2" cy="5" rx="5.2" ry="3.6" fill="#e9d9b8" />
+      <path d="M0 -10 C5.5 -10 8.5 -2 8.5 2.6 C8.5 7.4 4.8 10 0 10 C-4.8 10 -8.5 7.4 -8.5 2.6 C-8.5 -2 -5.5 -10 0 -10 Z" fill={gold ? "#f0c24f" : "#fff6e3"} />
+      <ellipse cx="1.2" cy="5" rx="5.2" ry="3.6" fill={gold ? "#d09a2c" : "#e9d9b8"} />
       <ellipse cx="-3" cy="-4" rx="1.6" ry="2.4" fill="#fff" opacity="0.8" transform="rotate(24 -3 -4)" />
     </svg>
   );

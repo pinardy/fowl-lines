@@ -7,8 +7,8 @@ import { revive } from "./revive";
 
 // What the tests all need to set a yard up and see what happens in it. The game itself never uses this.
 
-/** A new game with nobody in the yard to be in the way: no scarecrow, unless a test puts him there. */
-export const bare = (map: number = 0, rules: Game["rules"] = []): Game => ({ ...newGame(map, rules), scarecrow: null });
+/** A new game with nobody in the yard to be in the way: no scarecrow and no golden egg, unless a test puts them there. */
+export const bare = (map: number = 0, rules: Game["rules"] = []): Game => ({ ...newGame(map, rules), scarecrow: null, golden: false });
 /** The same with corn for anything, and whatever else is wanted different about it. */
 export const rich = (map: number = 0, change: Partial<Game> = {}): Game => ({ ...bare(map, change.rules), corn: 1e6, ...change });
 

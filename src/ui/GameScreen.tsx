@@ -10,6 +10,7 @@ import { playOn, sendEarly, sendRound } from "../game/engine";
 import { newField } from "../game/fencing";
 import { newGame } from "../game/fresh";
 import { swing } from "../game/gate";
+import { goldIs } from "../game/golden";
 import { inDark, onBale } from "../game/ground";
 import { sit } from "../game/hatch";
 import { halved } from "../game/honours";
@@ -199,6 +200,8 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       case "round": {
         setBanner({ n: e.n, boss: e.boss, early: e.early });
         setArmed(false);
+        // It was said while there was quiet to read it in.
+        if (g.round > 0 && !store.gilded && goldIs(g) === "home") onStore(() => ({ gilded: true }));
         sentAt.current = performance.now();
         const strange = kindsIn(g.map, ownRound(g, e.n)).filter((kind) => !store.met.includes(kind));
         if (strange.length) onStore((s) => ({ met: [...new Set([...s.met, ...strange])] }));
@@ -421,7 +424,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const afford = affordable(g) & ~full;
   const coming = !sheet && !placing && !sending && !fences.on && !born && (g.phase === "build" || (busy && auto)) ? warnings(g, store.met, read) : [];
   const tricks = busy && !placing && !sending ? tricksIn(g) : [];
-  const hint = sheet || sending ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, met: store.met, picked: chosen, sentDog: store.herded });
+  const hint = sheet || sending ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, gilded: store.gilded, met: store.met, picked: chosen, sentDog: store.herded });
   const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing || fences.on);
   return (
     <div className={`game${unstopped && busy ? " unseen" : ""}`}>

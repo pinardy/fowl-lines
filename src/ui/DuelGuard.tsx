@@ -128,7 +128,7 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
       : kind && moving
         ? `Put ${himOrHer(kind)} down anywhere. It costs nothing.`
         : kind || hovered
-          ? hintFor(g, { placing: kind, moving: false, hovered, armed: false, auto: false, met: [] })
+          ? hintFor(g, { placing: kind, moving: false, hovered, armed: false, auto: false, gilded: true, met: [] })
           : !setting || chosen || straw
             ? ""
             : g.towers.length
