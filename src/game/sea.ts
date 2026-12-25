@@ -1,5 +1,6 @@
-import type { Point, Raider } from "./types";
-import { PATH_HALF, YARDS, pathOf, pathsOf, pointAt } from "./yards";
+import type { Path, Point, Raider } from "./types";
+import { isShowGround } from "./rush";
+import { PATH_HALF, STEP as GAP, YARDS, layPath, nearestOn, pathOf, pathsOf, pointAt } from "./yards";
 
 // The sea round an island. The land is one closed line, the shore, and everything outside it is water. Raiders come over it
 // by boat and get out on one of the beaches, where the yard's `lanes` begin: a different one each round, and later on two at
@@ -104,10 +105,39 @@ export function isWashed(map: number, x: number, y: number): boolean {
   return !!shore && (inSea(map, x, y) || shoreBy(shore, x, y).gap < DRY);
 }
 
+/** The river Barnacle makes do with on the Show Ground, which has no sea, and how far along the path it is that the path goes through it. */
+interface Brook {
+  course: Path;
+  ford: number;
+}
+const brooks = new Map<number, Brook | null>();
+function brookOf(map: number): Brook | null {
+  let brook = brooks.get(map);
+  if (brook !== undefined) return brook;
+  brook = null;
+  const { river } = YARDS[map];
+  if (river && isShowGround(map)) {
+    const course = layPath(river.line);
+    const path = pathOf(map);
+    const gaps = Array.from(path.xs, (x, i) => nearestOn(course, x, path.ys[i]).gap);
+    brook = { course, ford: gaps.indexOf(Math.min(...gaps)) * GAP };
+  }
+  brooks.set(map, brook);
+  return brook;
+}
+/** As far up and down it as he can be seen in it, and how far above the ford he comes up. */
+const SEEN = { from: 110, to: 690 };
+const ABOVE = 62;
+
+/** How far along the path he starts again from when he has been in the water: from the beach, or from the ford. Null where there is nowhere to swim. */
+export const comesOut = (map: number): number | null => (YARDS[map].sea ? 0 : (brookOf(map)?.ford ?? null));
+
 /** The nearest place in the water to somebody on land, far enough out to go under. Not in behind the henhouse. */
 const DEEP = 24;
 const WALL = 96;
 export function nearestWater(map: number, { x, y }: Point): Point {
+  const brook = brookOf(map);
+  if (brook) return pointAt(brook.course, nearestOn(brook.course, x, Math.max(SEEN.from, Math.min(SEEN.to, y))).d);
   const { xs, ys, n } = shoreOf(map)!;
   let best = Infinity;
   let to = { x, y };
@@ -152,10 +182,15 @@ export const isWadingIn = (r: Pick<Raider, "kind" | "off">): boolean => r.kind =
 
 /** Where he comes up off a beach. */
 export function offing(map: number, lane: number): Point {
+  const brook = brookOf(map);
+  if (brook) {
+    const { x, y } = pointAt(pathOf(map, lane), brook.ford);
+    return pointAt(brook.course, nearestOn(brook.course, x, y).d - ABOVE);
+  }
   const b = beachOf(map, lane);
   return { x: b.x + b.dx * COMES_UP, y: b.y + b.dy * COMES_UP };
 }
 
 /** Where he is making for, while he is off the path. */
 export const swimsTo = (map: number, r: Pick<Raider, "lane" | "off" | "d" | "x" | "y">): Point =>
-  r.off === MAKING_OFF ? nearestWater(map, pointAt(pathOf(map, r.lane), r.d)) : r.off === UNDER ? { x: r.x, y: r.y } : pointAt(pathOf(map, r.lane), 0);
+  r.off === MAKING_OFF ? nearestWater(map, pointAt(pathOf(map, r.lane), r.d)) : r.off === UNDER ? { x: r.x, y: r.y } : pointAt(pathOf(map, r.lane), r.d);

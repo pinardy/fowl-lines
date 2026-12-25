@@ -3,7 +3,7 @@ import { isBuilding } from "../game/beaver";
 import { WARNS } from "../game/bosses";
 import { isAsleep } from "../game/dared";
 import { FLOCK, SHELLY_DIG } from "../game/flock";
-import { BRAZIER, isBuried } from "../game/frost";
+import { BRAZIER, isBuried, isWinter } from "../game/frost";
 import { isDim, liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
 import { isOn } from "../game/overlap";
@@ -632,7 +632,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       });
   }
   for (const r of flyingIn(g)) add(r.y + 400, () => drawRaiderAt(ctx, g, r, view));
-  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null)));
+  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null, isWinter(g.map))));
   if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();

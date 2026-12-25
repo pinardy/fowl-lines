@@ -1,4 +1,5 @@
 import type { Bird, Game, Point, Pond, Raider } from "./types";
+import { isShowGround } from "./rush";
 import { swimsTo } from "./sea";
 import { STEP, YARDS, pathOf, pointAt } from "./yards";
 
@@ -47,6 +48,8 @@ export function crossingOf(map: number, lane: number): Crossing | null {
       for (const b of level) {
         const long = Math.abs(xs[b] - xs[a]);
         if (b <= a || (xs[a] - pond.x) * (xs[b] - pond.x) >= 0 || (b - a) * STEP - long <= most) continue;
+        // On the Show Ground, not from so far off that there is another bit of path to go over first.
+        if (isShowGround(map) && level.some((i) => (xs[i] - xs[a]) * (xs[i] - xs[b]) < 0)) continue;
         most = (b - a) * STEP - long;
         best = { pond, from: { x: xs[a], y: ys[a] }, to: { x: xs[b], y: ys[b] }, leaves: a * STEP, lands: b * STEP, long };
       }

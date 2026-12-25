@@ -13,6 +13,7 @@ import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
 import { GUEST, guestSpot } from "../game/season";
+import { isShowGround } from "../game/rush";
 import { birdOf, raiderOf } from "../game/state";
 import { showEvents } from "../render/effects";
 import { backdropKey, makeBackdrop, type Backdrop } from "../render/field";
@@ -21,6 +22,7 @@ import type { Particles } from "../render/particles";
 import { drawScene } from "../render/scene";
 import { strawGhost } from "../render/scarecrow";
 import { clearSprites } from "../render/sprites";
+import { blank } from "../render/things";
 import { fireGhost } from "../render/winter";
 import { FIRE, type Held } from "./Brazier";
 import { STRAWMAN } from "./Scarecrow";
@@ -61,6 +63,14 @@ interface Given {
   onChange(): void;
 }
 
+/** Ticks for one sort of weather to go over into another, and the yard as it was before. */
+const FADE = 60;
+function copyOf(el: HTMLCanvasElement): HTMLCanvasElement {
+  const copy = blank(el.width, el.height);
+  copy.drawImage(el, 0, 0);
+  return copy.canvas;
+}
+
 /** Everything React shows of a game that has to be right straight away, and then what only has to be right soon. */
 function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const b = birdOf(g, selected);
@@ -85,6 +95,8 @@ export function useLoop(given: Given) {
     let awake = 0;
     let drawn = 0;
     let backdrop: Backdrop | null = null;
+    let shownMap = 0;
+    let fading: { was: HTMLCanvasElement; from: number } | null = null;
     let shown = "";
     let shownCounts = "";
     let countedAt = 0;
@@ -129,6 +141,9 @@ export function useLoop(given: Given) {
       const k = Math.max(0.5, Math.min(3, Math.round(fit.current.scale * (window.devicePixelRatio || 1) * 10) / 10));
       const moon = isOn(g, "moon");
       if (backdrop?.key !== backdropKey(g.map, k, moon)) {
+        // In a boss rush the weather comes on over the yard, and not all at once.
+        fading = isShowGround(g.map) && drawn && shownMap !== g.map && isShowGround(shownMap) ? { was: copyOf(el), from: awake } : null;
+        shownMap = g.map;
         backdrop = makeBackdrop(g.map, k, moon);
         el.width = backdrop.back.width;
         el.height = backdrop.back.height;
@@ -157,6 +172,12 @@ export function useLoop(given: Given) {
         now: awake,
         trying,
       });
+      const left = fading ? 1 - (awake - fading.from) / FADE : 0;
+      if (!fading || left <= 0) return void (fading = null);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = left;
+      ctx.drawImage(fading.was, 0, 0);
+      ctx.globalAlpha = 1;
     };
 
     const loop = (time: number) => {

@@ -4,11 +4,12 @@ import { SELL_BACK } from "./flock";
 import { BRAZIER, isWinter, meltedFrom, newIceNear } from "./frost";
 import { baleNear } from "./ground";
 import { restat } from "./restat";
+import { isRush } from "./rush";
 
 // Putting a brazier down, and taking it up again. What it does while it stands is in frost.ts.
 
 /** Whether there is corn for another brazier, and coals. */
-export const canLight = (g: Game): boolean => isWinter(g.map) && g.corn >= BRAZIER.cost && g.braziers.length < BRAZIER.most;
+export const canLight = (g: Game): boolean => isWinter(g.map) && !isRush(g) && g.corn >= BRAZIER.cost && g.braziers.length < BRAZIER.most;
 
 /** Whether a brazier can be put down at a place, and if not, why. */
 export function brazierSpot(g: Game, x: number, y: number): Point & { ok: boolean; why: string } {

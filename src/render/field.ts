@@ -8,6 +8,7 @@ import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
 import { paintHill } from "./mill";
 import { paintMeadow } from "./meadow";
+import { isShowGround } from "../game/rush";
 import { onRails } from "../game/railway";
 import { paintLine, paintTunnel } from "./railway";
 import { paintIsland } from "./island";
@@ -73,12 +74,14 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   if (yard.air !== undefined) return paintMeadow(ctx, map, moon);
   if (yard.sea) return paintIsland(ctx, map, moon);
   const sky = moon ? MOONLIT : SKIES[yard.time];
-  const rnd = scatter(77 + map * 13);
+  // Whatever the weather, there is only the one Show Ground.
+  const own = isShowGround(map) ? 1 : map;
+  const rnd = scatter(77 + own * 13);
   const w = WIDTH;
   paintSky(ctx, sky);
   if (moon || yard.time === "night") {
     // Stars that are only out for the moon have a scatter of their own, so that nothing on the ground moves under it.
-    const star = yard.time === "night" ? rnd : scatter(19 + map);
+    const star = yard.time === "night" ? rnd : scatter(19 + own);
     ctx.fillStyle = CREAM;
     for (let i = 0; i < 46; i++) {
       const size = 0.7 + star() * 1.3;
@@ -111,8 +114,8 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   for (let i = 0; i < 20; i++)
     oval(ctx, WALL + 4 + rnd() * 20, ground + rnd() * (HEIGHT - ground), 2 + rnd() * 3, 1.2 + rnd() * 1.6, rnd() > 0.5 ? "#b98a5a" : "#d8b582");
   paintHill(ctx, map);
-  for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + map * 7);
-  paintRiver(ctx, map, scatter(311 + map));
+  for (let i = 0; i < yard.ponds.length; i++) pond(ctx, yard.ponds[i], i + own * 7);
+  paintRiver(ctx, map, scatter(311 + own));
   layPaths(ctx, map, EARTH);
   // Pebbles along them.
   const paths = pathsOf(map);
@@ -125,9 +128,9 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
       const len = Math.hypot(dx, dy) || 1;
       oval(ctx, path.xs[i] - (dy / len) * off, path.ys[i] + (dx / len) * off, 1.6 + rnd() * 3.4, 1 + rnd() * 1.8, rnd() > 0.5 ? "#b98a5a" : "#dcc08f", rnd() * 3);
     }
-  const loose = scatter(501 + map * 31);
+  const loose = scatter(501 + own * 31);
   for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
-  paintFord(ctx, map, scatter(733 + map));
+  paintFord(ctx, map, scatter(733 + own));
   paintLine(ctx, map, scatter(877 + map));
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {

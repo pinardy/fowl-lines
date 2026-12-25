@@ -6,9 +6,12 @@ import { isOn } from "../game/overlap";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pathsOf, pointAt } from "../game/yards";
 import { CREAM } from "../palette";
 import type { Backdrop } from "./field";
+import { paintBeds } from "./beds";
 import { paintBale } from "./ground";
+import { paintIcyFord, paintIcyRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, tracePaths, washOver, type Earth, type Sky } from "./scenery";
 import { blank, fillRound, oval } from "./things";
+import { paintTrees } from "./trees";
 
 // The yard in winter: snow on everything, ice and drifts on the path, the braziers that melt them, and the flakes
 // coming down. The snow on the ground is a good deal bluer and darker than snow is, or half the flock would vanish into it.
@@ -258,7 +261,7 @@ function lying(ctx: Ctx, x0: number, x1: number, y: number, deep: number, rnd: (
 /** Paints a whole yard in winter, all but the hedge: `paintYard` hands over to this. */
 export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
   const yard = YARDS[map];
-  const rnd = scatter(77 + map * 13);
+  const rnd = scatter(77 + Math.max(0, map) * 13);
   const w = WIDTH;
   const ground = HORIZON + 10;
   const sky = moon ? MOONLIT_SKY : SKY;
@@ -278,7 +281,9 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
   rect(ctx, WALL + 24, ground, 6, HEIGHT - ground, "#7f6b59");
   for (let i = 0; i < 22; i++) oval(ctx, WALL + 4 + rnd() * 24, ground + rnd() * (HEIGHT - ground), 3 + rnd() * 5, 1.6 + rnd() * 2, i % 2 ? "#7f6b59" : WHITE_DEEP);
   for (const p of yard.ponds) winterPond(ctx, p, rnd);
+  paintIcyRiver(ctx, map);
   layPaths(ctx, map, EARTH);
+  paintIcyFord(ctx, map);
   // Frozen ruts and a little snow caught in them.
   const paths = pathsOf(map);
   paths.forEach((path, lane) => {
@@ -331,6 +336,7 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
     paintBale(ctx, bale, rnd);
     for (const side of [-1, 1]) oval(ctx, bale.x + side * (BALE.half - 3), bale.y + BALE.front + 1, 10, 5, "#c0d2e2");
   }
+  paintTrees(ctx, map);
   // The fence, the trees in front of it, and the henhouse with its roof white.
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, "#8b7a6c", "#75665a");
   for (let x = WALL + 10; x < w; x += 30) oval(ctx, x + 3.5, HORIZON - 14, 5, 2.6, WHITE);
@@ -357,6 +363,7 @@ export function paintWinterYard(ctx: Ctx, map: number, moon: boolean) {
     ctx.lineTo(x, HORIZON - 2 + long);
     ctx.fill();
   }
+  paintBeds(ctx, map);
   if (moon) washOver(ctx, MOONLIT.wash!, 0, ground);
 }
 

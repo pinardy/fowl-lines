@@ -38,6 +38,8 @@ export interface Store {
   field: { best: number; won: boolean };
   /** The most bosses ever seen off in one rush, and whether that was all of them. */
   rush: { best: number; won: boolean };
+  /** The rush that was going on. */
+  parade: Game | null;
 }
 
 /** Changes some of what is kept, worked out from what is there now. */
@@ -45,7 +47,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false } });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -73,7 +75,7 @@ export function readStore(from?: unknown): Store {
     out.foxed = !!raw.foxed;
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
-    for (const slot of ["game", "away", "open"] as const) {
+    for (const slot of ["game", "away", "open", "parade"] as const) {
       const game = raw[slot];
       if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !(YARDS[game.map] || game.way === "field")) continue;
       const g = revive(game);
@@ -94,14 +96,15 @@ export function writeStore(store: Store) {
 }
 
 /** Where a game is kept to be carried on with. A puzzle is not, nor a night as the fox: they are over too soon to be worth it. */
-export const slotOf = (g: Game): "game" | "away" | "open" | null => (g.way === "yard" ? (g.season ? "away" : "game") : g.way === "field" ? "open" : null);
+export const slotOf = (g: Game): "game" | "away" | "open" | "parade" | null => (g.way === "yard" ? (g.season ? "away" : "game") : g.way === "field" ? "open" : g.way === "rush" ? "parade" : null);
 
 /** The most rounds that have ever been held of whatever a game is one of. */
-export const furthest = (s: Store, g: Game): number => (g.way === "field" ? s.field.best : g.season ? s.season.best : (s.best[g.map] ?? 0));
+export const furthest = (s: Store, g: Game): number => (g.way === "field" ? s.field.best : g.way === "rush" ? s.rush.best : g.season ? s.season.best : (s.best[g.map] ?? 0));
 
 /** What a game adds to what is kept about its yard, or about seasons if it is part of one. It can be asked any number of times. */
 export function record(s: Store, g: Game): Partial<Store> {
   if (g.way === "field") return { field: { best: Math.max(s.field.best, g.round), won: s.field.won || g.phase === "won" } };
+  if (g.way === "rush") return { rush: { best: Math.max(s.rush.best, g.round), won: s.rush.won || g.phase === "won" } };
   if (g.way !== "yard") return {};
   if (g.season) {
     const { best, won, ruled } = s.season;

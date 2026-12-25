@@ -4,6 +4,7 @@ import { ownRound } from "./legs";
 import { latestRound, roundsOut } from "./overlap";
 import { RAIDERS } from "./raiders";
 import { kindsIn } from "./rounds";
+import { isShowGround } from "./rush";
 import { STEP, YARDS, layPath, nearestOn, pathsOf } from "./yards";
 
 // A river, and the rain that brings it up. Which rounds it rains in never changes, so everybody can see it coming, and
@@ -21,8 +22,8 @@ export const PADDLE = 0.35;
 /** How near the middle of the river, as a share of half its width, Puddles has to be. */
 const AFLOAT = 0.75;
 
-/** Whether it rains in a round. */
-export const rainsIn = (map: number, round: number): boolean => !!YARDS[map].river && round > 0 && round % RAIN_EVERY === 0;
+/** Whether it rains in a round. Not in a boss rush, where the river is for the bosses to see to. */
+export const rainsIn = (map: number, round: number): boolean => !!YARDS[map].river && !isShowGround(map) && round > 0 && round % RAIN_EVERY === 0;
 
 /** Whether it is raining: any round out will do it. */
 export function isRaining(g: Game): boolean {
