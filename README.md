@@ -1,6 +1,6 @@
 # 🐔 Fowl Lines
 
-A farmyard tower defence in the style of Bloons TD. Foxes, moles, hawks, a raccoon who carries off birds, a rat king and plenty more follow a winding path to the henhouse, and you spend corn to line it with chickens, a goose and an owl. Playable by touch or mouse.
+A farmyard tower defence in the style of Bloons TD. Foxes, moles, hawks, a raccoon who carries off birds, a rat king and plenty more follow a winding path to the henhouse, and you spend corn to line it with chickens, a goose, an owl, a turkey and a wren who rides on the others. Playable by touch or mouse.
 
 There are thirteen yards of thirty rounds, each with its own raiders and its own last boss:
 
@@ -20,9 +20,9 @@ There are thirteen yards of thirty rounds, each with its own raiders and its own
 | Two Gaps | Hard. Two ways in |
 | The Island | Hard. Raiders row ashore on one of three beaches, a different one each round |
 
-The long season plays nine of them in a row, ten rounds in each, with your eggs and one bird coming along. There are also puzzles, an open field where your fences make the path, and a night of being the fox. Before some rounds there is a dare, for more corn.
+The long season plays nine of them in a row, ten rounds in each, with your eggs and one bird coming along. There are also two books of puzzles, an open field where your fences make the path, with ponds, mud, hay and a gate to put in it, a night of being the fox, a rush of all twelve bosses one after another, and a game for two players on one phone, who take turns to raid each other's flock. Before some rounds there is a dare, for more corn.
 
-Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends. One egg is golden, and pays a little corn after every round until a thief gets away with it. An egg can be put under a hen to hatch a free bird, birds get quicker as they see raiders off, and each yard has a scarecrow, who can be moved between rounds.
+Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends. One egg is golden, and pays a little corn after every round until a thief gets away with it. An egg can be put under a hen to hatch a free bird, birds get quicker as they see raiders off, and each yard has a scarecrow, who can be moved between rounds. Bramble the sheepdog can be sent to herd raiders back down the path.
 
 ## Running it
 
