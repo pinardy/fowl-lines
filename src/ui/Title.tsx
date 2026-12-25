@@ -52,6 +52,14 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
     const on = strip.current?.querySelector<HTMLElement>(".on");
     if (on) strip.current!.scrollLeft = on.offsetLeft - (strip.current!.clientWidth - on.offsetWidth) / 2;
   }, [yards]);
+  // One that was only half showing slides into view when it is picked.
+  const show = (at: HTMLElement) => {
+    const box = strip.current!;
+    const edge = 90;
+    const by = Math.min(0, at.offsetLeft - box.scrollLeft - edge) || Math.max(0, at.offsetLeft + at.offsetWidth - box.scrollLeft - box.clientWidth + edge);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (by) box.scrollBy({ left: by, behavior: still ? "auto" : "smooth" });
+  };
   return (
     <div className="title">
       <header>
@@ -86,7 +94,11 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
       {yards ? (
         <div ref={strip} className="yard-list" role="group" aria-label="Yards" style={{ "--across": Math.ceil(YARDS.length / 2) } as CSSProperties}>
           {YARDS.map(({ name, grade }, i) => (
-            <button key={name} className={i === picked ? "on" : ""} onClick={() => pick(i)} aria-pressed={i === picked} aria-label={`${name}, ${grade}. ${bestOf(store, i)}.`}>
+            <button key={name} className={i === picked ? "on" : ""} onClick={(e) => {
+                pick(i);
+                show(e.currentTarget);
+              }}
+              aria-pressed={i === picked} aria-label={`${name}, ${grade}. ${bestOf(store, i)}.`}>
               <YardPicture map={i} w={280} first={i === picked} />
               {store.won[i] ? <Medal id="held" size={34} /> : store.best[i] > 0 && <em>{store.best[i]}</em>}
               <span>{name}</span>
