@@ -15,6 +15,7 @@ import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
 import { relight } from "./moth";
 import { perkPay } from "./perks";
+import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
 import { putBack } from "./raccoon";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
@@ -63,9 +64,11 @@ function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   g.sent = round;
   if (quiet) beginDare(g);
   const own = ownRound(g, round);
+  const puzzle = puzzleOf(g);
+  const who = line ?? (puzzle ? comingIn(puzzle, round, g.tick) : queueFor(g.map, own, g.tick));
   const fresh = rushed(
     g,
-    (line ?? queueFor(g.map, own, g.tick)).map((c) => ({ ...c, round })),
+    who.map((c) => ({ ...c, round })),
   );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
@@ -140,7 +143,7 @@ export function step(g: Game) {
   clearAway(g);
   if (isPromoted(g.towers)) restat(g);
   // The last egg is not lost while the thief who has it can still be caught.
-  if (g.eggs <= 0 && !eggsOut(g)) {
+  if ((g.eggs <= 0 && !eggsOut(g)) || isSpoilt(g)) {
     g.phase = "lost";
     g.events.push({ t: "lost" });
     return;

@@ -1,4 +1,5 @@
 import type { Game, Season } from "./types";
+import { puzzleOf } from "./puzzles";
 import { RAIDERS } from "./raiders";
 import { bedPay, queueFor, roundPay, toughness } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
@@ -38,9 +39,9 @@ export function legRounds(season: Season): readonly number[] {
 }
 
 /** The yard's own round that is played as the `n`th of this game. */
-export const ownRound = (g: Pick<Game, "season">, n: number): number => (!g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
+export const ownRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "puzzle">>, n: number): number => (g.puzzle ? (puzzleOf(g)?.weather ?? 1) : !g.season || n < 1 ? n : n > LEG ? ROUNDS + n - LEG : legRounds(g.season)[n - 1]);
 /** How many rounds there are to hold. */
-export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way">>): number => (g.season ? LEG : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
+export const lastRound = (g: Pick<Game, "season"> & Partial<Pick<Game, "way" | "puzzle">>): number => (g.puzzle ? 1 : g.season ? LEG : g.way === "field" ? FIELD_ROUNDS : ROUNDS);
 
 /** The eggs there would be if none had ever been lost, room for them or not. */
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);

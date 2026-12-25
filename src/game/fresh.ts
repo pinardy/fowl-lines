@@ -61,6 +61,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     lately: { left: 0, out: 0, took: 0 },
     fences: [],
     train: 0,
+    puzzle: null,
     events: [],
   };
 }

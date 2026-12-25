@@ -727,6 +727,8 @@ export interface Game {
   fences: number[];
   /** Ticks into the railway's timetable, which goes round and round for as long as there is a round out. 0 where there is no railway. */
   train: number;
+  /** Which puzzle this is, if it is one (see puzzles.ts). */
+  puzzle: Puzzling | null;
   events: GameEvent[];
 }
 
@@ -737,6 +739,13 @@ export type Way = "yard" | "puzzle" | "fox" | "field";
 export interface Season {
   route: number[];
   leg: number;
+}
+
+/** What a puzzle keeps count of: which it is, the birds still to be put down for nothing, and those who were there from the start, who stay where they are. */
+export interface Puzzling {
+  id: string;
+  hand: FlockId[];
+  fixed: number[];
 }
 
 /** Where a bird would go if she were put down here, and why not if she cannot. */

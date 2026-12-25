@@ -2,6 +2,7 @@ import type { Cart, Game, RaiderId } from "../game/types";
 import { latestRound } from "../game/overlap";
 import { waysIn } from "../game/fork";
 import { ownRound } from "../game/legs";
+import { comingIn, puzzleOf } from "../game/puzzles";
 import { queueFor } from "../game/rounds";
 import { cartLane, setPieceOf } from "../game/setpieces";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
@@ -147,9 +148,10 @@ export function drawGaps(ctx: Ctx, g: Game) {
   if (g.phase !== "build" || waysIn(g.map) < 2 || g.way === "fox") return;
   const round = latestRound(g) + 1;
   const own = ownRound(g, round);
-  const key = `${g.map}:${own}`;
+  const puzzle = puzzleOf(g);
+  const key = `${g.map}:${puzzle?.id ?? own}`;
   if (behind.key !== key) {
-    const queue = queueFor(g.map, own, 0);
+    const queue = puzzle ? comingIn(puzzle, round, 0) : queueFor(g.map, own, 0);
     behind = { key, lanes: lanes.map((_, lane) => [...new Set(queue.filter((c) => c.lane === lane).map((c) => c.kind))].slice(0, FACES)) };
   }
   const cart = setPieceOf(g.map, own) === "cart" ? cartLane(g.map, own) : -1;
