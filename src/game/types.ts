@@ -46,6 +46,7 @@ export type RaiderId =
   | "wolf"
   | "reynard"
   | "bruin"
+  | "stoker"
   | "heron"
   | "moth"
   | "lynx"
@@ -285,6 +286,8 @@ export interface Yard {
   loft?: number;
   /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
   gate?: Point & { post: number };
+  /** A railway: where it comes out of its tunnel, and where it leaves the yard. A train comes along it to a timetable (see railway.ts). */
+  rails?: [from: Point, to: Point];
   /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
   scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
@@ -450,6 +453,8 @@ export interface Raider extends Point {
   beak: number;
   /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
   balk: number;
+  /** A train has hit it, and will not again before this tick. */
+  struck: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -559,7 +564,9 @@ export type GameEvent =
   | { t: "jab" | "dunk" | "flit" | "dim" | "howl"; x: number; y: number }
   | { t: "dash" | "won" | "lost" }
   /** The gate has been swung, or butted, or it has had enough and fallen open, or it is fit to be shut again. */
-  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number };
+  | { t: "swing" | "butt" | "worn" | "rested"; x: number; y: number }
+  /** A train is about to come, has got to a crossing, and has hit somebody. */
+  | { t: "whistle" | "rattle" | "struck"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -656,6 +663,8 @@ export interface Game {
   gift: FlockId | null;
   /** The scarecrow, in any yard with room for him. */
   scarecrow: Scarecrow | null;
+  /** Ticks into the railway's timetable, which goes round and round for as long as there is a round out. 0 where there is no railway. */
+  train: number;
   events: GameEvent[];
 }
 

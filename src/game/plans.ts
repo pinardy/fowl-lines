@@ -265,8 +265,38 @@ const CROSSROADS: Plan = {
   boss: "billhook",
 };
 
+/** The Railway: whoever keeps his feet on the ground, and some who take their time about it. What flies is no concern of the train's. */
+const THE_RAILWAY: Plan = {
+  own: {
+    3: [["weasel", 5, 1.3], ["fox", 11, 0.8, 5]],
+    4: [["bucket", 6, 1.8], ["fox", 13, 0.6, 3]],
+    5: [["badger", 2, 4], ["fox", 16, 0.6, 3]],
+    6: [["bucket", 9, 1.1], ["weasel", 9, 0.8, 5]],
+    7: [["magpie", 8, 1], ["fox", 24, 0.45, 3]],
+    8: [["hedgehog", 5, 2.2], ["fox", 24, 0.45, 4]],
+    9: [["badger", 5, 2.4], ["weasel", 14, 0.6, 6]],
+    10: [["mole", 5, 2], ["bucket", 14, 0.9, 4], ["fox", 18, 0.4, 10]],
+    11: [["sow", 2, 8, 1], ["weasel", 20, 0.5, 3], ["bucket", 8, 1.2, 8]],
+    12: [["stoat", 6, 1.8], ["badger", 8, 2, 2], ["fox", 20, 0.4, 6]],
+    13: [["hawk", 7, 1.4], ["hedgehog", 11, 1.4, 3]],
+    14: [["badger", 10, 1.6], ["weasel", 28, 0.4, 4]],
+    15: [["wolf", 6, 2.2], ["bucket", 22, 0.6, 3]],
+    16: [["skunk", 5, 2.6], ["sow", 2, 6, 2], ["fox", 36, 0.35, 5]],
+    17: [["raccoon", 2, 5], ["wolf", 8, 2, 2], ["hedgehog", 11, 1.3, 4]],
+    19: [["ratking", 1, 1, 6], ["wolf", 11, 1.5], ["bucket", 24, 0.6, 3], ["mole", 8, 1, 8]],
+    22: [["fox", 40, 0.35], ["badger", 18, 1.2, 3], ["sow", 3, 6, 5], ["hawk", 12, 0.9, 9]],
+    // One crowd after another, as if they had come on the train themselves.
+    23: [...packs("fox", 20, 3, 15), ...packs("weasel", 18, 3, 15, 5), ...packs("wolf", 8, 3, 15, 9)],
+    30: [["badger", 12, 1.2], ["stoker", 1, 1, 5], ["wolf", 22, 1, 10], ["hedgehog", 14, 1.1, 16], ["hawk", 14, 0.8, 20], ["badger", 18, 1, 28]],
+  },
+  swap: { magpie: ["magpie", 0.6], hawk: ["hawk", 0.8], mole: ["mole", 0.7], stoat: ["weasel", 1.3], hedgehog: ["hedgehog", 1.6] },
+  share: 1.35,
+  bosses: 1.2,
+  boss: "stoker",
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS, THE_RAILWAY];
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

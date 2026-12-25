@@ -233,6 +233,13 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.shards(e.x + 62, e.y - 14, [CREAM, "#94643a"], 12, 3.4);
         p.thump(e.x + 62, e.y, 44, soil);
         break;
+      case "whistle":
+        p.dust(e.x, e.y - 58, "#fffaf0", 7);
+        break;
+      case "struck":
+        p.thump(e.x, e.y, 34, soil);
+        p.stars(e.x, e.y - 18, STRAW, 6);
+        break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);
         p.spark(e.x, e.y - 24, 10);

@@ -13,6 +13,7 @@ import { HZ } from "../game/rounds";
 import { NOTICED } from "../game/scarecrow";
 import { POST } from "../game/sorties";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
+import { isRiding } from "../game/stoker";
 import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
@@ -32,6 +33,7 @@ import { drawDam, drawNewIce, drawTelling, shaken } from "./marks";
 import type { Particles } from "./particles";
 import { drawPicked } from "./picked";
 import { BIRD_SCALE, RAIDER_SCALE, bearing, breathOf, breathing, idlePose, isBlinking, poseOf, raiderPose, rankOf, throwPose, throwTicks } from "./pose";
+import { drawRider, drawStop, railwayThings } from "./railway";
 import { drawHaze, drawWhiff } from "./reek";
 import { HIM, drawHim, drawStartled, drawStops, type StrawGhost } from "./scarecrow";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
@@ -41,6 +43,7 @@ import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sortie
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
+import { vehicleSprite } from "./train";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
 import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
@@ -550,6 +553,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
     ctx.stroke();
   }
   drawTelling(ctx, g, tick);
+  drawStop(ctx, g, tick);
 }
 
 /** Everybody and everything that stands in the yard, nearest the front last. What flies goes over everybody, and what is underground under them. */
@@ -578,6 +582,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawBrazier(ctx, z, tick);
     });
   things.push(...gateThings(ctx, g, view.now));
+  things.push(...railwayThings(ctx, g, (i, x, y, front) => stamp(ctx, vehicleSprite(i, g.map, front), x, y, k)));
   const him = g.scarecrow;
   if (him)
     add(him.y, () => {
@@ -594,6 +599,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     });
   for (const r of g.raiders) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
+    else if (isRiding(r)) add(r.y, () => drawRider(ctx, g, r, (as) => drawRaiderAt(ctx, g, as, view)));
     else
       add(r.y + (isFlying(g, r) || r.leap ? 400 : 0), () => {
         drawRaiderAt(ctx, g, r, view);

@@ -22,6 +22,7 @@ import { getUsedToHim } from "./scarecrow";
 import { setPieceOf } from "./setpieces";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
+import { runTrain } from "./train";
 import { tickAbilities } from "./tricks";
 import { runBirds } from "./turns";
 
@@ -124,6 +125,7 @@ export function step(g: Game) {
   relight(g);
   lightUp(g);
   tickKings(g);
+  runTrain(g);
   moveRaiders(g);
   runBirds(g);
   moveShots(g);

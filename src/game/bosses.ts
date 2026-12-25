@@ -6,6 +6,7 @@ import { queenie } from "./queenie";
 import { beaver } from "./beaver";
 import { boar } from "./boar";
 import { billhook } from "./billhook";
+import { stoker, stokerPace } from "./stoker";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { feetOf } from "./state";
@@ -59,6 +60,7 @@ function bruin(g: Game, r: Raider) {
 export const BOSS_TURNS: Partial<Record<RaiderId, (g: Game, r: Raider) => void>> = {
   reynard,
   bruin,
+  stoker,
   heron,
   moth,
   lynx,
@@ -82,6 +84,7 @@ export const BOSS_DAZED: typeof BOSS_TURNS = {
 
 /** What the pace of some of them is multiplied by, for what they are up to. */
 export const BOSS_PACE: Partial<Record<RaiderId, (g: Game, r: Raider) => number>> = {
+  stoker: stokerPace,
   moth: mothPace,
   lynx: lynxPace,
 };
