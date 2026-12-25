@@ -3,6 +3,7 @@ import { FLOCK, PEPPER_FUSE, PINNED, SHELLY_DIG, STEPS } from "../game/flock";
 import { isSitting } from "../game/moth";
 import { CURLED_FOR, OVER_FOR } from "../game/hedgehog";
 import { BUILDS } from "../game/beaver";
+import { SPREADS } from "../game/gale";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
 import { isOnWing, isUnder } from "../game/state";
@@ -152,7 +153,7 @@ export const rankOf = (b: Bird): Rank => (b.up[0] >= STEPS ? 3 : b.up[1] >= STEP
 const along = (left: number, all: number): number => (left <= 0 ? 0 : Math.min(1, (all - left + 1) / 9, left / 10));
 
 export function raiderPose(g: Game, r: Raider, tick: number): RaiderPose {
-  const long = r.kind === "reynard" ? 54 : r.kind === "heron" ? 132 : r.kind === "beaver" ? BUILDS : 72;
+  const long = r.kind === "reynard" ? 54 : r.kind === "heron" ? 132 : r.kind === "beaver" ? BUILDS : r.kind === "gale" ? SPREADS : 72;
   return {
     stride: r.stride,
     bite: r.bite >= 0 ? r.bite / 48 : -1,

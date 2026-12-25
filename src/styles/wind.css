@@ -1,0 +1,30 @@
+/* The sign for which way the wind blows, where it says who is next. It goes in front of whatever else there is to say. */
+.next .piece.wind {
+  flex: 0 0 40px;
+  padding: 0;
+  background: #cfe6ee;
+  color: var(--ink);
+}
+
+.next .wind svg {
+  width: 30px;
+  height: 30px;
+}
+
+.next.many .piece.wind {
+  flex-basis: 32px;
+}
+
+.phone .next .wind svg {
+  width: 32px;
+  height: 32px;
+}
+
+.phone.roomy .next .piece.wind {
+  flex-basis: 48px;
+}
+
+.phone.roomy .next .wind svg {
+  width: 38px;
+  height: 38px;
+}

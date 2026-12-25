@@ -19,6 +19,7 @@ import { headsIn, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { isOver, newSeason, nextLeg } from "../game/season";
 import { setPieceOf } from "../game/setpieces";
+import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { YARDS } from "../game/yards";
@@ -434,6 +435,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         )}
         <Send
           coming={setPieceOf(g.map, own)}
+          wind={ahead ? windIn(g.map, own) : windOf(g)}
           last={last}
           heads={heads}
           phase={g.phase}

@@ -4,6 +4,7 @@ import { LONG_REST } from "./perks";
 import { restat } from "./restat";
 import { HZ } from "./rounds";
 import { birdOf, feetOf, has } from "./state";
+import { ringAt } from "./wind";
 
 // Doing the tricks in abilities.ts, and the rest that comes after.
 
@@ -17,6 +18,7 @@ export function useAbility(g: Game, id: number): boolean {
   const trick = b && ABILITIES[b.kind];
   if (!b || !trick || heldBack(g, b)) return false;
   const r = Math.min(trick.reach(b), 400);
+  const mid = ringAt(g, b, r);
   if (!trick.use(g, b)) return false;
   b.power = (trick.lasts ?? 0) * HZ;
   // A flare lights the lantern again, if it was out.
@@ -28,7 +30,7 @@ export function useAbility(g: Game, id: number): boolean {
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
-  g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind });
+  g.events.push({ t: "trick", ...feetOf(b), r, kind: b.kind, ...(mid !== b && { mid }) });
   return true;
 }
 

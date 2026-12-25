@@ -6,6 +6,7 @@ import { reachWith } from "../game/restat";
 import { HZ } from "../game/rounds";
 import { birdOf } from "../game/state";
 import { needsSight } from "../game/trees";
+import { ringAt } from "../game/wind";
 import { YARDS } from "../game/yards";
 import { BARN, CREAM } from "../palette";
 import { whereabouts } from "./sorties";
@@ -113,20 +114,22 @@ export function drawTrying(ctx: Ctx, g: Game, view: { trying: number | null; sel
   if (!b || view.trying === null) return;
   const reach = reachWith(g, b, view.trying);
   if (!reach) return;
+  const now = b.s.range || b.s.splash || 0;
+  const [mid, was] = [ringAt(g, b, reach), ringAt(g, b, now)];
   ctx.save();
   ctx.beginPath();
-  ctx.arc(b.x, b.y, reach, 0, TURN);
+  ctx.arc(mid.x, mid.y, reach, 0, TURN);
   ctx.closePath();
-  ctx.arc(b.x, b.y, b.s.range || b.s.splash || 0, 0, TURN);
+  ctx.arc(was.x, was.y, now, 0, TURN);
   ctx.clip("evenodd");
   if (YARDS[g.map].trees?.length && needsSight(b.kind)) drawOutlook(ctx, g.map, b, reach);
   else {
     ctx.fillStyle = GAINS[view.trying];
-    ctx.fillRect(b.x - reach, b.y - reach, reach * 2, reach * 2);
+    ctx.fillRect(mid.x - reach, mid.y - reach, reach * 2, reach * 2);
   }
   ctx.restore();
   ctx.beginPath();
-  ctx.arc(b.x, b.y, reach, 0, TURN);
+  ctx.arc(mid.x, mid.y, reach, 0, TURN);
   ctx.strokeStyle = CREAM;
   ctx.lineWidth = 6.5;
   ctx.stroke();

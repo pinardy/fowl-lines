@@ -7,6 +7,7 @@ import { HZ } from "./rounds";
 import { throwAt } from "./shots";
 import { nightFlight } from "./sorties";
 import { has, isFlying, isUnder } from "./state";
+import { ringAt } from "./wind";
 
 // Tricks: what a bird with a rosette on can do when she is tapped. One to a kind, whichever rosette it is.
 //
@@ -29,7 +30,10 @@ interface Ability {
 }
 
 const ALL_OVER = 2000;
-export const inReach = (g: Game, b: Bird, reach: number): Raider[] => g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - b.x, r.y - b.y) <= reach);
+export function inReach(g: Game, b: Bird, reach: number): Raider[] {
+  const mid = ringAt(g, b, reach);
+  return g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - mid.x, r.y - mid.y) <= reach);
+}
 /** On its feet, where an egg or a pot of honey can get at them. */
 const onFoot = (g: Game, r: Raider): boolean => !isFlying(g, r) && !isUnder(g, r);
 const anybody = (g: Game): boolean => g.raiders.length > 0;

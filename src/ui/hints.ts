@@ -9,6 +9,7 @@ import { RAIDERS } from "../game/raiders";
 import { kingAbout } from "../game/ratking";
 import { atRisk, damNext, rainsNext } from "../game/river";
 import { warnings } from "../game/scout";
+import { windOf } from "../game/wind";
 import { YARDS } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
 import { STRAWMAN } from "./Scarecrow";
@@ -19,6 +20,8 @@ const WHERE = { path: "on the path", water: "on the water", grass: "on the grass
 
 /** The round by which nobody needs telling what the ring round the gate means. */
 const LEARNT = 5;
+/** And what the wind does. */
+const WINDY = 3;
 
 interface Hands {
   placing: Held | null;
@@ -66,6 +69,7 @@ export function hintFor(g: Game, { placing, moving, hovered, armed, auto, met, p
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
   if (busy && g.gate?.worn && g.round < LEARNT) return "The gate is worn out. Shut it again when the ring is full.";
   if (busy && kingAbout(g)) return "The rat king gets raiders up again. See him off first.";
+  if (!busy && windOf(g) && g.round < WINDY) return `The wind has turned. Throws go further ${windOf(g)} next round.`;
   if (picked?.sits) return "She throws at half speed until the egg hatches.";
   // Only until it has been done once.
   if (picked && !g.sat && canSit(g, picked)) return `Give her an egg to sit on, and in ${SIT_FOR} rounds a free bird hatches.`;

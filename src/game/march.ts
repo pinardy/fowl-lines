@@ -22,8 +22,9 @@ import { ownRound } from "./legs";
 import { mindHim, placeOf } from "./scarecrow";
 import { moonPace } from "./setpieces";
 import { gripsOn } from "./sorties";
-import { heading, isFlying, isUnder, isWinged, onFoot } from "./state";
+import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
 import { stray } from "./strays";
+import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
 
 // The raiders' turn: each does what it does, works out how far it gets, is held up by a Tom or a corn cart, and walks on.
@@ -51,6 +52,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (r.dash > 0) v *= RUN;
   else if (r.slowUntil > g.tick && !(walks && isSliding(g, r))) v *= 1 - r.slow;
   if (isWinged(r) && r.shownUntil > g.tick) v *= GROUNDED;
+  if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
   return r.dash > 0 ? v : v * (1 - grip);

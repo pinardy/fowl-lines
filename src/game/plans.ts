@@ -265,8 +265,35 @@ const CROSSROADS: Plan = {
   boss: "billhook",
 };
 
+/** Windmill Hill: a bit of everybody, with somebody on the wing in nearly every round, for the wind to do something for. */
+const WINDMILL_HILL: Plan = {
+  own: {
+    2: [["fox", 14, 0.9], ["magpie", 2, 2, 6]],
+    3: [["magpie", 5, 1.4], ["fox", 12, 0.7, 3]],
+    4: [["weasel", 8, 1], ["fox", 14, 0.6, 4]],
+    5: [["bucket", 5, 1.9], ["magpie", 9, 0.8, 4]],
+    6: [["weasel", 12, 0.65], ["fox", 18, 0.45, 4]],
+    7: [["hawk", 4, 2.2], ["bucket", 7, 1.2, 3]],
+    8: [["stoat", 5, 1.8], ["magpie", 18, 0.5, 4]],
+    9: [["badger", 4, 2.5], ["weasel", 18, 0.45, 3]],
+    10: [["rook", 5, 1.7], ["bucket", 11, 0.8, 2], ["fox", 22, 0.35, 7]],
+    11: [["mole", 6, 1.5], ["hawk", 9, 1.1, 3]],
+    12: [["weasel", 16, 0.5], ["badger", 6, 2, 2], ["magpie", 18, 0.45, 5]],
+    13: [["skunk", 4, 2.4], ["weasel", 28, 0.35, 4], ["rook", 5, 1.4, 6]],
+    14: [["wolf", 5, 2.4], ["hawk", 12, 0.9, 3]],
+    15: [["hedgehog", 5, 2], ["bucket", 17, 0.6, 2], ["magpie", 24, 0.35, 5]],
+    16: [["raccoon", 3, 3.5], ["badger", 9, 1.6, 2], ["hawk", 12, 0.8, 5]],
+    // Everything there is with wings.
+    24: [["magpie", 40, 0.26], ["rook", 11, 0.9, 3], ["hawk", 30, 0.42, 5], ["wolf", 10, 1.4, 8]],
+    30: [["hawk", 20, 0.55], ["gale", 1, 1, 6], ["magpie", 34, 0.28, 8], ["wolf", 20, 0.8, 14], ["badger", 14, 1.1, 22]],
+  },
+  swap: { mole: ["mole", 0.5], fox: ["weasel", 0.8], stoat: ["hawk", 0.7] },
+  share: 1.25,
+  boss: "gale",
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS, WINDMILL_HILL];
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

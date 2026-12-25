@@ -112,6 +112,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   lamp: 0,
   twin: 0,
   wild: false,
+  soars: false,
   leap: null,
   curlUntil: 0,
   overUntil: 0,

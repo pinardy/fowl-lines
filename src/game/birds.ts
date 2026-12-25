@@ -8,6 +8,7 @@ import { baleNear } from "./ground";
 import { isHatching } from "./hatch";
 import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
+import { underSails } from "./mill";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
@@ -56,6 +57,7 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   } else {
     if (near.gap < PATH_HALF + 13) return { ...spot, why: "Not on the path" };
     if (nearGate(g.map, spot)) return { ...spot, why: "Too near the gate" };
+    if (underSails(g.map, spot)) return { ...spot, why: "Under the sails" };
     if (inTree(g.map, x, y)) return { ...spot, why: "Not in a tree" };
     if (onPond(9) || inRiver(g.map, x, y)) return { ...spot, why: "Only Puddles goes on water" };
   }

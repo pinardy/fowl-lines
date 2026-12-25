@@ -14,6 +14,7 @@ import { NOTICED } from "../game/scarecrow";
 import { POST } from "../game/sorties";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { needsSight } from "../game/trees";
+import { ringAt } from "../game/wind";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
@@ -42,6 +43,8 @@ import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
+import { drawFlight } from "./kite";
+import { drawGrass, drawGusts, windThings } from "./wind";
 import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
 
@@ -510,7 +513,10 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   const chosen = birdOf(g, view.selected);
   if (chosen) {
     const reach = chosen.s.range || chosen.s.splash;
-    if (reach) drawReach(ctx, chosen.x, chosen.y, reach, true, tick, among(chosen.kind));
+    if (reach) {
+      const { x, y } = ringAt(g, chosen, reach);
+      drawReach(ctx, x, y, reach, true, tick, among(chosen.kind));
+    }
     drawTrying(ctx, g, view);
     drawFriend(ctx, g, chosen, tick);
   }
@@ -529,11 +535,15 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   if (ghost?.show) {
     const { kind, spot } = ghost;
     const { reach } = reachOf(g, kind, spot, view.moving);
-    if (reach) drawReach(ctx, spot.x, spot.y, reach, spot.ok, tick, among(kind));
+    if (reach) {
+      const { x, y } = ringAt(g, { kind, x: spot.x, y: spot.y }, reach);
+      drawReach(ctx, x, y, reach, spot.ok, tick, among(kind));
+    }
   }
   if (ghost) drawWouldBe(ctx, g, ghost, tick, view.moving);
   drawBackDoor(ctx, g);
   drawRoute(ctx, g);
+  drawFlight(ctx, g);
   drawLamps(ctx, g, tick);
   drawWayOpen(ctx, g, tick);
   if (ghost && FLOCK[ghost.kind].ground === "grass")
@@ -578,6 +588,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawBrazier(ctx, z, tick);
     });
   things.push(...gateThings(ctx, g, view.now));
+  things.push(...windThings(ctx, g, tick));
   const him = g.scarecrow;
   if (him)
     add(him.y, () => {
@@ -669,6 +680,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving || isBuilding(g));
   drawDam(ctx, g, backdrop, tick);
   drawNewIce(ctx, g);
+  drawGrass(ctx, g, tick);
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -683,6 +695,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   for (const b of g.towers) if (FLOCK[b.kind].ground === "water") drawRipple(ctx, b.x, b.y + 6, 44, tick + b.id * 13);
   drawShots(ctx, g, view);
   drawRain(ctx, g, backdrop, tick);
+  drawGusts(ctx, g, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
   drawMarks(g, tick, stampAt);
   drawArrows(ctx, g, view);

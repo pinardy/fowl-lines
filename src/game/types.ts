@@ -46,6 +46,7 @@ export type RaiderId =
   | "wolf"
   | "reynard"
   | "bruin"
+  | "gale"
   | "heron"
   | "moth"
   | "lynx"
@@ -261,6 +262,8 @@ export interface Frost {
 }
 
 export type Daylight = "day" | "dusk" | "night";
+/** Which way the wind is going. */
+export type Breeze = "left" | "right" | "up" | "down";
 
 export interface Yard {
   name: string;
@@ -287,6 +290,9 @@ export interface Yard {
   gate?: Point & { post: number };
   /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
   scarecrow?: Point;
+  /** The foot of the windmill, and the way the wind blows in each round, the first one first (mill.ts and wind.ts). */
+  mill?: Point;
+  winds?: readonly Breeze[];
   /** What is different about this yard, for the first hint. */
   tip?: string;
 }
@@ -440,6 +446,8 @@ export interface Raider extends Point {
   lamp: number;
   twin: number;
   wild: boolean;
+  /** Gale: she has the wind under her wings. */
+  soars: boolean;
   /** Between a beam and the floor, or null. */
   leap: Leap | null;
   /** A hedgehog: rolled up until this tick, belly up until this one, and how many times he has rolled up so far. */
@@ -532,7 +540,8 @@ export type GameEvent =
   | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze"; x: number; y: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
-  | { t: "trick"; x: number; y: number; r: number; kind: FlockId }
+  /** `mid` is the middle of how far it goes, if the wind has pushed that away from her. */
+  | { t: "trick"; x: number; y: number; r: number; kind: FlockId; mid?: Point }
   | { t: "spared"; x: number; y: number; n: number }
   /** The corn cart is home, with this much on it; or somebody has had a mouthful; or there is none left. */
   | { t: "cart"; x: number; y: number; n: number }
