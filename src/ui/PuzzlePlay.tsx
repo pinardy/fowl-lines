@@ -12,7 +12,7 @@ import { inDark, onBale } from "../game/ground";
 import { birdCost, canBuy, stepCost } from "../game/market";
 import { toGo } from "../game/mischief";
 import { headsLeft } from "../game/overlap";
-import type { Puzzle } from "../game/puzzles";
+import { isBookOpen, type Puzzle } from "../game/puzzles";
 import { canPickUp, newPuzzle, pickUp } from "../game/puzzling";
 import { rainsIn } from "../game/river";
 import type { Heads } from "../game/rounds";
@@ -180,6 +180,8 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   const [speed, setSpeed] = useState(1);
   const [sheet, setSheet] = useState<"won" | "lost" | null>(null);
   const [told, setTold] = useState(false);
+  /** Whether the second book was still shut, in case this is what opens it. */
+  const [shut] = useState(() => !isBookOpen(1, store.solved));
   const g = game.current;
   const busy = g.phase !== "build";
 
@@ -407,6 +409,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
           <div className={`sheet puzzle-end ${sheet}`} role="dialog" aria-label={sheet === "won" ? "Solved" : "Not this time"}>
             {sheet === "won" ? <Medal id="held" size={84} /> : <RaiderPicture kind={p.face[1]} w={150} h={104} />}
             <h2>{sheet === "won" ? "Solved!" : "Whoops!"}</h2>
+            {sheet === "won" && shut && isBookOpen(1, store.solved) && <p>Book 2 is open.</p>}
             {sheet === "lost" && (
               <button className="big" onClick={again} autoFocus>
                 Try again
