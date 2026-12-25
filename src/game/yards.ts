@@ -430,6 +430,42 @@ export const YARDS: readonly Yard[] = [
       "up", "left", "up", "down", "up", "left", "right", "up", "down", "left",
     ],
   },
+  {
+    name: "The Railway",
+    grade: "Medium",
+    time: "dusk",
+    corn: 340,
+    eggs: 20,
+    blurb: "The train knocks raiders off the crossings.",
+    tip: "Hold raiders on a crossing when the train comes.",
+    // Over the line three times, once each way and once more.
+    lanes: [
+      [
+        [1070, 205],
+        [430, 205],
+        [430, 400],
+        [690, 400],
+        [690, 600],
+        [40, 600],
+      ],
+    ],
+    rails: [
+      { x: 731, y: 118 },
+      { x: 327, y: 724 },
+    ],
+    scarecrow: { x: 884, y: 288 },
+    ponds: [
+      { x: 588, y: 503, rx: 54, ry: 35 },
+      { x: 186, y: 402, rx: 70, ry: 44 },
+    ],
+    bales: [
+      { x: 762, y: 306 },
+      { x: 510, y: 304 },
+      { x: 384, y: 502 },
+      { x: 800, y: 500 },
+    ],
+    mud: [{ lane: 0, from: 1370, to: 1490 }],
+  },
 ];
 
 /** Rounds to hold to win a yard. */

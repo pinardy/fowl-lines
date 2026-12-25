@@ -8,6 +8,8 @@ import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
 import { paintHill } from "./mill";
 import { paintMeadow } from "./meadow";
+import { onRails } from "../game/railway";
+import { paintLine, paintTunnel } from "./railway";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
 import { blank, oval } from "./things";
@@ -124,6 +126,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const loose = scatter(501 + map * 31);
   for (const mud of yard.mud) paintMud(ctx, paths[mud.lane], mud, loose);
   paintFord(ctx, map, scatter(733 + map));
+  paintLine(ctx, map, scatter(877 + map));
   // Tufts and daisies, anywhere that is not path or pond.
   for (let i = 0; i < 150; i++) {
     const x = WALL + 34 + rnd() * (w - WALL - 34);
@@ -132,7 +135,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
     for (const p of yard.ponds) {
       if (((x - p.x) / (p.rx + 8)) ** 2 + ((y - p.y) / (p.ry + 8)) ** 2 < 1) wet = true;
     }
-    if (wet || inRiver(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
+    if (wet || inRiver(map, x, y) || onRails(map, x, y) || paths.some((path) => onPath(path, x, y))) continue;
     if (rnd() < 0.22 && x < HEDGE) {
       oval(ctx, x, y, 2.6, 2.6, CREAM);
       oval(ctx, x, y, 1.1, 1.1, STRAW);
@@ -154,6 +157,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   // The fence, the henhouse, and the evening over all of it. The paths all end at the one door.
   rect(ctx, WALL, ground - 2, w - WALL, 3, "#5c9f58");
   fence(ctx, WALL + 4, w + 10, HORIZON - 14, CREAM, CREAM_DEEP);
+  paintTunnel(ctx, map);
   henhouse(ctx, paths[0].ys[paths[0].n - 1]);
   paintBeds(ctx, map);
   if (sky.wash) washOver(ctx, sky.wash, 0, ground);

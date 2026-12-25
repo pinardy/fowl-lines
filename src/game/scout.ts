@@ -88,6 +88,12 @@ const ADVICE: Partial<Record<RaiderId, Advice>> = {
     ahead: 3,
     grave: true,
   },
+  stoker: {
+    text: "The last boss, and he takes every egg. He rides in by rail and jumps off at the middle crossing.",
+    bring: ["ziggy", "duke", "puddles"],
+    ahead: 3,
+    grave: true,
+  },
   billhook: {
     text: "The last boss, and he takes every egg if he gets in. He butts the gate the other way as he comes to it, so leave it open to the short way.",
     bring: ["ziggy", "duke", "puddles"],

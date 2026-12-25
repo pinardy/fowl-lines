@@ -8,6 +8,7 @@ import { RIGS } from "../render/chicken";
 import { paintYard } from "../render/field";
 import { paintGate } from "../render/gate";
 import { paintWind } from "../render/wind";
+import { paintRailway } from "../render/railway";
 import { drawBirdPicture, drawRaiderPicture, raiderRoom } from "../render/pose";
 
 // Small still pictures of birds, raiders and yards, each on a canvas of its own.
@@ -99,6 +100,7 @@ export const YardPicture = memo(function YardPicture({ map, w, first, over }: { 
       paintGate(ctx, map);
       paintCrops(ctx, map);
       paintWind(ctx, map);
+      paintRailway(ctx, map);
       over?.(ctx);
     };
     if (first) waiting.unshift(paint);

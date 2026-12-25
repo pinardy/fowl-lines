@@ -245,6 +245,13 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "gobbled":
         p.word(e.x, e.y - 118, "Faster!", "#f6a08e", 24);
         break;
+      case "whistle":
+        p.dust(e.x, e.y - 58, "#fffaf0", 7);
+        break;
+      case "struck":
+        p.thump(e.x, e.y, 34, soil);
+        p.stars(e.x, e.y - 18, STRAW, 6);
+        break;
       case "roused":
         p.ring(e.x, e.y, e.r, STRAW, 0, 20);
         p.spark(e.x, e.y - 24, 10);

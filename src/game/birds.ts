@@ -11,6 +11,7 @@ import { isFull } from "./honours";
 import { birdCost, costAgain, stepCost } from "./market";
 import { underSails } from "./mill";
 import { seatNow } from "./openfield";
+import { besideCrossing, onRails } from "./railway";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
 import { HZ } from "./rounds";
@@ -45,12 +46,14 @@ export function spotFor(g: Game, kind: FlockId, x: number, y: number): Spot {
   if (def.ground === "path") {
     if (near.gap > PATH_HALF + 26) return { ...spot, why: `${def.name} goes on the path` };
     if (near.d < 150 || near.d > path.length - 110) return { ...spot, why: "Too near the end of the path" };
-    const mid = pointAt(path, near.d);
-    Object.assign(spot, { x: mid.x, y: mid.y, d: near.d });
+    const d = besideCrossing(g.map, near.lane, near.d);
+    const mid = pointAt(path, d);
+    Object.assign(spot, { x: mid.x, y: mid.y, d });
     const why = nearGate(g.map, mid) ? "Too near the gate" : inTheWay(g, kind, mid.x, mid.y);
     return { ...spot, ok: !why, why };
   }
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return { ...spot, why: "Out of the yard" };
+  if (onRails(g.map, x, y)) return { ...spot, why: "Not on the railway" };
   if (def.ground === "water") {
     if (!onPond(-16)) {
       if (!isAfloat(g.map, x, y)) return { ...spot, why: `${def.name} only goes on water` };

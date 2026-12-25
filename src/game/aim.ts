@@ -4,6 +4,7 @@ import { heightOf } from "./loft";
 import { isCurled } from "./hedgehog";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
+import { inTunnel } from "./railway";
 import { isFlying, isOnWing, isUnder, progress } from "./state";
 import { canSee } from "./trees";
 import { ringAt } from "./wind";
@@ -17,7 +18,7 @@ export const isOutOfBounds = (r: Raider): boolean => r.x > 1005 || r.x < 58;
 export const middleOf = (g: Game, r: Raider): number => RAIDERS[r.kind].girth * 0.6 + (isOnWing(g, r) ? 30 : heightOf(g, r));
 
 /** Whether a raider is in plain view of a bird. What flies is seen from everywhere; anybody else may have a tree in front. */
-export const inSight = (g: Game, b: Bird, r: Raider): boolean => r.hp > 0 && !isUnder(g, r) && (isFlying(g, r) || canSee(g.map, b, r));
+export const inSight = (g: Game, b: Bird, r: Raider): boolean => r.hp > 0 && !isUnder(g, r) && !inTunnel(r) && (isFlying(g, r) || canSee(g.map, b, r));
 
 /** Whether a raider is one this bird could do anything to, never mind whether there is a tree in the way. */
 export function canHit(g: Game, b: Bird, r: Raider): boolean {

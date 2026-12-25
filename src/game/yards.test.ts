@@ -218,7 +218,7 @@ describe("a yard with two paths", () => {
   const paths = pathsOf(GAPS);
 
   it("stays where it is in the list, as do the rest, so that what was kept about them still fits", () => {
-    expect(YARDS.map((yard) => yard.name)).toEqual(["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps", "Old Orchard", "The Ford", "Winter Yard", "The Barn", "Crossroads", "Kitchen Garden", "Windmill Hill"]);
+    expect(YARDS.map((yard) => yard.name)).toEqual(["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps", "Old Orchard", "The Ford", "Winter Yard", "The Barn", "Crossroads", "Kitchen Garden", "Windmill Hill", "The Railway"]);
   });
 
   it("brings both of them to the one door, and keeps them apart until then", () => {

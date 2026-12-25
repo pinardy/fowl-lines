@@ -33,6 +33,8 @@ const WHEN: readonly Readonly<Record<number, SetPieceId>>[] = [
   { 11: "cart", 19: "fog", 23: "moon", 27: "cart" },
   // Fog does not lie where there is always a wind.
   { 12: "cart", 17: "moon", 21: "cart", 27: "moon" },
+  // The cart waits for the train like anybody with any sense.
+  { 9: "cart", 14: "fog", 18: "moon", 22: "cart", 27: "fog" },
 ];
 
 /** And in the open field. */
