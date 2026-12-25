@@ -12,12 +12,14 @@ import { statsAt } from "../game/restat";
 import { HZ } from "../game/rounds";
 import { NOTICED } from "../game/scarecrow";
 import { POST } from "../game/sorties";
+import { isDiving } from "../game/sea";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { needsSight } from "../game/trees";
 import { WIDTH, YARDS, pathOf, pointAt } from "../game/yards";
 import { BARN, CREAM, LEAF, STRAW } from "../palette";
 import { drawFallen, drawMarks, drawNests } from "./aftermath";
 import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
+import { drawBoats, drawBubbles, drawSea, flyingIn, hopOf } from "./boats";
 import { drawChicken, flashPalette } from "./chicken";
 import { SUNK, drawClutch } from "./clutch";
 import { SIZE, drawRaider, raiderHeight, type RaiderPose } from "./critters";
@@ -379,6 +381,7 @@ function raiderShadow(ctx: Ctx, half: number, sticky: boolean, x: number, y: num
 }
 
 function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
+  if (isDiving(r)) return drawBubbles(ctx, g, r, view.tick);
   if (isUnder(g, r)) {
     drawUnder(ctx, g, r, view.tick, view.k);
     return;
@@ -387,7 +390,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   const { z, nose } = SIZE[r.kind];
   const pose = raiderPose(g, r, view.tick);
   const half = nose * z * RAIDER_SCALE;
-  const up = raised(g, r);
+  const up = raised(g, r) + hopOf(g, r);
   if (up) {
     // Its shadow is on the floor, and there is another on the beam if it is standing on one.
     raiderShadow(ctx, half * 0.8, false, r.x, r.y);
@@ -600,6 +603,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);
       });
   }
+  for (const r of flyingIn(g)) add(r.y + 400, () => drawRaiderAt(ctx, g, r, view));
   YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null)));
   if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
@@ -669,6 +673,8 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   const tide = drawRiver(ctx, g, backdrop, tick, !!view.moving || isBuilding(g));
   drawDam(ctx, g, backdrop, tick);
   drawNewIce(ctx, g);
+  drawSea(ctx, g, tick);
+  drawBoats(ctx, g, tick);
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";

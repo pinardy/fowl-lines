@@ -46,6 +46,7 @@ export type RaiderId =
   | "wolf"
   | "reynard"
   | "bruin"
+  | "barnacle"
   | "heron"
   | "moth"
   | "lynx"
@@ -262,6 +263,12 @@ export interface Frost {
 
 export type Daylight = "day" | "dusk" | "night";
 
+/** The line where the land stops, all the way round, and the beaches in use in each round. */
+export interface Sea {
+  shore: readonly (readonly [x: number, y: number])[];
+  lands: readonly (readonly number[])[];
+}
+
 export interface Yard {
   name: string;
   grade: "Easy" | "Medium" | "Hard";
@@ -285,6 +292,8 @@ export interface Yard {
   loft?: number;
   /** Where the sign by the gate is, and how far to the right of it the gate hangs. The path forks there, and `lanes` are the short way and then the long one (fork.ts). */
   gate?: Point & { post: number };
+  /** Round an island: the shore, and which of the lanes, or beaches, somebody lands on in each round (sea.ts). */
+  sea?: Sea;
   /** Where the scarecrow stands to begin with, on the grass. Without this a place is found for him. */
   scarecrow?: Point;
   /** What is different about this yard, for the first hint. */
@@ -434,7 +443,7 @@ export interface Raider extends Point {
   bird: Bird | null;
   /** Seen off once already, and got up again by a rat king. It pays nothing, and will not be got up twice. */
   risen: boolean;
-  /** The heron and the moth: not 0 while off the path. See strays.ts. */
+  /** The heron, the moth and Barnacle: not 0 while off the path. See strays.ts. */
   off: number;
   /** The Dot a moth has her eye on, the other one of a pair of lynxes, or 0, and whether that other one has been seen off. */
   lamp: number;
@@ -448,6 +457,8 @@ export interface Raider extends Point {
   curls: number;
   /** Corn a rook has in her beak and is making for the hedge with. */
   beak: number;
+  /** How many times Barnacle has taken to the water. */
+  swims: number;
   /** It has stopped short at the scarecrow until this tick, which it does once. 0 if it has not met him yet. */
   balk: number;
 }
@@ -529,7 +540,7 @@ export type GameEvent =
   /** A boar has shaken a tree's apples down. */
   | { t: "shed"; x: number; y: number; r: number }
   /** The other last bosses, as each starts on its trick, and what comes of it. */
-  | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze"; x: number; y: number }
+  | { t: "paw" | "gnaw" | "dam" | "bay" | "freeze" | "dive"; x: number; y: number }
   | { t: "corn"; x: number; y: number; n: number }
   | { t: "gone"; x: number; y: number; kind: FlockId }
   | { t: "trick"; x: number; y: number; r: number; kind: FlockId }

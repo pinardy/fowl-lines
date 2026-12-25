@@ -8,6 +8,7 @@ import { lynx } from "./lynx";
 import { moth } from "./moth";
 import { queenie } from "./queenie";
 import { hedgehog, rook } from "./hedgehog-rook";
+import { barnacle } from "./otter";
 import { billhook } from "./goat";
 import { raccoon, ratking } from "./rogues";
 import { oval } from "./things";
@@ -73,6 +74,7 @@ export const SIZE: Record<RaiderId, { z: number; nose: number; top: number }> = 
   boar: { z: 3.9, nose: 26, top: 34 },
   beaver: { z: 4, nose: 23, top: 33 },
   whitewolf: { z: 3.8, nose: 26, top: 36 },
+  barnacle: { z: 3.9, nose: 25, top: 46 },
   billhook: { z: 3.9, nose: 27, top: 50 },
   stoat: { z: 2.15, nose: 23, top: 24 },
   skunk: { z: 2.15, nose: 21, top: 34 },
@@ -758,6 +760,7 @@ const DRAW: Record<RaiderId, (ctx: Ctx, p: RaiderPose, c: (hex: string) => strin
   boar,
   beaver,
   whitewolf,
+  barnacle,
   billhook,
   stoat,
   skunk,

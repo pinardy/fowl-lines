@@ -23,6 +23,8 @@ interface Plan {
   packs?: Partial<Record<RaiderId, number>>;
   /** Sends the quick ones down one path and the slow ones down the other. */
   split?: boolean;
+  /** How much more they can take than elsewhere, once it has got going. No more, if it does not say. */
+  hardy?: number;
 }
 
 /** Seconds between one of a pack and the next. */
@@ -265,8 +267,41 @@ const CROSSROADS: Plan = {
   boss: "billhook",
 };
 
+/** The Island: they come by the boatload, and the birds come over on their own. */
+const THE_ISLAND: Plan = {
+  own: {
+    2: packs("fox", 6, 2, 8),
+    3: [...packs("fox", 6, 2, 8), ["weasel", 5, 0.7, 5]],
+    4: [["fox", 9, 0.7], ...packs("weasel", 4, 2, 9, 5)],
+    5: [...packs("bucket", 2, 2, 9), ["fox", 13, 0.7, 3]],
+    6: [["magpie", 7, 1.1], ...packs("fox", 7, 2, 9, 2)],
+    7: [["stoat", 4, 2.4], ...packs("bucket", 3, 2, 9, 2), ["weasel", 9, 0.7, 7]],
+    8: [["magpie", 12, 0.7], ...packs("fox", 9, 3, 7, 2)],
+    9: [["hawk", 7, 1.5], ...packs("bucket", 6, 2, 8, 2), ["weasel", 14, 0.5, 9]],
+    10: [...packs("badger", 3, 3, 7), ...packs("fox", 10, 3, 7, 3)],
+    12: [["skunk", 4, 2.4], ...packs("badger", 4, 3, 7, 2), ["magpie", 20, 0.5, 6]],
+    // The first time that there are two beaches to keep.
+    14: [...packs("wolf", 3, 3, 6), ...packs("bucket", 6, 4, 5, 2), ["fox", 34, 0.35, 6]],
+    19: [...packs("wolf", 7, 6, 4, 1), ...packs("weasel", 13, 3, 7, 3), ["rook", 7, 1.2, 4], ["magpie", 26, 0.5, 6]],
+    21: [...packs("badger", 7, 8, 3), ["hedgehog", 12, 1.4, 2], ...packs("weasel", 16, 3, 7, 4)],
+    23: [["raccoon", 4, 3], ...packs("wolf", 8, 7, 3.5, 2), ...packs("bucket", 8, 5, 5, 4)],
+    26: [["sow", 8, 2.6], ...packs("badger", 8, 8, 3.5, 2), ["ratking", 2, 8, 6], ["hawk", 34, 0.55, 6]],
+    28: [["hawk", 44, 0.4], ...packs("wolf", 9, 9, 3, 2), ["skunk", 7, 2, 3], ["magpie", 34, 0.35, 8]],
+    29: [["reynard", 3, 7], ["sow", 8, 3, 2], ...packs("badger", 8, 8, 3.5, 3), ...packs("wolf", 9, 8, 4, 6)],
+    30: [...packs("wolf", 7, 4, 5, 1), ["barnacle", 1, 1, 6], ["hawk", 28, 0.6, 12], ["reynard", 2, 8, 18], ...packs("badger", 8, 6, 5, 20), ...packs("wolf", 9, 6, 4, 32)],
+  },
+  swap: { mole: ["magpie", 1.6], stoat: ["stoat", 0.8] },
+  share: 1.25,
+  boss: "barnacle",
+  packs: { fox: 10, weasel: 10, bucket: 6, badger: 5, wolf: 6 },
+  hardy: 0.3,
+};
+
 /** In the order of the yards. Long Meadow has none. */
-const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS];
+const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, TWO_GAPS, OLD_ORCHARD, THE_FORD, WINTER_YARD, THE_BARN, CROSSROADS, THE_ISLAND];
+
+/** What a yard adds to the health of whoever comes there, as a share of it: all of that from the tenth round on. */
+export const hardyIn = (map: number, round: number): number => (PLANS[map]?.hardy ?? 0) * Math.min(1, round / 10);
 
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;

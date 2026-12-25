@@ -48,6 +48,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   dam: ["thump", "dirt"],
   bay: ["yip"],
   freeze: ["guard"],
+  dive: ["splat", "down"],
   spoon: ["swingHeavy"],
   tumble: [["yip", 200]],
   spring: ["yip"],

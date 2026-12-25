@@ -5,6 +5,7 @@ import { baleNear } from "./ground";
 import { RAIDERS } from "./raiders";
 import { inFlood, inRiver } from "./river";
 import { HZ } from "./rounds";
+import { isWashed } from "./sea";
 import { onFoot } from "./state";
 import { strayIn } from "./strays";
 import { inTree } from "./trees";
@@ -101,7 +102,7 @@ export const strawNear = (g: Game, x: number, y: number): boolean => !!g.scarecr
 export function isGrass(map: number, { x, y }: Point): boolean {
   if (x < BOUNDS.x0 || x > BOUNDS.x1 || y < BOUNDS.y0 || y > BOUNDS.y1) return false;
   if (YARDS[map].ponds.some((pond) => ((x - pond.x) / (pond.rx + 9)) ** 2 + ((y - pond.y) / (pond.ry + 9)) ** 2 <= 1)) return false;
-  return nearestLane(map, x, y).gap >= PATH_HALF + 13 && !baleNear(map, x, y) && !nearGate(map, { x, y }) && !inTree(map, x, y) && !inRiver(map, x, y) && !inFlood(map, x, y);
+  return nearestLane(map, x, y).gap >= PATH_HALF + 13 && !baleNear(map, x, y) && !nearGate(map, { x, y }) && !inTree(map, x, y) && !inRiver(map, x, y) && !inFlood(map, x, y) && !isWashed(map, x, y);
 }
 
 /** How far from the middle of the path a place is looked for, and how far along it that begins: not far in, where there are few birds to make use of him. */

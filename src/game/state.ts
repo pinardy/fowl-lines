@@ -1,5 +1,6 @@
 import type { Bird, Game, PerkId, Point, Raider } from "./types";
 import { RAIDERS } from "./raiders";
+import { isDiving } from "./sea";
 import { hasTakenOff } from "./strays";
 import { isLoft, pathOf, toHenhouse } from "./yards";
 
@@ -19,8 +20,8 @@ export const has = (g: Game, id: PerkId): boolean => g.perks.includes(id);
 
 /** In a lantern's light, or frightened up by a crow. */
 const isShown = (g: Game, r: Raider): boolean => r.lit || r.shownUntil > g.tick;
-/** Underground, where nothing can aim at it. */
-export const isUnder = (g: Game, r: Raider): boolean => !!RAIDERS[r.kind].digs && !isShown(g, r);
+/** Underground, or under the sea, where nothing can aim at it. */
+export const isUnder = (g: Game, r: Raider): boolean => (!!RAIDERS[r.kind].digs && !isShown(g, r)) || isDiving(r);
 /** Whether it has wings to be brought down off: always, for some, and for the moth while she is up. */
 export const isWinged = (r: Raider): boolean => !!RAIDERS[r.kind].flies || hasTakenOff(r);
 /** In the air on its own wings. */

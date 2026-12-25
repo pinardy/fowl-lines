@@ -2,6 +2,7 @@ import type { Game, Raider } from "../game/types";
 import { ownRound } from "../game/legs";
 import { latestRound } from "../game/overlap";
 import { kindsIn } from "../game/rounds";
+import { isWadingIn } from "../game/sea";
 import { type Crossing, crossingOf, inPond } from "../game/strays";
 import { CREAM, INK, STRAW, STRAW_DEEP } from "../palette";
 import type { RaiderPose } from "./critters";
@@ -166,7 +167,7 @@ export function heron(ctx: Ctx, p: RaiderPose, c: Tint) {
 }
 
 /** Whether he is up to his knees. */
-export const isWet = (g: Game, r: Raider): boolean => r.kind === "heron" && r.off > 0 && inPond(g.map, r);
+export const isWet = (g: Game, r: Raider): boolean => (r.kind === "heron" && r.off > 0 && inPond(g.map, r)) || isWadingIn(r);
 
 /** The water round him, over the bottom of his legs, and rings going out from it. */
 export function drawPaddling(ctx: Ctx, r: Raider, tick: number) {

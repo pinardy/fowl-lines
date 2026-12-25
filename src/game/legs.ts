@@ -1,4 +1,5 @@
 import type { Game, Season } from "./types";
+import { hardyIn } from "./plans";
 import { RAIDERS } from "./raiders";
 import { queueFor, roundPay, toughness } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
@@ -43,10 +44,11 @@ export const lastRound = (g: Pick<Game, "season">): number => (g.season ? LEG : 
 /** The eggs there would be if none had ever been lost, room for them or not. */
 export const eggsOnce = (g: Game): number => YARDS[g.map].eggs + (g.season ? g.season.leg * EGGS_BACK : 0);
 
-/** What the health of the raiders in a round is multiplied by. */
+/** What the health of the raiders in a round is multiplied by. A leg is hard enough without what the yard would add. */
 export function toughIn(g: Game, n: number): number {
-  const tough = toughness(ownRound(g, n));
-  return g.season ? 1 + (tough - 1) * between(GROWN, through(g.season)) : tough;
+  const own = ownRound(g, n);
+  const tough = toughness(own);
+  return g.season ? 1 + (tough - 1) * between(GROWN, through(g.season)) : tough * (1 + hardyIn(g.map, own));
 }
 
 /** What a yard's own rounds from one to another would have brought in, near enough. */

@@ -5,6 +5,7 @@ import { CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { paintBarn, paintHay } from "./barn";
 import { pebblesFrom } from "./gate";
 import { paintBale, paintMud } from "./ground";
+import { paintIsland } from "./island";
 import { paintFord, paintRiver } from "./river";
 import { HEDGE, HORIZON, MOONLIT, SKIES, WALL, fence, fullMoon, henhouse, layPaths, onPath, paintSky, paintSkyline, rect, scatter, washOver, type Earth } from "./scenery";
 import { blank, oval } from "./things";
@@ -64,6 +65,7 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
   const yard = YARDS[map];
   if (yard.frost) return paintWinterYard(ctx, map, moon);
   if (yard.loft !== undefined) return paintBarn(ctx, map);
+  if (yard.sea) return paintIsland(ctx, map, moon);
   const sky = moon ? MOONLIT : SKIES[yard.time];
   const rnd = scatter(77 + map * 13);
   const w = WIDTH;
@@ -157,6 +159,8 @@ export function paintYard(ctx: Ctx, map: number, moon: boolean = false) {
 function paintHedge(ctx: Ctx, map: number, moon: boolean) {
   if (YARDS[map].frost) return paintWinterHedge(ctx, moon);
   if (YARDS[map].loft !== undefined) return paintHay(ctx);
+  // There is nothing there but the sea.
+  if (YARDS[map].sea) return;
   const rnd = scatter(1234);
   const [dark, light, tip] = (moon ? MOONLIT : SKIES[YARDS[map].time]).hedge;
   rect(ctx, HEDGE + 30, 0, WIDTH - HEDGE, HEIGHT, dark);
