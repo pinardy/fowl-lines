@@ -40,6 +40,7 @@ import { ROOK_FLAP } from "./hedgehog-rook";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
 import { dogThings, drawErrand, type DogGhost } from "./herding";
 import { drawPaddling, drawRoute, isWet } from "./heron";
+import { TALLER, drawInCostume, inCostume } from "./disguise";
 import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, paintYard, washOf, type Backdrop } from "./field";
 import { drawWayOpen, gateThings } from "./gate";
@@ -450,7 +451,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   // On a coarse screen a slow walker is placed to the half pixel, or it would go in jerks.
   const snapped = k < 1.6 ? Math.round(px * 2) / 2 : Math.round(px);
   const whole = Math.floor(snapped);
-  const sprite = raiderSprite(r, pose, snapped - whole);
+  const sprite = inCostume(g, r) ? null : raiderSprite(r, pose, snapped - whole);
   if (sprite) {
     const bob = FLAPS[r.kind] ? Math.sin(pose.tick * 0.16) * 1.5 * z * RAIDER_SCALE : 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -465,15 +466,18 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
       ctx.rect(r.x - half * 2, r.y - 200, half * 4, 202);
       ctx.clip();
     }
-    ctx.translate(r.x + r.face * half, r.y + (wet ? 9 : 0));
-    ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
-    drawRaider(ctx, r.kind, pose);
+    ctx.translate(r.x + (inCostume(g, r) ? 0 : r.face * half), r.y + (wet ? 9 : 0));
+    if (inCostume(g, r)) drawInCostume(ctx, g, r);
+    else {
+      ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
+      drawRaider(ctx, r.kind, pose);
+    }
     ctx.restore();
     if (wet) drawPaddling(ctx, r, view.tick);
   }
   // The moth is drawn lower than the rest of what flies, for being so big.
   const aloft = r.kind === "moth" ? 16 : 30;
-  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? aloft : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10;
+  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? aloft : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10 - (inCostume(g, r) ? TALLER : 0);
   if (r.stunUntil > g.tick)
     for (let i = 0; i < 2; i++) {
       const a = view.tick * 0.14 + i * Math.PI;

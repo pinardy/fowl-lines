@@ -549,6 +549,9 @@ export interface Raider extends Point {
   gold: boolean;
   /** A goat who has had her hay, or a cuckoo who has laid. Neither does it twice. */
   sated: boolean;
+  /** Dressed as a hen, whom no bird aims at, and too surprised at having lost the costume to move until this tick (see disguise.ts). */
+  hen: boolean;
+  caught: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -704,7 +707,9 @@ export type GameEvent =
   /** Hector has set a pumpkin rolling, it has bowled into somebody, and it has gone to bits. */
   | { t: "roll" | "bowl" | "splat"; x: number; y: number; big: boolean }
   /** Wren has hopped on to another bird. */
-  | { t: "hop"; x: number; y: number };
+  | { t: "hop"; x: number; y: number }
+  /** A raider has lost his costume, for this much corn if it was the player who pulled it off. */
+  | { t: "unmasked"; x: number; y: number; n: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -724,6 +729,8 @@ export interface Coming {
   at: number;
   round: number;
   lane: number;
+  /** It is dressed as a hen. */
+  hen?: boolean;
 }
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */

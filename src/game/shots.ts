@@ -144,7 +144,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
 function skip(g: Game, shot: Shot, r: Raider): boolean {
   if (shot.skips <= 0) return false;
   const next = closest(g, SKIP_REACH, (other) =>
-    other.hp <= 0 || isUnder(g, other) || shot.hit.includes(other.id) || !(isFlying(g, r) || isFlying(g, other) || isClear(g.map, r, other))
+    other.hp <= 0 || other.hen || isUnder(g, other) || shot.hit.includes(other.id) || !(isFlying(g, r) || isFlying(g, other) || isClear(g.map, r, other))
       ? Infinity
       : Math.hypot(other.x - r.x, other.y - r.y),
   );
@@ -164,7 +164,7 @@ function skip(g: Game, shot: Shot, r: Raider): boolean {
 function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
   if (shot.skips <= 0) return false;
   const next = closest(g, BOUNCE_REACH * 2, (r) => {
-    if (r.hp <= 0 || isUnder(g, r) || (!shot.s.high && isFlying(g, r))) return Infinity;
+    if (r.hp <= 0 || r.hen || isUnder(g, r) || (!shot.s.high && isFlying(g, r))) return Infinity;
     const dist = Math.hypot(r.x - tx, r.y - ty);
     return dist > BOUNCE_REACH ? Infinity : dist > shot.s.splash ? dist : dist + BOUNCE_REACH;
   });
@@ -201,7 +201,7 @@ export function moveShots(g: Game) {
         for (const r of g.raiders) {
           const reach = RAIDERS[r.kind].girth + 5;
           const dx = r.x - shot.x;
-          if (dx > reach || dx < -reach || r.hp <= 0 || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && overHoney(g, r))) continue;
+          if (dx > reach || dx < -reach || r.hp <= 0 || r.hen || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && overHoney(g, r))) continue;
           const dy = r.y - middleOf(g, r) - shot.y;
           if (!(dx * dx + dy * dy > reach * reach) && !strike(g, shot, r)) {
             flying = false;

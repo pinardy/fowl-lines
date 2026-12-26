@@ -93,6 +93,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   bowl: [["wallop", 110]],
   splat: [["splat", 110]],
   hop: ["cheep"],
+  unmasked: ["yip", "flap"],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],

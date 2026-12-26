@@ -6,6 +6,7 @@ import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { isBelow } from "./burrows";
 import { nibble, rollCart } from "./cart";
 import { driven } from "./dog";
+import { strut } from "./disguise";
 import { goDown } from "./ferret";
 import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
@@ -65,7 +66,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
-  v *= hasteOf(r);
+  v *= hasteOf(r) * strut(g, r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
 
@@ -83,7 +84,7 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r)) return;
+  if (r.stunUntil > g.tick || r.caught > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r)) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;

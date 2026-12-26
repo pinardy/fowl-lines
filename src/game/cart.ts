@@ -53,7 +53,7 @@ function home(g: Game, cart: Cart) {
 }
 
 /** On its feet and on its way in. Bosses have bigger things in mind, and so has a rat king with his spoon up. */
-const isHungry = (r: Raider, onFoot: (r: Raider) => boolean): boolean => r.hp > 0 && heading(r) > 0 && r.windup <= 0 && !RAIDERS[r.kind].boss && onFoot(r);
+const isHungry = (r: Raider, onFoot: (r: Raider) => boolean): boolean => r.hp > 0 && !r.hen && heading(r) > 0 && r.windup <= 0 && !RAIDERS[r.kind].boss && onFoot(r);
 /** Where round the cart each raider likes to stand, so that they are not all in the one place. */
 const placeAt = (r: Raider): number => ((r.id * 5) % 7) * 9 - BESIDE + 4;
 

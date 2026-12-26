@@ -92,7 +92,7 @@ const isInTheWay = (g: Game, r: Raider): boolean => r.hp > 0 && !r.off && !r.lea
 /** How far down a run each raider on it is. */
 const alongRun = (g: Game, run: Run): number[] =>
   // Somebody who has gone aside, for a bale or a bed, is not on the path to be hit.
-  g.raiders.filter((r) => isInTheWay(g, r) && r.astray < 0.5 && !isOutOfBounds(r)).flatMap((r) => {
+  g.raiders.filter((r) => isInTheWay(g, r) && !r.hen && r.astray < 0.5 && !isOutOfBounds(r)).flatMap((r) => {
     const back = -between(g.map, run, r);
     return back >= -SMALL && back <= run.far ? [back] : [];
   });

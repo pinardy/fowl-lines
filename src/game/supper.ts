@@ -25,7 +25,7 @@ export function isMinded(g: Game, i: number, him: { x: number; y: number } | nul
 
 const isHungry = (g: Game, r: Raider): boolean => {
   const { boss, flies, digs } = RAIDERS[r.kind];
-  return r.fed < MEAL && !boss && !flies && !digs && heading(r) > 0 && onFoot(g, r) && r.balk <= g.tick;
+  return r.fed < MEAL && !r.hen && !boss && !flies && !digs && heading(r) > 0 && onFoot(g, r) && r.balk <= g.tick;
 };
 
 /** The bed it could eat from where it is, or -1. They do not all stop at the same end of one. */
