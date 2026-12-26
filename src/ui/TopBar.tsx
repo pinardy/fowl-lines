@@ -38,12 +38,14 @@ interface Props {
   onMarket(): void;
   onFreeze(): void;
   onMenu(): void;
+  /** What goes where the corn is, for two players with corn of their own. */
+  purses?: ReactNode;
   /** Whatever else goes beside the counters. */
   children?: ReactNode;
 }
 
 /** Along the top of the yard: the counters, whatever is special about just now, and the buttons for the music, the sound and a rest. */
-export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen, onMarket, onFreeze, onMenu, children }: Props) {
+export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen, onMarket, onFreeze, onMenu, purses, children }: Props) {
   const winter = isWinter(g.map);
   // The mark for it says as much.
   const murk = isTrying(g, "murk");
@@ -52,7 +54,7 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
       <Edges alarm={alarm} />
       <div className={`hud${((winter && !isRush(g)) || (g.way === "field" && !g.rival)) && (g.offer.length || g.perks.length) ? " tight" : ""}`}>
         <Eggs eggs={g.eggs} gold={goldIs(g)} alarm={alarm} />
-        <CornChip corn={g.corn} robbed={robbed} />
+        {purses ?? <CornChip corn={g.corn} robbed={robbed} />}
         <div className="chip round" title={nameOf(g)}>
           {isRush(g) ? "Boss " : "Round "}
           <b>{isRush(g) ? boutNow(g) : roundName(g)}</b>

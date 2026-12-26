@@ -169,6 +169,8 @@ export function useHand(given: Given) {
       const g = game.current;
       if (now.current.moving || now.current.placing === STRAWMAN || kind === STRAWMAN) return hold(null);
       if (!(kind === FIRE ? canLight(g) : canBuy(g, kind))) return sound("tick");
+      // The other player has somebody halfway to the yard, under a finger of their own.
+      if (g.team && press.current?.moved && press.current.id !== e.pointerId) return sound("tick");
       if (now.current.placing === kind) return hold(null);
       sound("tap");
       hold(kind);

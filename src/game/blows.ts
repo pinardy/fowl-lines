@@ -11,6 +11,7 @@ import { enrage } from "./lynx";
 import { heightOf, knockOff } from "./loft";
 import { unmask } from "./disguise";
 import { doorShare, litShare, overHoney } from "./perks";
+import { ownerOf } from "./purse";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
 import { repay } from "./rook";
@@ -68,6 +69,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
     // She gets it even from under a raccoon's arm.
     const by = how.from ? everyBird(g).find((b) => b.id === how.from) : undefined;
     if (by && ++by.tally && STARS.includes(by.tally)) g.events.push({ t: "star", x: by.x, y: by.y, n: starsOf(by) });
+    if (by && g.team) g.team.off[ownerOf(g.team, by.kind)]++;
     recover(g, r);
     winBack(g, r);
     repay(g, r);

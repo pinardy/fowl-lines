@@ -20,6 +20,7 @@ import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
 import { rollPumpkins } from "./pumpkins";
+import { together } from "./purse";
 import { putBack } from "./raccoon";
 import { clearNests } from "./cuckoo";
 import { freshHay } from "./goat";
@@ -51,7 +52,7 @@ import { runBirds } from "./turns";
 /** Starts the next round, when the last one is over. `line` is who comes in it, if that is not for the yard to say (see fox.ts). */
 export function sendRound(g: Game, line?: Coming[]): boolean {
   if (g.phase !== "build") return false;
-  callRound(g, g.round + 1, undefined, line);
+  together(g, () => callRound(g, g.round + 1, undefined, line));
   if (isTrying(g, "both")) sendEarly(g);
   return true;
 }
@@ -62,8 +63,10 @@ export function sendEarly(g: Game): boolean {
   const last = latestRound(g);
   const bonus = earlyCorn(g);
   if (shareLeft(g, last) >= BRAVE) g.hurried++;
-  g.corn += bonus;
-  callRound(g, last + 1, bonus);
+  together(g, () => {
+    g.corn += bonus;
+    callRound(g, last + 1, bonus);
+  });
   return true;
 }
 
@@ -139,7 +142,10 @@ function clearAway(g: Game) {
 
 /** Moves the game on by one tick. */
 export function step(g: Game) {
-  if (g.phase === "lost" || g.phase === "won") return;
+  if (g.phase !== "lost" && g.phase !== "won") together(g, () => goOn(g));
+}
+
+function goOn(g: Game) {
   g.tick++;
   while (g.queue.length && g.queue[0].at <= g.tick) greet(g, spawn(g, g.queue.shift()!));
   if (g.phase === "wave") tickAbilities(g);

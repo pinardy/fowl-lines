@@ -1,6 +1,7 @@
 import type { Coming, Game, Raider, RaiderId } from "./types";
 import { halved } from "./honours";
 import { ownRound } from "./legs";
+import { together } from "./purse";
 import { RAIDERS } from "./raiders";
 import { HZ, headsIn, kindsIn } from "./rounds";
 import { setPieceOf } from "./setpieces";
@@ -125,7 +126,7 @@ export function unmask(g: Game, r: Raider, corn: number = 0) {
 export function pullOff(g: Game, id: number): boolean {
   const r = g.raiders.find((r) => r.id === id);
   if (!r?.hen || r.hp <= 0) return false;
-  unmask(g, r, halved(g, REWARD));
+  together(g, () => unmask(g, r, halved(g, REWARD)));
   return true;
 }
 

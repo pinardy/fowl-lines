@@ -7,6 +7,7 @@ import { SIT_FOR, canSit } from "../game/hatch";
 import { GOLD_PAYS, goldIs, goldThief } from "../game/golden";
 import { halved } from "../game/honours";
 import { eggsOut } from "../game/mischief";
+import { ownerOf } from "../game/purse";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
 import { RAIDERS } from "../game/raiders";
@@ -74,6 +75,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;
   const busy = g.phase === "wave";
   if (busy && armed) return earlyHint(g, met);
+  if (g.team && g.round === 0 && !busy && new Set(g.towers.map((b) => ownerOf(g.team!, b.kind))).size < 2) return "Tap your own corn, then pick a bird.";
   // By the second yard of a season they know how it goes, and the rain does not keep to every fourth round there.
   if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")

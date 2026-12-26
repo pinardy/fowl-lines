@@ -902,16 +902,34 @@ export interface Game {
   /** The trophy that was brought along, if there is one (see trophies.ts), and how many times it has done its thing for the last round it did it in. */
   trophy: TrophyId | null;
   did: { round: number; times: number };
+  /** Two players on the same side, or null if there is only the one. */
+  team: Team | null;
   events: GameEvent[];
 }
 
 /** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
-export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel";
+export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel" | "team";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {
   route: number[];
   leg: number;
+}
+
+/** One of two players: Red is 0, and Blue is 1. */
+export type Side = 0 | 1;
+
+/** Two players on the same side (see team.ts). */
+export interface Team {
+  /** Whose hand is up. `corn` is theirs, and `other` is what the other one has (see purse.ts). */
+  hand: Side;
+  other: number;
+  /** Who gets the next odd grain. */
+  odd: Side;
+  /** The kinds of bird that are Red's, and those that are Blue's. */
+  flocks: [FlockId[], FlockId[]];
+  /** Raiders seen off by the birds of each. */
+  off: [number, number];
 }
 
 /** What a puzzle keeps count of: which it is, the birds still to be put down for nothing, and those who were there from the start, who stay where they are. */

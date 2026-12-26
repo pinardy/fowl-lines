@@ -3,6 +3,7 @@ import type { FlockId, Game, GameEvent, MedalId, PerkId } from "../game/types";
 import { ABILITIES, tricksIn } from "../game/abilities";
 import { canLight } from "../game/braziers";
 import { isTrying } from "../game/dared";
+import { JOINS } from "../game/chick";
 import { takeDare } from "../game/dares";
 import { dogOf } from "../game/dog";
 import { playOn, sendEarly, sendRound } from "../game/engine";
@@ -52,8 +53,10 @@ import { GuestButton, LegSheet, SeasonSheet } from "./Season";
 import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
+import { colourOf } from "./DuelBits";
 import { copyGame, freshSeed, furthest, isRecord, live, playOf, record, type Change, type Store } from "./store";
 import { Beaten } from "./Swap";
+import { GiveButton, Purses, TeamEnd, useTeam } from "./Team";
 import { Banner, TopBar, type Calling } from "./TopBar";
 import { Tricks } from "./Tricks";
 import { UndoButton, useUndo } from "./Undo";
@@ -141,6 +144,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   });
 
   const { gone, sell, undo } = useUndo(flock, !!placing);
+  const team = useTeam(flock, { placing, pointer, hold });
   // A trick is over in seconds, so it starts the yard again.
   const { doKind, doTrick, swingGate } = useDeeds(flock, () => setStopped(false));
 
@@ -221,6 +225,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         break;
       case "hatched":
         setBorn(e);
+        team.show(e.kind);
+        break;
+      case "chickHome":
+        // She has brought no corn, so she stays, and waits in the shop like somebody hatched.
+        if (!e.n) team.show(JOINS);
         break;
       case "dared":
         if (daring.current) setDared({ dare: daring.current, won: e.won, n: e.n });
@@ -362,12 +371,12 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const hint = sheet || sending ? "" : hintFor(g, { placing, moving: moving > 0, fencing: fences.on && fences.tool, hovered, armed, auto, gilded: store.gilded, met: store.met, picked: chosen, sentDog: store.herded });
   const [open, look] = useLook(g, small, !!hint, !sheet && !placing && !born && !coming.length, !!placing || fences.on);
   return (
-    <div className={`game${unstopped && busy ? " unseen" : ""}`}>
+    <div className={`game${unstopped && busy ? " unseen" : ""}${g.team ? ` team ${colourOf(g.team.hand)}` : ""}`}>
       <canvas ref={canvas} className={`field${placing || sending || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
       {frozen && <div className="frost" />}
       {!placing && !sending && <CuckooEggs g={g} onTap={takeEgg} />}
       {!placing && !sending && !fences.on && <Costumes game={game} speed={frozen ? 0 : speed} onTap={onTap} />}
-      <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
+      <TopBar g={g} store={store} onStore={onStore} purses={g.team && <Purses g={g} robbed={robbed} onTurn={team.turn} />} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
         <FenceButton
           g={g}
           on={fences.on}
@@ -428,8 +437,9 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         ) : straw ? (
           <ScarecrowPanel g={g} him={straw} onClose={letBe} onMove={() => hold(STRAWMAN)} />
         ) : (
-          <Shop prices={pricesIn(g)} afford={afford} full={full} placing={placing === FIRE || placing === STRAWMAN ? null : placing} onPress={pressCard} onHover={setHovered} />
+          <Shop prices={pricesIn(g)} afford={afford} full={full} placing={placing === FIRE || placing === STRAWMAN ? null : placing} onPress={pressCard} onHover={setHovered} only={g.team?.flocks[g.team.hand]} />
         )}
+        {g.team && !chosen && !fire && !quarry && !straw && <GiveButton g={g} onGive={team.give} />}
         <Send
           coming={setPieceOf(g.map, own)}
           wind={ahead ? windIn(g.map, own) : windOf(g)}
@@ -461,7 +471,22 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       )}
       {sheet === "won" && g.season && !isOver(g) && <LegSheet g={g} onGo={(id) => begin(nextLeg(g, id, freshSeed()))} onQuit={leave} />}
       {g.season && (sheet === "lost" || isOver(g)) && <SeasonSheet g={g} best={store.season.best} before={before.current} onAgain={restart} onQuit={leave} />}
-      {!g.season && (sheet === "won" || sheet === "lost") && (
+      {g.team && (sheet === "won" || sheet === "lost") && (
+        <TeamEnd
+          g={g}
+          won={sheet === "won"}
+          best={furthest(store, g)}
+          record={isRecord(before.current, g)}
+          onAgain={restart}
+          onQuit={leave}
+          onOnward={() => {
+            playOn(g);
+            setSheet(null);
+            redraw();
+          }}
+        />
+      )}
+      {!g.season && !g.team && (sheet === "won" || sheet === "lost") && (
         <EndSheet
           g={g}
           won={sheet === "won"}

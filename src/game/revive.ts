@@ -11,6 +11,7 @@ import { restat } from "./restat";
 import { mendSeason } from "./season";
 import { mendRival } from "./swap";
 import { mendTrophy } from "./trophies";
+import { mendTeam } from "./team";
 
 const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
 
@@ -46,6 +47,7 @@ export function revive(kept: Game): Game {
   mendMarket(g);
   mendDare(g);
   mendTrophy(g);
+  mendTeam(g);
   restat(g);
   openMarket(g);
   g.events = [];

@@ -58,6 +58,7 @@ import { drawRider, drawStop, railwayThings } from "./railway";
 import { drawHaze, drawWhiff } from "./reek";
 import { drawAfterHim, drawOnBack, drawPerches, inHandSeat } from "./rider";
 import { HIM, drawHim, drawStartled, drawStops, type StrawGhost } from "./scarecrow";
+import { drawOwner, drawOwnerOnBack } from "./team";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
 import { drawArrows, drawTrying } from "./steps";
 import { drawOutlook, drawTree } from "./trees";
@@ -649,7 +650,9 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     add(!b.out ? b.y : b.kind === "owl" ? b.out.y + 420 : b.out.y, () => {
       // One being moved is still there until she is put down, but only just.
       if (b === view.moving) ctx.globalAlpha = 0.35;
+      drawOwner(ctx, g, b);
       drawBird(ctx, g, b, view);
+      drawOwnerOnBack(ctx, g, b);
       drawOnBack(ctx, g, b, view);
       ctx.globalAlpha = 1;
       if (tide) drawSoaked(ctx, g, b, tide, tick);

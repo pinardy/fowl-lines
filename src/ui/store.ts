@@ -7,6 +7,7 @@ import { heldSoFar, isOver, newSeason } from "../game/season";
 import { newRush } from "../game/showground";
 import { rivalAgain } from "../game/swap";
 import { isTrophy, trophiesFrom } from "../game/trophies";
+import { newTeam } from "../game/team";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -47,6 +48,9 @@ export interface Store {
   rush: { best: number; won: boolean };
   /** The rush that was going on. */
   parade: Game | null;
+  /** The game two players on the same side were in, and how far two have ever held a yard together. */
+  pair: Game | null;
+  team: { best: number; won: boolean };
   /** The sheepdog has been sent somewhere, so there is no more need to say how. */
   herded: boolean;
   /** The friend's field that was going on (see game/swap.ts). It is no part of how far the player's own have been held. */
@@ -60,7 +64,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false, visit: null, trophy: null });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, pair: null, team: { best: 0, won: false }, herded: false, visit: null, trophy: null });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -89,6 +93,7 @@ export function readStore(from?: unknown): Store {
     out.gilded = !!raw.gilded;
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
+    if (raw.team && typeof raw.team == "object") out.team = { best: Number(raw.team.best) || 0, won: !!raw.team.won };
     out.herded = !!raw.herded;
     out.trophy = isTrophy(raw.trophy) && trophiesFrom(out.won).includes(raw.trophy) ? raw.trophy : null;
     for (const slot of SLOTS) {
@@ -114,7 +119,7 @@ export function writeStore(store: Store) {
 /** Something to play that is written down, to be carried on with another day. */
 export interface Play {
   /** Where it is kept. */
-  slot: "game" | "away" | "open" | "parade" | "visit";
+  slot: "game" | "away" | "open" | "parade" | "visit" | "pair";
   /** A new one. `map` is only for a yard, as the others have a ground of their own, and `was` is the one it takes the place of, if it is the same again. */
   begin(rules: readonly RuleId[], seed: number, map: number, was?: Game): Game;
   /** The most rounds that have ever been held of one, and of the yard it is in if it is a yard. */
@@ -126,12 +131,12 @@ export interface Play {
 }
 
 /** For those that keep no more than how far one has got, and whether that was all the way. */
-const tally = (of: "field" | "rush"): Pick<Play, "best" | "record"> => ({
+const tally = (of: "field" | "rush" | "team"): Pick<Play, "best" | "record"> => ({
   best: (s) => s[of].best,
   record: (s, g) => ({ [of]: { best: Math.max(s[of].best, g.round), won: s[of].won || g.phase === "won" } }),
 });
 
-/** All of those there are. A puzzle is not one, nor a night as the fox, nor two players: they are over too soon to be worth it. */
+/** All of those there are. A puzzle is not one, nor a night as the fox, nor two players against each other: they are over too soon to be worth it. */
 export const PLAYS = {
   yard: {
     slot: "game",
@@ -161,13 +166,14 @@ export const PLAYS = {
   field: { slot: "open", begin: newField, ...tally("field"), ends: () => false },
   rush: { slot: "parade", begin: newRush, ...tally("rush"), ends: (g) => g.phase === "won" },
   friend: { slot: "visit", begin: (rules, seed, _, was) => (was ? rivalAgain(was, rules, seed) : newField(rules, seed)), best: () => 0, record: () => ({}), ends: () => false },
+  team: { slot: "pair", begin: newTeam, ...tally("team"), ends: () => false },
 } satisfies Record<string, Play>;
 
 /** Every place that a game is kept. */
 export const SLOTS = Object.values(PLAYS).map(({ slot }) => slot);
 
 /** Which of them a game is one of, if any. */
-export const playOf = (g: Game): Play | null => (g.season ? PLAYS.season : g.rival ? PLAYS.friend : g.way === "yard" || g.way === "field" || g.way === "rush" ? PLAYS[g.way] : null);
+export const playOf = (g: Game): Play | null => (g.season ? PLAYS.season : g.rival ? PLAYS.friend : g.way === "yard" || g.way === "field" || g.way === "rush" || g.way === "team" ? PLAYS[g.way] : null);
 export const slotOf = (g: Game): Play["slot"] | null => playOf(g)?.slot ?? null;
 /** The most rounds there have been of what a game is one of, or in a friend's field, what they held. */
 export const furthest = (s: Store, g: Game): number => g.rival?.round ?? playOf(g)?.best(s, g.map) ?? 0;

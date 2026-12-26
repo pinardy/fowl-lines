@@ -1,8 +1,9 @@
-import type { Brazier, Game, Point } from "./types";
+import type { Brazier, Game, Point, Side } from "./types";
 import { spotFor } from "./birds";
 import { SELL_BACK } from "./flock";
 import { BRAZIER, isWinter, meltedFrom, newIceNear } from "./frost";
 import { baleNear } from "./ground";
+import { cornOf, payTo } from "./purse";
 import { restat } from "./restat";
 import { isRush } from "./rush";
 
@@ -41,6 +42,8 @@ export const EMBERS = Math.floor(BRAZIER.cost * SELL_BACK);
 export interface Doused {
   fire: Brazier;
   paid: number;
+  /** Whoever was paid, if there are two players on the same side. A brazier is whoever's hand is up's to buy and to take up. */
+  side: Side;
   from: Game;
 }
 
@@ -51,19 +54,19 @@ export function douse(g: Game, id: number): Doused | null {
   g.braziers = g.braziers.filter((z) => z !== fire);
   g.corn += EMBERS;
   restat(g);
-  return { fire, paid: EMBERS, from: g };
+  return { fire, paid: EMBERS, side: g.team?.hand ?? 0, from: g };
 }
 
 export const takeUp = (g: Game, id: number): boolean => douse(g, id) !== null;
 
 /** Whether taking a brazier up can still be undone, which goes by the same as a sale does. */
-export const canRelight = (g: Game, { fire, paid, from }: Doused): boolean =>
-  from === g && (g.phase === "build" || g.phase === "wave") && g.corn >= paid && !g.braziers.includes(fire) && brazierSpot(g, fire.x, fire.y).ok;
+export const canRelight = (g: Game, { fire, paid, side, from }: Doused): boolean =>
+  from === g && (g.phase === "build" || g.phase === "wave") && cornOf(g, side) >= paid && !g.braziers.includes(fire) && brazierSpot(g, fire.x, fire.y).ok;
 
 /** Puts it back where it was, for what was paid for it. */
 export function relight(g: Game, doused: Doused): boolean {
   if (!canRelight(g, doused)) return false;
-  g.corn -= doused.paid;
+  payTo(g, doused.side, -doused.paid);
   g.braziers = [...g.braziers, doused.fire].sort((a, b) => a.id - b.id);
   restat(g);
   return true;

@@ -3,12 +3,13 @@ import type { FlockId, Game } from "../game/types";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { PAIR, isFull } from "../game/honours";
 import { birdCost } from "../game/market";
+import { cornFor } from "../game/purse";
 import { Corn } from "./Icons";
 import { BirdPicture } from "./Pictures";
 import { CARD_KEYS } from "./Tricks";
 
 /** Which birds there is corn for, one bit each: a number, so that the shop is only drawn again when that changes. */
-export const affordable = (g: Game): number => FLOCK_ORDER.reduce((bits, kind, i) => (g.corn >= birdCost(g, kind) ? bits | (1 << i) : bits), 0);
+export const affordable = (g: Game): number => FLOCK_ORDER.reduce((bits, kind, i) => (cornFor(g, kind) >= birdCost(g, kind) ? bits | (1 << i) : bits), 0);
 
 /** Which birds there are as many of as the handicaps allow, in the same way. */
 export const crowded = (g: Game): number => FLOCK_ORDER.reduce((bits, kind, i) => (isFull(g, kind) ? bits | (1 << i) : bits), 0);
@@ -23,15 +24,17 @@ interface Props {
   onHover(kind: FlockId | null): void;
   /** Somebody who is not for sale here. */
   without?: FlockId;
+  /** The only ones who are, if that is not everybody. */
+  only?: readonly FlockId[];
 }
 
 /** The cards down the right-hand side. */
-export const Shop = memo(function Shop({ prices, afford, full, placing, onPress, onHover, without }: Props) {
+export const Shop = memo(function Shop({ prices, afford, full, placing, onPress, onHover, without, only }: Props) {
   const costs = prices.split(",");
   return (
     <div className="shop">
       {FLOCK_ORDER.map((kind, i) => {
-        if (kind === without) return null;
+        if (kind === without || (only && !only.includes(kind))) return null;
         const def = FLOCK[kind];
         const most = !!(full & (1 << i));
         const free = !most && costs[i] === "0";

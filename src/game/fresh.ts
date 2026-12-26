@@ -74,6 +74,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     storm: 0,
     trophy: null,
     did: { round: 0, times: 0 },
+    team: null,
     events: [],
   };
 }
