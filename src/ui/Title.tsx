@@ -41,8 +41,8 @@ export function Title({ store, onPlay, onCarryOn, onWay, onStore, onVisit, sent,
   // To begin with: the yard that was being played, or else the first one not held yet.
   const [picked, setPicked] = useState(() => lately ?? game?.map ?? Math.max(0, store.won.indexOf(false)));
   const pick = (map: number) => setPicked((lately = map));
-  const [way, setWay] = useState(() => lastWay ?? WAYS.find((w) => goingOn(w, store)) ?? WAYS[0]);
-  const [yards, setYards] = useState(() => (half ? half === "yards" : !!game || !goingOn(way, store)));
+  const [way, setWay] = useState(() => lastWay ?? WAYS.find((w) => goingOn(w, store) ?? (w.id === "field" && store.visit)) ?? WAYS[0]);
+  const [yards, setYards] = useState(() => (half ? half === "yards" : !!game || !(goingOn(way, store) ?? store.visit)));
   const turn = (to: boolean) => {
     half = to ? "yards" : "ways";
     setYards(to);

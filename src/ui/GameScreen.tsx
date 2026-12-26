@@ -20,7 +20,7 @@ import { warningKey, warnings } from "../game/scout";
 import { isOver, nextLeg } from "../game/season";
 import { isRush } from "../game/rush";
 import { setPieceOf } from "../game/setpieces";
-import { hasBeaten, toBeat } from "../game/swap";
+import { hasBeaten, rivalAgain, toBeat } from "../game/swap";
 import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { YARDS } from "../game/yards";
@@ -141,11 +141,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // A trick is over in seconds, so it starts the yard again.
   const { doKind, doTrick, swingGate } = useDeeds(flock, () => setStopped(false));
 
-  // Writes the game down: after every round, and when the page is left.
+  // Writes the game down: after every round, and when the page is left. A friend's field that is lost is there to be tried again.
   const keep = useCallback(() => {
     const g = game.current;
     const play = playOf(g);
-    now.current.onStore((s) => ({ ...(play && { [play.slot]: g.phase === "lost" || play.ends(g) ? null : copyGame(g) }), ...record(s, g) }));
+    now.current.onStore((s) => ({ ...(play && { [play.slot]: g.phase === "lost" || play.ends(g) ? (g.rival ? rivalAgain(g, g.rules, freshSeed()) : null) : copyGame(g) }), ...record(s, g) }));
   }, [now]);
   useEffect(() => {
     live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));

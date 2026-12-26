@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import type { Game } from "../game/types";
 import { fieldWith } from "../game/openfield";
 import { codeOf, fieldFrom, hasBeaten, inFours, isOf, rivalField, toBeat } from "../game/swap";
@@ -106,7 +106,10 @@ export function SendSheet({ g, onClose }: { g: Game; onClose(): void }) {
         {code && (
           <p ref={letters} className={`code${fours.length > 8 ? " long" : ""}`} onClick={pick} aria-label={`The code: ${fours.join(" ")}`}>
             {fours.map((four, i) => (
-              <span key={i}>{`${four} `}</span>
+              <Fragment key={i}>
+                {i > 0 && " "}
+                <span>{four}</span>
+              </Fragment>
             ))}
           </p>
         )}
@@ -137,23 +140,30 @@ const EMPTY = { fences: [], kit: [] };
 /** Whether there is a mouse. With a finger, the keyboard only comes up when it is asked for. */
 const hasMouse = (): boolean => matchMedia("(pointer: fine)").matches;
 
+/** What to show in the box for something typed or pasted in it: that, or out of a whole message with a good code in it, only the code. */
+function tidied(text: string): string {
+  const { code } = fieldFrom(text);
+  return code && /[:#]/.test(text) ? inFours(code).join(" ") : text;
+}
+
 /** `sent` is what the page was opened with, if it was. */
 export function CodeSheet({ store: { visit, rules }, sent, onPlay, onClose }: { store: Store; sent: string; onPlay(g: Game): void; onClose(): void }) {
   const seen = useSeen();
-  const [typed, setTyped] = useState(sent);
+  const [typed, setTyped] = useState(() => tidied(`#field=${sent}`).replace(/^#field=/, ""));
   const { field, code, why } = useMemo(() => fieldFrom(typed), [typed]);
-  const [slow, setSlow] = useState(sent);
+  const [slow, setSlow] = useState(typed);
   useAfter(typed, HALFWAY, () => setSlow(typed));
   // The one there is to go on with, unless there is another in the box.
   const mine = visit && (!typed || isOf(visit, code)) ? visit : null;
   const shown = mine ?? field;
   const mark = mine?.rival ? mine.rival.round : field?.round;
+  const begun = !!mine && mine.round + mine.towers.length + mine.sent > 0;
   const go = () => {
     if (mine) onPlay(carryOn(mine));
     else if (field) onPlay(rivalField(field, rules, freshSeed()));
   };
   return (
-    <Sheet says="A friend's field" className={`swap get${seen.cramped ? " cramped" : ""}`} style={seen.style}>
+    <Sheet says="A friend's field" className={`swap get${seen.cramped ? " cramped" : seen.narrow ? " narrow" : ""}`} behind="swap-back" style={seen.style}>
       <div className={`swap-lie${shown ? "" : " none"}`}>
         <Lie {...(shown ?? EMPTY)} />
         {!!mark && (
@@ -166,7 +176,7 @@ export function CodeSheet({ store: { visit, rules }, sent, onPlay, onClose }: { 
       <div className="swap-side">
         <textarea
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
+          onChange={(e) => setTyped(tidied(e.target.value))}
           onKeyDown={(e) => {
             if (e.key === "Escape") onClose();
             if (e.key !== "Enter") return;
@@ -186,10 +196,10 @@ export function CodeSheet({ store: { visit, rules }, sent, onPlay, onClose }: { 
           enterKeyHint="go"
         />
         <div className="swap-row">
-          <strong role="status">{mine ? `Round ${mine.phase === "won" ? mine.round : mine.round + 1}${hasBeaten(mine) ? ": beaten!" : ""}` : field || slow !== typed ? "" : why}</strong>
+          <strong role="status">{mine ? begun && `Round ${mine.phase === "won" ? mine.round : mine.round + 1}${hasBeaten(mine) ? ": beaten!" : ""}` : field || slow !== typed ? "" : why}</strong>
           {mine ? (
             <button className="big" onClick={go}>
-              Go on
+              {begun ? "Go on" : "Play"}
             </button>
           ) : visit && field ? (
             <SureButton key={code} again="Drop the other?" onSure={go}>

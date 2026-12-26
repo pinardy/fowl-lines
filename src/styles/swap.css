@@ -1,3 +1,8 @@
+/* No wider than what can be seen of the stage. */
+.swap-back {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 /* Sending an open field to a friend, and getting one: a picture on the left, and what there is to do about it on the right. */
 .sheet.swap {
   position: relative;
@@ -98,9 +103,6 @@
 
 /* The code, in letters that can be read out across a room, and picked out by hand if the page may not do it. */
 .sheet .code {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
   margin: 0;
   padding: 10px 16px;
   border-radius: 14px;
@@ -110,11 +112,16 @@
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.06em;
+  word-spacing: 0.24em;
   text-align: left;
   cursor: text;
   touch-action: auto;
   -webkit-user-select: text;
   user-select: text;
+}
+
+.code span {
+  white-space: nowrap;
 }
 
 .sheet .code.long {
@@ -126,7 +133,7 @@
   min-height: 0;
   width: 100%;
   margin: 0;
-  padding: 10px 16px;
+  padding: 10px 52px 10px 16px;
   border: 0;
   border-radius: 14px;
   background: var(--cream);
@@ -215,6 +222,7 @@
   padding: 10px;
 }
 
+.phone .narrow .swap-lie,
 .phone .cramped .swap-lie {
   width: 272px;
   height: 188px;
@@ -227,6 +235,10 @@
 .cramped.swap > .round-btn {
   position: static;
   flex: none;
+}
+
+.cramped.swap textarea {
+  padding-right: 16px;
 }
 
 /* The round to beat, by the counter, and what is said when it is beaten. */
@@ -245,7 +257,7 @@
 }
 
 .dare-call.beaten {
-  top: 236px;
+  top: 452px;
   background: var(--table-deep);
   color: var(--straw);
   font-size: 44px;
