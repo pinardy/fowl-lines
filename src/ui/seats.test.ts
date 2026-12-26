@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import { ABILITIES } from "../game/abilities";
 import { BIRD_ROOM, BOUNDS, HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import { FLOCK_ORDER } from "../game/flock";
+import { goldNest } from "../render/golden";
 import { seatOf } from "./seats";
 
 /** The top of the henhouse door over the middle of the path, as `henhouse` in render/scenery.ts draws it. */
 const DOOR = 68;
 
 describe("the trick buttons", () => {
-  const seats = FLOCK_ORDER.filter((kind) => ABILITIES[kind]).map(seatOf);
+  const kinds = FLOCK_ORDER.filter((kind) => ABILITIES[kind]);
+  const seatsIn = (map: number) => kinds.map((kind) => seatOf(kind, map));
 
   it("are big enough to tap, on the yard, and clear of each other", () => {
-    seats.forEach((a, i) => {
+    for (const seats of YARDS.map((_, map) => seatsIn(map))) seats.forEach((a, i) => {
       expect(Math.min(a.width, a.height)).toBeGreaterThanOrEqual(60);
       expect(a.left).toBeGreaterThanOrEqual(0);
       expect(a.left + a.width).toBeLessThanOrEqual(WIDTH);
@@ -21,12 +23,22 @@ describe("the trick buttons", () => {
   });
 
   it("have nowhere a bird can stand behind them, nor the door of any yard", () => {
-    for (const { left, top, width, height } of seats) {
-      expect(left >= BOUNDS.x1 || left + width <= BOUNDS.x0 - BIRD_ROOM).toBe(true);
-      if (left > WIDTH / 2) continue;
-      YARDS.forEach((_, map) => {
+    YARDS.forEach((_, map) => {
+      for (const { left, top, width, height } of seatsIn(map)) {
+        expect(left >= BOUNDS.x1 || left + width <= BOUNDS.x0 - BIRD_ROOM).toBe(true);
+        if (left > WIDTH / 2) continue;
         for (const { ys, n } of pathsOf(map)) expect(top + height < ys[n - 1] - DOOR || top > ys[n - 1] + PATH_HALF).toBe(true);
-      });
+      }
+    });
+  });
+});
+
+it("leaves the golden egg to be seen", () => {
+  YARDS.forEach((_, map) => {
+    const { x, y } = goldNest(map);
+    for (const kind of FLOCK_ORDER.filter((it) => ABILITIES[it])) {
+      const { left, top, width, height } = seatOf(kind, map);
+      expect(x < left || x > left + width || y < top || y - 26 > top + height).toBe(true);
     }
   });
 });

@@ -9,6 +9,7 @@ import { shoo } from "./hay";
 import { recover } from "./mischief";
 import { enrage } from "./lynx";
 import { heightOf, knockOff } from "./loft";
+import { aweShare } from "./peacock";
 import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
@@ -44,7 +45,8 @@ export const pays = (g: Game, r: Raider): number =>
 
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0 || isBelow(r)) return;
-  if (r.spookUntil > g.tick) dmg *= SPOOKED;
+  // Out of its wits either way: a fright and a stare do not add up.
+  dmg *= Math.max(r.spookUntil > g.tick ? SPOOKED : 1, aweShare(g, r));
   dmg *= litShare(g, r) * prickly(g, r, how.under);
   if (r.bucket > 0 && !how.through) {
     r.bucket = Math.max(0, r.bucket - dmg * (how.bucket ?? 1));

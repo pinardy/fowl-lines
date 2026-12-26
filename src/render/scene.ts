@@ -10,6 +10,7 @@ import { BRAZIER, isBuried, isWinter } from "../game/frost";
 import { isDim, liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
 import { isOn } from "../game/overlap";
+import { isStaring } from "../game/peacock";
 import { honeyFlies } from "../game/perks";
 import { RAIDERS } from "../game/raiders";
 import { statsAt } from "../game/restat";
@@ -61,6 +62,7 @@ import { drawOutlook, drawTree } from "./trees";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
+import { aweSprite, drawAgog, isBusyPercy, isMarked } from "./stare";
 import { text } from "./text";
 import { vehicleSprite } from "./train";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
@@ -156,6 +158,7 @@ const BIRD_BOX: Record<Breed, Box> = {
   owl: { left: 40, right: 40, up: 92, down: 14 },
   turkey: { left: 76, right: 54, up: 112, down: 12 },
   wren: { left: 32, right: 32, up: 48, down: 8 },
+  peacock: { left: 102, right: 38, up: 112, down: 12 },
 };
 /** The goose with her neck out or her wings up, and the owl with her wings spread. */
 const AWAY_BOX: Partial<Record<Breed, Box>> = {
@@ -187,6 +190,8 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
     if (b.act < 46) return null;
   } else if (kind === "turkey") {
     if (b.act < HEAVE) return null;
+  } else if (kind === "peacock") {
+    if (isBusyPercy(b, view.tick)) return null;
   } else if (kind === "tom") {
     if (b.act < 8) return null;
   } else if (FLOCK[kind].goes) {
@@ -471,6 +476,13 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
     ctx.restore();
     if (wet) drawPaddling(ctx, r, view.tick);
   }
+  if (isStaring(g, r)) {
+    ctx.save();
+    ctx.translate(r.x + r.face * half, r.y);
+    ctx.scale(r.face * RAIDER_SCALE, RAIDER_SCALE);
+    drawAgog(ctx, g, r, pose);
+    ctx.restore();
+  }
   // The moth is drawn lower than the rest of what flies, for being so big.
   const aloft = r.kind === "moth" ? 16 : 30;
   const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? aloft : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10;
@@ -493,6 +505,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.55 - (pose.flying ? aloft * z * RAIDER_SCALE : 0), 9, view.tick + r.id * 5);
   if (r.balk > g.tick) drawStartled(ctx, g, r, top);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
+  if (isMarked(g, r)) stamp(ctx, aweSprite(), r.x - (r.spookUntil > g.tick ? half * 0.7 : 0), top - (def.boss ? 20 : 4), k);
 }
 
 /** How fast each kind of shot spins. The ones that are not here point the way they are going. */

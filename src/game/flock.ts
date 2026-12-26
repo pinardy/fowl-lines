@@ -636,10 +636,51 @@ export const FLOCK: Record<FlockId, FlockDef> = {
       ],
     ],
   },
+  peacock: {
+    id: "peacock",
+    name: "Percy",
+    breed: "peacock",
+    role: "Showing off",
+    size: 1,
+    cost: 260,
+    ground: "grass",
+    shot: null,
+    tip: "Raiders stop to stare at his tail, and are easier to hurt.",
+    blurb: "A peacock. Throws nothing. Raiders stop to stare at his tail, and take 30% more damage from everybody else.",
+    colors: { body: "#2f6fb5", belly: "#1f8a86", wing: "#d8b98a", comb: "#24508c", beak: "#e9dcc0", leg: "#b39a86", tail: "#2f8f63", eye: INK },
+    look: { comb: 0, wattle: 0, tail: "none" },
+    base: { range: 125, every: 7, stare: 1.4, awe: 0.3, linger: 2 },
+    paths: [
+      [
+        step("Long train", 130, "+30% range.", (s) => {
+          s.range *= 1.3;
+        }),
+        step("All eyes on him", 340, "Raiders stare for 2.4 seconds instead of 1.4.", (s) => {
+          s.stare += 1;
+        }),
+        step("Starry-eyed", 1700, "They walk on in a daze: half speed for 4 seconds, and still easy to hurt.", (s) => {
+          s.daze = 4;
+        }),
+      ],
+      [
+        step("Bright eyes", 150, "45% more damage instead of 30%.", (s) => {
+          s.awe = 0.45;
+        }),
+        step("Dazzling", 380, "65% more damage instead of 45%, for 1 second longer.", (s) => {
+          s.awe = 0.65;
+          s.linger += 1;
+        }),
+        step("Showstopper", 1900, "Double damage instead of 65% more, and to bosses too.", (s) => {
+          s.awe = 1;
+          s.regal = 1;
+        }),
+      ],
+    ],
+  },
 };
 
 /** In the order they stand in the shop. */
-export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper", "goose", "owl", "turkey", "wren"];
+export const FLOCK_ORDER: readonly FlockId[] = ["henrietta", "pip", "dot", "clover", "goldie", "puddles", "ziggy", "rusty", "duke", "tom", "shelly", "pepper", "goose", "owl", "turkey", "wren", "peacock"];
 
 /** A bird who does nothing. Each one's own numbers go on top of this. */
 export const PLAIN: Stats = {
@@ -692,6 +733,12 @@ export const PLAIN: Stats = {
   bends: 0,
   again: 0,
   nerve: 0,
+  stare: 0,
+  awe: 0,
+  linger: 0,
+  daze: 0,
+  regal: 0,
+  steady: 1,
 };
 
 /** What a bird can do with these upgrades, before her neighbours are counted. */
@@ -726,4 +773,4 @@ export const SCRATCH_EVERY = 5;
 export const SELL_BACK = 0.7;
 
 /** For whoever is talking about a bird. */
-export const himOrHer = (kind: FlockId): "him" | "her" => (FLOCK[kind].breed === "rooster" || FLOCK[kind].breed === "turkey" ? "him" : "her");
+export const himOrHer = (kind: FlockId): "him" | "her" => (FLOCK[kind].breed === "rooster" || FLOCK[kind].breed === "turkey" || FLOCK[kind].breed === "peacock" ? "him" : "her");

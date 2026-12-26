@@ -1,6 +1,7 @@
 import type { Fallen, Game, Raider } from "./types";
 import { spawn } from "./fresh";
 import { landing } from "./loft";
+import { isStaring } from "./peacock";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { isAloft } from "./state";
@@ -61,7 +62,7 @@ export function tickKings(g: Game) {
       for (const f of woken) getUp(g, f);
       g.events.push({ t: "roused", x: king.x, y: king.y, r: HEARD, n: woken.length });
     } else if (king.wait > 0) king.wait--;
-    else if (inEarshot(g, king).length) {
+    else if (!isStaring(g, king) && inEarshot(g, king).length) {
       king.windup = LIFT_SPOON;
       king.wait = BANG_EVERY;
       g.events.push({ t: "spoon", x: king.x, y: king.y });

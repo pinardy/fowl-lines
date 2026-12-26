@@ -4,6 +4,7 @@ import { crow, hurt, stick, stun } from "./blows";
 import { isBroody } from "./cuckoo";
 import { isAsleep } from "./dared";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
+import { wouldStop } from "./peacock";
 import { honeyFlies } from "./perks";
 import { HZ } from "./rounds";
 import { whopper } from "./pumpkins";
@@ -203,6 +204,14 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     during(s) {
       s.rally = 1 + 2 * s.rally;
     },
+  },
+  peacock: {
+    name: "The full show",
+    blurb: "Every raider in the yard stops to stare for 3 seconds. Each does it once.",
+    rest: 60,
+    lasts: 4,
+    reach: () => ALL_OVER,
+    use: (g) => g.raiders.some((r) => wouldStop(g, r)),
   },
 };
 

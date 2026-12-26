@@ -177,7 +177,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
         <CloseButton onClose={onBack} size={22} says="Back to the puzzles" />
       </div>
       {line && !sheet && <div className={`hint${tricks.length ? " beside" : ""}`}>{line}</div>}
-      {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
+      {tricks.length > 0 && <Tricks map={g.map} tricks={tricks} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
       <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>
         {chosen ? (

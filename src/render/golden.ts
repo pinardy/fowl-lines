@@ -23,7 +23,7 @@ const HIDDEN = 200;
 const MIDDLE = 28;
 
 /** The foot of the pop-hole it is in: the nearest one to the door. */
-function goldNest(map: number): { x: number; y: number } {
+export function goldNest(map: number): { x: number; y: number } {
   const path = pathsOf(map)[0];
   const door = path.ys[path.n - 1];
   let best = FIRST;

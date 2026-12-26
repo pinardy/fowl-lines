@@ -21,6 +21,7 @@ const SEAT: Record<Breed, readonly [x: number, y: number]> = {
   owl: [0, 74],
   turkey: [-1, 71],
   wren: [0, 0],
+  peacock: [-9, 60],
 };
 /** Ticks she is in the air for when her bird does something, and how high she goes. */
 const HOP = 15;
