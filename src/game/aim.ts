@@ -17,12 +17,12 @@ export const isOutOfBounds = (r: Raider): boolean => r.x > 1005 || r.x < 58;
 /** How high up to aim. */
 export const middleOf = (g: Game, r: Raider): number => RAIDERS[r.kind].girth * 0.6 + (isOnWing(g, r) ? 30 : heightOf(g, r));
 
-/** Whether a raider is in plain view of a bird. What flies is seen from everywhere; anybody else may have a tree in front. */
-export const inSight = (g: Game, b: Bird, r: Raider): boolean => r.hp > 0 && !isUnder(g, r) && !inTunnel(r) && (isFlying(g, r) || canSee(g.map, b, r));
+/** Whether a raider is in plain view of a bird, and is plainly a raider. What flies is seen from everywhere; anybody else may have a tree in front. */
+export const inSight = (g: Game, b: Bird, r: Raider): boolean => r.hp > 0 && !r.hen && !isUnder(g, r) && !inTunnel(r) && (isFlying(g, r) || canSee(g.map, b, r));
 
 /** Whether a raider is one this bird could do anything to, never mind whether there is a tree in the way. */
 export function canHit(g: Game, b: Bird, r: Raider): boolean {
-  if (r.hp <= 0 || isUnder(g, r) || (!!FLOCK[b.kind].goes && isOutOfBounds(r))) return false;
+  if (r.hp <= 0 || r.hen || isUnder(g, r) || (!!FLOCK[b.kind].goes && isOutOfBounds(r))) return false;
   if (b.kind === "clover") return !overHoney(g, r);
   return !(((b.kind === "duke" && !b.s.high) || b.kind === "goose") && isFlying(g, r));
 }

@@ -11,6 +11,7 @@ import { toGo } from "../game/mischief";
 import { earlyCorn, isOn } from "../game/overlap";
 import { plightOf } from "../game/plight";
 import { broodyKey } from "./CuckooEggs";
+import { costumeKey } from "./Costumes";
 import { cryFor } from "../game/raccoon";
 import { kingAbout } from "../game/ratking";
 import { HZ } from "../game/rounds";
@@ -83,8 +84,8 @@ function shownOf(g: Game, selected: number): [state: string, counts: string] {
   const r = raiderOf(g, selected);
   const tricks = g.phase === "wave" ? tricksIn(g) : [];
   return [
-    `${g.eggs}|${goldIs(g)}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${g.wicket.open}${g.wicket.rest > 0}|${!!g.cart}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${broodyKey(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${r.gold}${!!r.bird}${r.beak}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}|${dogState(g)}`,
-    `${g.corn}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
+    `${g.eggs}|${goldIs(g)}|${g.round}|${g.sent}|${g.phase}|${g.gate && `${g.gate.way}${whyNotSwing(g.gate)}`}|${g.wicket.open}${g.wicket.rest > 0}|${!!g.cart}|${g.chick?.doing === "home"}|${cryFor(g)}|${g.dare && `${g.dare.id}${g.dare.state}${secondsLeft(g)}`}|${kingAbout(g)}|${broodyKey(g)}|${costumeKey(g)}|${b ? `${b.up}${b.aim}${heldBack(g, b)}` : r ? `${r.loot}${r.gold}${!!r.bird}${r.beak}${r.chick}` : selected ? "gone" : ""}|${tricks.map((t) => `${t.kind}${t.ready}${t.on}`)}|${dogState(g)}`,
+    `${g.corn}|${g.team?.other}|${toGo(g)}|${g.towers.length}|${earlyCorn(g)}|${b ? `${Math.ceil(b.hp)}|${b.tally}|${Math.ceil(restLeft(g, b) / HZ)}` : r ? `${Math.ceil(r.hp)}|${Math.ceil(r.bucket)}|${pays(g, r)}|${plightOf(g, r)}` : ""}|${tricks.map((t) => t.wait)}`,
   ];
 }
 

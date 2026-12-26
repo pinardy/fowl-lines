@@ -1,11 +1,13 @@
 import type { Game, MedalId } from "../game/types";
 import { latestRound, roundsOut } from "../game/overlap";
 import { boutNow, isRush } from "../game/rush";
-import { YARDS } from "../game/yards";
+import { hasBeaten, nameOf } from "../game/swap";
 import { Sheet, SureButton } from "./Bits";
 import { PerkList } from "./Market";
 import { MedalRow, Plates } from "./Medals";
 import { Score } from "./Score";
+import { SendButton } from "./Swap";
+import { Brought, Kept } from "./Trophies";
 
 /** The round being played, or the first and last of them if some were sent early. */
 export function roundName(g: Game, between: string = "–"): string {
@@ -22,13 +24,14 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
       <h2>Paused</h2>
       <p>
         {g.season && `Yard ${g.season.leg + 1} of ${g.season.route.length}: `}
-        {YARDS[g.map].name}
+        {nameOf(g)}
         {isRush(g) ? ", boss " : latestRound(g) > g.round + 1 ? ", rounds " : ", round "}
         {isRush(g) ? boutNow(g) : roundName(g, " to ")}
         {". "}
         {g.eggs}
         {g.eggs === 1 ? " egg left." : " eggs left."}
         {g.rules.length > 0 && <Plates rules={g.rules} says="Playing with" />}
+        <Brought id={g.trophy} />
       </p>
       {g.perks.length > 0 && <PerkList perks={g.perks} />}
       <button className="big" onClick={onResume}>
@@ -43,6 +46,7 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
           {g.way === "yard" ? "Start this yard again" : "Start again"}
         </SureButton>
       )}
+      <SendButton g={g} />
       <button className="big plain" onClick={onQuit}>
         Save and leave
       </button>
@@ -66,9 +70,11 @@ export function EndSheet({ g, won, best, record, medals, fresh, onAgain, onQuit,
 }) {
   return (
     <Sheet says={won ? isRush(g) ? "Every boss is seen off" : "You held the yard" : "The henhouse is empty"} className="end">
-      <h2>{won ? g.way === "field" ? "The field is held" : isRush(g) ? "Every boss is seen off" : "The yard is held" : "The henhouse is empty"}</h2>
+      <h2>{won ? g.way === "field" ? "The field is held" : isRush(g) ? "Every boss is seen off" : "The yard is held" : hasBeaten(g) ? `You beat round ${g.rival!.round}` : "The henhouse is empty"}</h2>
       <Score g={g} best={best} record={record} />
       {won && g.way === "yard" && <MedalRow medals={medals} fresh={fresh} />}
+      <SendButton g={g} />
+      {won && <Kept g={g} fresh={fresh} />}
       <div className="end-row">
         {won && !isRush(g) && (
           <button className="big" onClick={onOnward}>

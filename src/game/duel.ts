@@ -1,4 +1,4 @@
-import type { Bird, Game, RaiderId } from "./types";
+import type { Bird, Game, RaiderId, Side } from "./types";
 import { eggsOf, nightIn, putAway, type Night, type Terms } from "./fox";
 import { newGame } from "./fresh";
 import { withRiders } from "./state";
@@ -13,8 +13,7 @@ import { YARDS } from "./yards";
 //
 // A raid is one of a night's as the fox (fox.ts), with its own terms, and nothing is written down: it is over in ten minutes.
 
-/** Red is 0, and Blue is 1. */
-export type Side = 0 | 1;
+export type { Side };
 export const SIDES: readonly Side[] = [0, 1];
 export const other = (side: Side): Side => (side ? 0 : 1);
 

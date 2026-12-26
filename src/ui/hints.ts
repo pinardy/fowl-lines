@@ -7,12 +7,14 @@ import { SIT_FOR, canSit } from "../game/hatch";
 import { GOLD_PAYS, goldIs, goldThief } from "../game/golden";
 import { halved } from "../game/honours";
 import { eggsOut } from "../game/mischief";
+import { ownerOf } from "../game/purse";
 import { earlyCorn, latestRound } from "../game/overlap";
 import { cryFor } from "../game/raccoon";
 import { RAIDERS } from "../game/raiders";
 import { kingAbout } from "../game/ratking";
 import { atRisk, damNext, rainsNext } from "../game/river";
 import { warnings } from "../game/scout";
+import { stormsNext } from "../game/storm";
 import { windOf } from "../game/wind";
 import { YARDS, pathOf, toHenhouse } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
@@ -62,6 +64,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
 
 export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, gilded, met, picked, sentDog = true }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
+  if (placing === STRAWMAN && stormsNext(g)) return "Lightning stuns whoever is in his ring. Put him where they go by.";
   if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
@@ -72,12 +75,13 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (kind) return `${FLOCK[kind].name}: ${FLOCK[kind].tip}${placing ? ` Put ${himOrHer(kind)} ${WHERE[FLOCK[kind].ground]}.` : ""}`;
   const busy = g.phase === "wave";
   if (busy && armed) return earlyHint(g, met);
+  if (g.team && g.round === 0 && !busy && new Set(g.towers.map((b) => ownerOf(g.team!, b.kind))).size < 2) return "Tap your own corn, then pick a bird.";
   // By the second yard of a season they know how it goes, and the rain does not keep to every fourth round there.
   if (g.round === 0 && g.phase === "build" && g.season?.leg) return (!YARDS[g.map].river && YARDS[g.map].tip) || "";
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
   if (!gilded && !busy && g.round > 0 && goldIs(g) === "home") return `Your golden egg pays ${halved(g, GOLD_PAYS)} corn a round, until a thief gets it.`;
-  if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over your fences.";
+  if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over the fences.";
   const stolen = busy && eggsOut(g);
   const lastEgg = stolen && g.eggs <= 0;
   if (busy && cryFor(g) && !lastEgg) return cryFor(g);
@@ -86,6 +90,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (stolen) return "A stoat has an egg. See it off before it gets away.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
+  if (!busy && g.scarecrow && stormsNext(g)) return "Lightning strikes the scarecrow next round. Tap him to move him.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
   if (busy && g.raiders.some((r) => r.kind === "burdock" && r.goal >= 0)) return "The more Burdock eats, the faster he goes.";
   if (busy && g.towers.some((b) => isBroody(g, b))) return "Tap the cuckoo's egg, and your bird gets up again.";

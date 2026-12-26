@@ -55,4 +55,5 @@ export function tickWicket(g: Game) {
   };
   for (const r of g.raiders) turn(r, heading(r));
   if (g.cart) turn(g.cart, 1);
+  if (g.chick && !g.chick.by) turn(g.chick, 1);
 }

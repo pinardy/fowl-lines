@@ -10,6 +10,7 @@ import { BRAZIER, isBuried, isWinter } from "../game/frost";
 import { isDim, liftOf, lightOf, onBale } from "../game/ground";
 import { reekOn } from "../game/mischief";
 import { isOn } from "../game/overlap";
+import { isStaring } from "../game/peacock";
 import { honeyFlies } from "../game/perks";
 import { RAIDERS } from "../game/raiders";
 import { statsAt } from "../game/restat";
@@ -19,6 +20,7 @@ import { POST } from "../game/sorties";
 import { isDiving } from "../game/sea";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { isRiding } from "../game/stoker";
+import { isBrewing, isStormy } from "../game/storm";
 import { needsSight } from "../game/trees";
 import { ringAt } from "../game/wind";
 import { hostOf } from "../game/wren";
@@ -31,6 +33,7 @@ import { CUCKOO_FLAP } from "./ferret-goat-cuckoo";
 import { tendHay } from "./hay";
 import { cropThings, drawBedRings } from "./beds";
 import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
+import { drawChickMark, drawLost, drawOnHisBack } from "./chick";
 import { drawBoats, drawBubbles, drawSea, flyingIn, hopOf } from "./boats";
 import { drawChicken, flashPalette } from "./chicken";
 import { SUNK, drawClutch } from "./clutch";
@@ -40,6 +43,7 @@ import { ROOK_FLAP } from "./hedgehog-rook";
 import { drawBackDoor, drawFlame, drawFriend, drawHopes, drawWouldBe } from "./friends";
 import { dogThings, drawErrand, type DogGhost } from "./herding";
 import { drawPaddling, drawRoute, isWet } from "./heron";
+import { TALLER, drawInCostume, inCostume } from "./disguise";
 import { UNLIT, drawLamps } from "./moth";
 import { lampGlow, paintGloom, paintYard, washOf, type Backdrop } from "./field";
 import { drawWayOpen, gateThings } from "./gate";
@@ -55,17 +59,21 @@ import { drawRider, drawStop, railwayThings } from "./railway";
 import { drawHaze, drawWhiff } from "./reek";
 import { drawAfterHim, drawOnBack, drawPerches, inHandSeat } from "./rider";
 import { HIM, drawHim, drawStartled, drawStops, type StrawGhost } from "./scarecrow";
+import { drawOwner, drawOwnerOnBack } from "./team";
 import { drawRain, drawRiver, drawSoaked, drawWading, drawWetWheels } from "./river";
 import { drawArrows, drawTrying } from "./steps";
 import { drawOutlook, drawTree } from "./trees";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
+import { drawSplashes, drawStorm, drawStormRing, paintStorm, stormGloom, stormMurk } from "./storm";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
+import { aweSprite, drawAgog, isBusyPercy, isMarked } from "./stare";
 import { text } from "./text";
 import { vehicleSprite } from "./train";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
 import { drawFlight } from "./kite";
 import { drawGoldNest, drawGoldThief } from "./golden";
+import { drawLogs, drawToken } from "./trophies";
 import { drawGrass, drawGusts, windThings } from "./wind";
 import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
@@ -156,6 +164,7 @@ const BIRD_BOX: Record<Breed, Box> = {
   owl: { left: 40, right: 40, up: 92, down: 14 },
   turkey: { left: 76, right: 54, up: 112, down: 12 },
   wren: { left: 32, right: 32, up: 48, down: 8 },
+  peacock: { left: 102, right: 38, up: 112, down: 12 },
 };
 /** The goose with her neck out or her wings up, and the owl with her wings spread. */
 const AWAY_BOX: Partial<Record<Breed, Box>> = {
@@ -187,6 +196,8 @@ function birdSprite(g: Game, b: Bird, view: View): Sprite | null {
     if (b.act < 46) return null;
   } else if (kind === "turkey") {
     if (b.act < HEAVE) return null;
+  } else if (kind === "peacock") {
+    if (isBusyPercy(b, view.tick)) return null;
   } else if (kind === "tom") {
     if (b.act < 8) return null;
   } else if (FLOCK[kind].goes) {
@@ -450,7 +461,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
   // On a coarse screen a slow walker is placed to the half pixel, or it would go in jerks.
   const snapped = k < 1.6 ? Math.round(px * 2) / 2 : Math.round(px);
   const whole = Math.floor(snapped);
-  const sprite = raiderSprite(r, pose, snapped - whole);
+  const sprite = inCostume(g, r) ? null : raiderSprite(r, pose, snapped - whole);
   if (sprite) {
     const bob = FLAPS[r.kind] ? Math.sin(pose.tick * 0.16) * 1.5 * z * RAIDER_SCALE : 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -465,15 +476,25 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
       ctx.rect(r.x - half * 2, r.y - 200, half * 4, 202);
       ctx.clip();
     }
-    ctx.translate(r.x + r.face * half, r.y + (wet ? 9 : 0));
-    ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
-    drawRaider(ctx, r.kind, pose);
+    ctx.translate(r.x + (inCostume(g, r) ? 0 : r.face * half), r.y + (wet ? 9 : 0));
+    if (inCostume(g, r)) drawInCostume(ctx, g, r);
+    else {
+      ctx.scale(RAIDER_SCALE, RAIDER_SCALE);
+      drawRaider(ctx, r.kind, pose);
+    }
     ctx.restore();
     if (wet) drawPaddling(ctx, r, view.tick);
   }
+  if (isStaring(g, r)) {
+    ctx.save();
+    ctx.translate(r.x + r.face * half, r.y);
+    ctx.scale(r.face * RAIDER_SCALE, RAIDER_SCALE);
+    drawAgog(ctx, g, r, pose);
+    ctx.restore();
+  }
   // The moth is drawn lower than the rest of what flies, for being so big.
   const aloft = r.kind === "moth" ? 16 : 30;
-  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? aloft : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10;
+  const top = r.y - raiderHeight(r.kind) * RAIDER_SCALE - (pose.flying ? aloft : pose.bird ? 12 : 0) * z * RAIDER_SCALE - 10 - (inCostume(g, r) ? TALLER : 0);
   if (r.stunUntil > g.tick)
     for (let i = 0; i < 2; i++) {
       const a = view.tick * 0.14 + i * Math.PI;
@@ -491,8 +512,10 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
     );
   }
   if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.55 - (pose.flying ? aloft * z * RAIDER_SCALE : 0), 9, view.tick + r.id * 5);
+  drawToken(ctx, g, r, half, raiderHeight(r.kind) * RAIDER_SCALE, pose.flying ? aloft * z * RAIDER_SCALE : 0, view.tick);
   if (r.balk > g.tick) drawStartled(ctx, g, r, top);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
+  if (isMarked(g, r)) stamp(ctx, aweSprite(), r.x - (r.spookUntil > g.tick ? half * 0.7 : 0), top - (def.boss ? 20 : 4), k);
 }
 
 /** How fast each kind of shot spins. The ones that are not here point the way they are going. */
@@ -519,6 +542,7 @@ function shotSprite(g: Game, shot: Shot): Sprite {
 /** The yard with every lantern's light on it, and the dark round them at night, or the fog, painted again only when one is put down, sold or turned up. */
 function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   const fog = isOn(g, "fog");
+  const storm = !fog && isStormy(g);
   const night = !fog && isDim(g);
   let lamps = "";
   for (const b of g.towers) {
@@ -528,7 +552,7 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   const back = thawedYard(g, backdrop, k);
   if (!lamps && !night && !fog) return back;
   lamps += firesKey(g);
-  lamps += fog ? "fog" : night ? "night" : "";
+  lamps += fog ? "fog" : storm ? "storm" : night ? "night" : "";
   const lit = (backdrop.lit ??= { c: blank(backdrop.back.width, backdrop.back.height).canvas, lamps: "none yet" });
   if (lit.lamps === lamps) return lit.c;
   lit.lamps = lamps;
@@ -536,7 +560,8 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(back, 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : undefined);
+  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : storm ? stormGloom(g.map) : undefined);
+  if (storm) paintStorm(ctx, g.map);
   const glow = Math.max(lampGlow(g.map), fog ? 0.2 : 0);
   for (const b of g.towers) {
     if (b.kind !== "dot" || b.dimUntil) continue;
@@ -578,9 +603,11 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   const him = straw?.show ? straw : straw || view.selected === HIM ? g.scarecrow : null;
   if (him) {
     const ok = !straw?.show || straw.ok;
-    drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
+    // Before a storm it is how far the lightning goes that matters.
+    if (isBrewing(g)) drawStormRing(ctx, g, him, true, ok, tick);
+    else drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
     if (ok) drawStops(ctx, g, him);
-  }
+  } else if (g.scarecrow && isStormy(g)) drawStormRing(ctx, g, g.scarecrow, false, true, tick);
   if (ghost?.show) {
     const { kind, spot } = ghost;
     const { reach } = reachOf(g, kind, spot, view.moving);
@@ -593,6 +620,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   if (ghost) drawWouldBe(ctx, g, ghost, tick, view.moving);
   if (ghost && FLOCK[ghost.kind].ground === "back") drawPerches(ctx, g, tick, view.moving);
   drawBackDoor(ctx, g);
+  drawLogs(ctx, g);
   drawRoute(ctx, g);
   drawFlight(ctx, g);
   drawLamps(ctx, g, tick);
@@ -635,7 +663,9 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     add(!b.out ? b.y : b.kind === "owl" ? b.out.y + 420 : b.out.y, () => {
       // One being moved is still there until she is put down, but only just.
       if (b === view.moving) ctx.globalAlpha = 0.35;
+      drawOwner(ctx, g, b);
       drawBird(ctx, g, b, view);
+      drawOwnerOnBack(ctx, g, b);
       drawOnBack(ctx, g, b, view);
       ctx.globalAlpha = 1;
       if (tide) drawSoaked(ctx, g, b, tide, tick);
@@ -667,18 +697,23 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawCart(ctx, cart);
       if (tide) drawWetWheels(ctx, g, cart, tide, tick);
     });
+  const { chick } = g;
+  // A little nearer the front than she is, or she would be lost in a crowd.
+  if (chick && !chick.by) add(chick.y + 7, () => drawLost(ctx, g, chick, tick));
   for (const r of g.raiders) {
+    // Over the next few behind him, or they would hide her.
+    if (r.chick) add(r.y + 34, () => drawOnHisBack(ctx, r, tick));
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else if (isRiding(r)) add(r.y, () => drawRider(ctx, g, r, (as) => drawRaiderAt(ctx, g, as, view)));
     else
-      add(r.y + (isFlying(g, r) || r.leap ? 400 : 0), () => {
+      add(r.y + (isFlying(g, r) || r.leap ? 400 : inCostume(g, r) ? 4 : 0), () => {
         drawRaiderAt(ctx, g, r, view);
         if (r.bird) drawAfterHim(ctx, r, tick);
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);
       });
   }
   for (const r of flyingIn(g)) add(r.y + 400, () => drawRaiderAt(ctx, g, r, view));
-  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null, isWinter(g.map))));
+  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : stormMurk(g), isWinter(g.map))));
   if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
@@ -755,6 +790,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  drawSplashes(ctx, g, tick);
   drawRings(ctx, g, view);
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, tick, k);
   const stampAt = (s: Sprite, x: number, y: number, flip?: boolean) => stamp(ctx, s, x, y, k, flip);
@@ -771,7 +807,9 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawRain(ctx, g, backdrop, tick);
   drawGusts(ctx, g, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
+  drawStorm(ctx, g, tick);
   drawMarks(g, tick, stampAt);
+  drawChickMark(g, tick, stampAt);
   drawPicking(ctx, g, tick);
   drawEggRings(ctx, g, view.now, (b) => liftOf(g.map, b));
   drawArrows(ctx, g, view);

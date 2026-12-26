@@ -172,6 +172,27 @@ describe("what each is for", () => {
 });
 
 describe("the gate", () => {
+  it("can be taken up with the corn cart still on its way in through it", () => {
+    const g = gated(7);
+    expect(swingWicket(g)).toBe(true);
+    sendRound(g);
+    expect(g.cart).not.toBeNull();
+    run(g, 60);
+    expect(g.cart!.lane).toBe(OPEN_WAY);
+    // The round is over before the cart is home.
+    Object.assign(g, { queue: [], raiders: [] });
+    until(g, () => g.phase === "build", 10);
+    expect(g.cart).not.toBeNull();
+    const { x, y } = g.cart!;
+    const { corn } = g;
+    expect(takeUp(g, g.kit[0])).toBe(true);
+    step(g);
+    expect(pathsOf(g.map)[g.cart!.lane]).toBeDefined();
+    expect(Math.hypot(g.cart!.x - x, g.cart!.y - y)).toBeLessThan(120);
+    until(g, () => !g.cart);
+    expect(g.corn).toBeGreaterThan(corn);
+  });
+
   it("stands in for a fence, and gives that back", () => {
     const g = field();
     setFences(g, down(5, 0, 4), true);

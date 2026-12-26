@@ -4,7 +4,7 @@ import { FLOCK } from "../game/flock";
 import { RULES, bestBird } from "../game/honours";
 import { lastRound } from "../game/legs";
 import { LINE_UP, boutNow, isRush } from "../game/rush";
-import { YARDS } from "../game/yards";
+import { nameOf } from "../game/swap";
 import { Corn } from "./Icons";
 import { Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
@@ -52,7 +52,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
   return (
     <>
       <p className="end-yard">
-        {YARDS[g.map].name}
+        {nameOf(g)}
         {RULES.filter((r) => g.rules.includes(r.id)).map((r) => (
           <span key={r.id} role="img" aria-label={r.name} title={r.name}>
             <Plate id={r.id} size={32} />
@@ -75,7 +75,7 @@ export function Score({ g, best, record }: { g: Game; best: number; record: bool
           </li>
         )}
         <Tile picture={isRush(g) ? <RaiderPicture kind={LINE_UP[boutNow(g) - 1]} w={64} h={52} /> : HOUSE} n={g.onward ? g.round : `${g.round}/${lastRound(g)}`} name={isRush(g) ? "Bosses" : "Rounds"}>
-          {record ? <em>New best</em> : best > g.round && <em className="old">{`Best ${best}`}</em>}
+          {g.rival?.round ? <em className={record ? "" : "old"}>{`${record ? "Beat" : "To beat:"} ${best}`}</em> : g.rival ? null : record ? <em>New best</em> : best > g.round && <em className="old">{`Best ${best}`}</em>}
         </Tile>
         <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />
         {/* Nobody was counting them in a game from before there were medals. */}

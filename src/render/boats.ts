@@ -141,6 +141,7 @@ function bound(g: Game, lane: number, next: readonly number[]): [to: number, tic
   const due = g.queue.find((c) => c.lane === lane && rows(c.kind));
   if (due && due.at - g.tick <= ROW) return [1, Math.max(1, due.at - g.tick)];
   if (g.cart && g.cart.lane === lane && g.cart.d < 70) return [1, 1];
+  if (g.chick && g.chick.lane === lane && g.chick.d < 70) return [1, 1];
   if (g.raiders.some((r) => r.lane === lane && !r.off && !r.swims && r.hp > 0 && (heading(r) < 0 ? r.d < FETCH : r.d < 40) && rows(r.kind))) return [1, ROW];
   return [g.phase !== "lost" && !g.queue.length && next.includes(lane) ? waiting(g.map, lane) : 0, ROW * 1.4];
 }

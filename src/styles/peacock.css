@@ -1,0 +1,28 @@
+/* The shop with seventeen in it: nine rows of two, each a little lower than eight would be. A wide panel on a phone has room for three of six already. */
+.shop {
+  grid-auto-rows: 56px;
+  gap: 6px 8px;
+}
+
+.phone:not(.roomy) .shop {
+  grid-auto-rows: 60px;
+  gap: 5px 6px;
+}
+
+.phone:not(.roomy) .card {
+  grid-template: "name name" 25px "picture cost" 1fr / 47px 1fr;
+}
+
+.phone:not(.roomy) .card-name {
+  line-height: 24px;
+}
+
+.card canvas {
+  width: 52px !important;
+  height: 36px !important;
+}
+
+.phone:not(.roomy) .card canvas {
+  width: 48px !important;
+  height: 33px !important;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Bird, FlockId, Game } from "../game/types";
 import { heldBack } from "../game/abilities";
 import { swing } from "../game/gate";
+import { pullOff } from "../game/disguise";
 import { birdOf, withRiders } from "../game/state";
 import { useAbility, useKind } from "../game/tricks";
 import { hasWicket, swingWicket } from "../game/wicket";
@@ -31,6 +32,8 @@ export function useFlock(first: Game) {
     if (selected && selected !== HIM && ![...withRiders(g.towers), ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
   });
   const onTap = (id: number) => {
+    // The first tap on somebody dressed as a hen only undresses him.
+    if (pullOff(game.current, id)) return redraw();
     const who = tapped(game.current, id, selected);
     if (who && who !== selected) sound("tap");
     setSelected(who);

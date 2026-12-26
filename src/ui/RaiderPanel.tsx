@@ -9,7 +9,8 @@ import { bossTakes, isRush } from "../game/rush";
 import { bringFor } from "../game/scout";
 import { CloseButton } from "./Bits";
 import { Corn, Egg } from "./Icons";
-import { BirdPicture, RaiderPicture } from "./Pictures";
+import { drawWaifPicture } from "../render/chick";
+import { BirdPicture, Drawing, RaiderPicture } from "./Pictures";
 
 /** What each plight is called, for whoever cannot see the picture of it, and the picture. */
 const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
@@ -79,6 +80,14 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
       <path d="M15 1.5 A6.4 6.4 0 0 0 23.5 9.5 V1.5 Z" fill="#fff6e3" stroke="#a87c1f" strokeWidth="1.4" />
     </>,
   ],
+  awed: [
+    "Dazzled by Percy: takes more damage",
+    <>
+      <ellipse cx="12" cy="12" rx="9.4" ry="10.8" fill="#e3b04b" stroke="#2b1a12" strokeWidth="1.8" />
+      <ellipse cx="12" cy="11" rx="6.4" ry="7.6" fill="#35b3a6" />
+      <ellipse cx="12" cy="9.8" rx="4" ry="4.4" fill="#23407f" />
+    </>,
+  ],
 };
 
 /** What a rook is after, or has already: corn, and no eggs. */
@@ -92,6 +101,17 @@ function Beak({ g, r }: { g: Game; r: Raider }) {
   );
 }
 
+const LostChickPicture = () => (
+  <Drawing
+    w={34}
+    h={36}
+    paint={(ctx) => {
+      ctx.translate(18, 33);
+      drawWaifPicture(ctx, 0.46);
+    }}
+  />
+);
+
 /** What takes the shop's place while a raider is picked: how much is left of it, what it is after and what it pays, and what to do about it. */
 export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): void }) {
   const { name, eggs, blurb } = RAIDERS[r.kind];
@@ -101,7 +121,7 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
   const all = takes > 50;
   const robs = !!RAIDERS[r.kind].robs;
   // What it has already got hold of, which is lost if it gets back to the hedge.
-  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.gold ? "Has the golden egg" : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
+  const has = r.bird ? `Has ${FLOCK[r.bird.kind].name}` : r.chick ? "Has the lost chick" : r.gold ? "Has the golden egg" : r.loot ? `Has ${takes === 1 ? "an egg" : `${takes} eggs`}` : "";
   return (
     <div className="panel raider">
       <div className="mugshot">
@@ -125,8 +145,8 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
           <Beak g={g} r={r} />
         ) : (
           <span className={has ? "has" : ""} role="img" aria-label={has || `Takes ${all ? "every egg" : takes === 1 ? "1 egg" : `${takes} eggs`} if it gets in`}>
-            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : <Egg size={30} gold={r.gold} />}
-            {r.bird || r.gold ? "−1" : all ? "All" : `−${takes}`}
+            {r.bird ? <BirdPicture kind={r.bird.kind} w={34} h={36} /> : r.chick ? <LostChickPicture /> : <Egg size={30} gold={r.gold} />}
+            {r.bird || r.gold || r.chick ? "−1" : all ? "All" : `−${takes}`}
           </span>
         )}
         <span role="img" aria-label={`Pays ${pays(g, r)} corn`}>

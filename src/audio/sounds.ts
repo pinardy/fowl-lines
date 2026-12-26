@@ -225,6 +225,13 @@ const SFX = {
     bok(c, 0, 820);
     bok(c, 0.1, 1040);
   },
+  // A crack a little way off, and then a long rumble going away over the hills.
+  thunder: (c) => {
+    noise(c, { dur: 0.16, gain: 0.26, filter: 2600, sweepTo: 500 });
+    noise(c, { at: 0.12, dur: 0.95, gain: 0.5, filter: 260, sweepTo: 60 });
+    noise(c, { at: 0.5, dur: 0.95, gain: 0.32, filter: 170, sweepTo: 45 });
+    tone(c, { from: 74, to: 32, at: 0.1, dur: 1.1, gain: 0.3 });
+  },
 } satisfies Record<string, (c: AudioContext) => void>;
 
 export type SfxName = keyof typeof SFX;

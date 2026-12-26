@@ -7,6 +7,7 @@ import { Plates } from "./Medals";
 import { PuzzlePicture, PuzzleScreen, puzzleLine, puzzleMark } from "./Puzzles";
 import { RushPicture, rushLine } from "./Rush";
 import { SeasonPicture, seasonLine } from "./Season";
+import { SwapButtons, type Swapping } from "./Swap";
 import { PLAYS, type Change, type Play, type Store } from "./store";
 
 // What there is to play besides holding a yard, for the other half of the title. Each has its own file, with its picture and
@@ -28,7 +29,7 @@ export interface WayDef {
   /** What goes in the corner of its picture: that it has been done, or a number, or nothing. */
   mark(store: Store): boolean | number;
   /** Anything else for its card. */
-  extra?(store: Store): ReactNode;
+  extra?(store: Store, onSwap: (to: Swapping) => void): ReactNode;
   /** What it is played as, or else what it is played on. */
   play?: Play;
   Screen?(props: WayProps): ReactNode;
@@ -49,7 +50,7 @@ export const WAYS: readonly WayDef[] = [
   },
   { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, Screen: PuzzleScreen },
   { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, Screen: FoxScreen },
-  { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, play: PLAYS.field },
+  { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, extra: (store, onSwap) => <SwapButtons store={store} onSwap={onSwap} />, play: PLAYS.field },
   { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, play: PLAYS.rush },
-  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, Screen: DuelScreen },
+  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: ({ team }) => team.won || team.best, Screen: DuelScreen },
 ];

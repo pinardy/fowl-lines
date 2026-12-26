@@ -7,6 +7,8 @@ import { Corn } from "./Icons";
 const PATHS: Record<Exclude<SetPieceId, "cart">, string> = {
   fog: "M4 7.5h11M7 12h13M4 16.5h11M18.5 7.5h1.5M18.5 16.5h1.5",
   moon: "M19.5 14.5A8.5 8.5 0 119.5 4.5 7 7 0 0019.5 14.5z",
+  storm: "M13.5 2.5L5.5 13.5h5.5l-1.5 8 9-11.5h-6z",
+  chick: "M12 21a6.5 6.5 0 006.5-6.5c0-2.6-1.6-4.3-3-5.2a3.8 3.8 0 10-7 0c-1.4.9-3 2.6-3 5.2A6.5 6.5 0 0012 21zM15.7 7.5l3 .8-3 1.2",
   lamps: "M9 9h6l1.5 8h-9zM10 9a2 2 0 014 0M7 20h10M4 4l16 16",
 };
 

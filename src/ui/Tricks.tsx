@@ -7,21 +7,21 @@ import { BirdPicture } from "./Pictures";
 import { seatOf } from "./seats";
 
 /** The key for each card, and the one below it for that kind's trick. Two of them have none, so their two keys do nothing. */
-export const CARD_KEYS = "1234567890-=asdh";
-export const TRICK_KEYS = "qwertyuiop[]zxcv";
+export const CARD_KEYS = "1234567890-=asdhj";
+export const TRICK_KEYS = "qwertyuiop[]zxcvm";
 const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.toUpperCase() ?? "";
 
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;
 
 /** The buttons beside the yard during a round: one for each kind of bird with a trick to do, always in the same place. `spared` is while there is a dare on not to use them. */
-export function Tricks({ tricks, spared, onUse }: { tricks: TrickState[]; spared?: boolean; onUse(kind: FlockId): void }) {
+export function Tricks({ map, tricks, spared, onUse }: { map: number; tricks: TrickState[]; spared?: boolean; onUse(kind: FlockId): void }) {
   return (
     <div className={`tricks${spared ? " dared" : ""}`} role="group" aria-label="Tricks">
       {tricks.map(({ kind, ready, on, wait, share }) => (
         <button
           key={kind}
           className={`${ready ? "ready" : ""}${on ? " on" : ""}`}
-          style={{ ...seatOf(kind), ...sweep(share) }}
+          style={{ ...seatOf(kind, map), ...sweep(share) }}
           onClick={() => onUse(kind)}
           aria-disabled={!ready}
           aria-label={`${trickName(kind)}. ${ready ? (ready > 1 ? `${ready} ready` : "Ready") : `Ready in ${wait} seconds`}`}

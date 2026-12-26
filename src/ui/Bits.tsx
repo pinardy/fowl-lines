@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Icon } from "./Icons";
 import type { Change, Store } from "./store";
 import { useTwice } from "./useTwice";
@@ -48,8 +48,8 @@ export const MenuButton = ({ onMenu, className = "" }: { onMenu(): void; classNa
 );
 
 /** Something that goes over everything else until it is seen to. `says` is what it is, for whoever cannot see it. */
-export const Sheet = ({ says, className = "", behind = "", children }: { says: string; className?: string; /** What the shade behind it is. */ behind?: string; children: ReactNode }) => (
-  <div className={`sheet-back${behind && ` ${behind}`}`}>
+export const Sheet = ({ says, className = "", behind = "", style, children }: { says: string; className?: string; /** What the shade behind it is. */ behind?: string; /** Where that is, if not everywhere. */ style?: CSSProperties; children: ReactNode }) => (
+  <div className={`sheet-back${behind && ` ${behind}`}`} style={style}>
     <div className={`sheet${className && ` ${className}`}`} role="dialog" aria-label={says}>
       {children}
     </div>

@@ -2,12 +2,13 @@ import type { Game, Raider } from "./types";
 import { isSliding } from "./frost";
 import { isGrazing } from "./goat";
 import { isCurled, isOver } from "./hedgehog";
+import { isAwed } from "./peacock";
 import { isUp, isWading } from "./river";
 import { isDiving } from "./sea";
 import { isAloft, isUnder, onFoot } from "./state";
 
 /** What has become of a raider just now, for its panel. */
-export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding" | "aloft" | "curled" | "over" | "eating" | "grazing";
+export type Plight = "under" | "stunned" | "honeyed" | "burning" | "wading" | "sliding" | "aloft" | "curled" | "over" | "eating" | "grazing" | "awed";
 
 export function plightOf(g: Game, r: Raider): Plight[] {
   const walks = onFoot(g, r);
@@ -25,6 +26,7 @@ export function plightOf(g: Game, r: Raider): Plight[] {
     ["over", isOver(g, r)],
     ["eating", r.table >= 0],
     ["grazing", isGrazing(r)],
+    ["awed", isAwed(g, r)],
   ];
   return all.filter(([, so]) => so).map(([what]) => what);
 }

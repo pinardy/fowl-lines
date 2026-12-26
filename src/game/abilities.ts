@@ -4,6 +4,7 @@ import { crow, hurt, stick, stun } from "./blows";
 import { isBroody } from "./cuckoo";
 import { isAsleep } from "./dared";
 import { FLOCK, FLOCK_ORDER, isPinned } from "./flock";
+import { wouldStop } from "./peacock";
 import { honeyFlies } from "./perks";
 import { HZ } from "./rounds";
 import { whopper } from "./pumpkins";
@@ -38,6 +39,8 @@ export function inReach(g: Game, b: Bird, reach: number): Raider[] {
   const mid = ringAt(g, b, reach);
   return g.raiders.filter((r) => r.hp > 0 && Math.hypot(r.x - mid.x, r.y - mid.y) <= reach);
 }
+/** Whether there is anybody among them a bird would do a trick for, and not only what looks like a hen. */
+const plain = (hits: readonly Raider[]): boolean => hits.some((r) => !r.hen);
 /** On its feet, where an egg or a pot of honey can get at them. */
 const onFoot = (g: Game, r: Raider): boolean => !isFlying(g, r) && !isUnder(g, r);
 const anybody = (g: Game): boolean => g.raiders.length > 0;
@@ -55,11 +58,12 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: (b) => b.s.range,
     use(g, b) {
       const hits = inReach(g, b, b.s.range).filter((r) => onFoot(g, r));
+      if (!plain(hits)) return false;
       for (const r of hits) {
         stun(g, r, 2);
         g.events.push({ t: "hit", kind: "egg", x: r.x, y: r.y });
       }
-      return hits.length > 0;
+      return true;
     },
   },
   pip: {
@@ -89,11 +93,12 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: (b) => b.s.range * 1.25,
     use(g, b) {
       const hits = inReach(g, b, b.s.range * 1.25).filter((r) => onFoot(g, r) || (isFlying(g, r) && honeyFlies(g)));
+      if (!plain(hits)) return false;
       for (const r of hits) {
         stick(g, r, { ...b.s, slow: Math.max(0.75, b.s.slow), slowFor: 8 });
         g.events.push({ t: "hit", kind: "honey", x: r.x, y: r.y });
       }
-      return hits.length > 0;
+      return true;
     },
   },
   goldie: {
@@ -166,7 +171,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     rest: 45,
     lasts: 8,
     reach: (b) => b.s.range,
-    use: (g, b) => inReach(g, b, b.s.range).some((r) => onFoot(g, r)),
+    use: (g, b) => plain(inReach(g, b, b.s.range).filter((r) => onFoot(g, r))),
     during(s) {
       s.rate *= 3;
       s.speed *= 1.5;
@@ -195,7 +200,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     reach: () => ALL_OVER,
     use(g, b) {
       const bird = hostOf(g, b);
-      if (!bird || isAsleep(g, bird) || !inReach(g, bird, bird.s.range).length) return false;
+      if (!bird || isAsleep(g, bird) || !plain(inReach(g, bird, bird.s.range))) return false;
       bird.stunUntil = Math.min(bird.stunUntil, g.tick);
       return true;
     },
@@ -203,6 +208,14 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
     during(s) {
       s.rally = 1 + 2 * s.rally;
     },
+  },
+  peacock: {
+    name: "The full show",
+    blurb: "Stops every raider but a boss for 3 seconds, once each.",
+    rest: 60,
+    lasts: 4,
+    reach: () => ALL_OVER,
+    use: (g) => g.raiders.some((r) => wouldStop(g, r)),
   },
 };
 

@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren" | "peacock";
 
 export interface Palette {
   body: string;
@@ -69,7 +69,7 @@ export type RaiderId =
   | "ferret"
   | "goat"
   | "cuckoo";
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren" | "peacock";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put: the last of them is on somebody else. */
 export type Ground = "grass" | "path" | "water" | "back";
@@ -165,6 +165,14 @@ export interface Stats {
   again: number;
   /** Wren: nothing leaves her bird dizzy. 0 or 1. */
   nerve: number;
+  /** Percy: seconds that a raider stares, the extra share of damage it takes, for how many seconds longer, and for how many it is slow as well. Whether bosses take all of it, 0 or 1. See peacock.ts. */
+  stare: number;
+  awe: number;
+  linger: number;
+  daze: number;
+  regal: number;
+  /** Damage is multiplied by this against a raider who has eyes only for Percy. */
+  steady: number;
 }
 
 export interface Upgrade {
@@ -450,6 +458,8 @@ export interface Scarecrow extends Point {
   wasX: number;
   wasY: number;
   rounds: number;
+  /** The tick lightning frightened the magpie off his arm, if it has. She never comes back. */
+  flew?: number;
 }
 
 /** The sheepdog, who is nobody's bird either (see dog.ts). */
@@ -549,6 +559,25 @@ export interface Raider extends Point {
   gold: boolean;
   /** A goat who has had her hay, or a cuckoo who has laid. Neither does it twice. */
   sated: boolean;
+  /** It has the lost chick on its back (see chick.ts). */
+  chick: boolean;
+  /** What the trophy has done to it, or how long there is of that still to go. What it means hangs on which trophy it is (see trophies.ts). */
+  token: number;
+  /** Dressed as a hen, whom no bird aims at, and too surprised at having lost the costume to move until this tick (see disguise.ts). */
+  hen: boolean;
+  caught: number;
+  /** Staring at Percy's tail until this tick, and how far across the yard he is (see peacock.ts). */
+  gazeUntil: number;
+  gazeAt: number;
+  /** Easier to hurt until this tick for having seen it, by this share. */
+  aweUntil: number;
+  awe: number;
+  /** In a daze, and slow, until this tick. */
+  dazeUntil: number;
+  /** It has seen it, and will not look again before this tick. */
+  seenUntil: number;
+  /** It has stopped for the full show, which it does once. */
+  gala: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -625,6 +654,28 @@ export interface Cart extends Point {
   /** Corn on it now, and when it set out. */
   load: number;
   full: number;
+}
+
+/** A lost chick on her way down the path (see chick.ts). */
+export interface LostChick extends Point {
+  /** The round she came with, the path she is on, how far along, and how far she moved this tick. */
+  round: number;
+  lane: number;
+  d: number;
+  v: number;
+  /** How far to the side of the path she is, just after she has been put down. */
+  ox: number;
+  oy: number;
+  face: 1 | -1;
+  /** Skipping is for when there is nobody left to run from. Home, she hops about by the door for a moment. */
+  doing: "walk" | "look" | "run" | "skip" | "held" | "home";
+  /** Ticks she has been doing it. */
+  t: number;
+  /** How far along she stops to look at something next. */
+  next: number;
+  /** The raider who has her, or 0, and the tick from which she can be picked up again. */
+  by: number;
+  safe: number;
 }
 
 /** Something that happened, for the sounds and the sparks. */
@@ -704,7 +755,19 @@ export type GameEvent =
   /** Hector has set a pumpkin rolling, it has bowled into somebody, and it has gone to bits. */
   | { t: "roll" | "bowl" | "splat"; x: number; y: number; big: boolean }
   /** Wren has hopped on to another bird. */
-  | { t: "hop"; x: number; y: number };
+  | { t: "hop"; x: number; y: number }
+  /** The lost chick has been picked up, or put down again, or carried off through the hedge. */
+  | { t: "caught" | "letGo" | "lostAgain"; x: number; y: number }
+  /** She is home, with this much corn, or none if she has joined the flock. */
+  | { t: "chickHome"; x: number; y: number; n: number }
+  /** Lightning has struck the scarecrow, or the hills if there is none to `hit`. */
+  | { t: "bolt"; x: number; y: number; hit: boolean }
+  /** What a trophy has done to somebody: tripped over the log, been blown back, or found the door on the latch. */
+  | { t: "tripped" | "puffed" | "rattled"; x: number; y: number }
+  /** A raider has lost his costume, for this much corn if it was the player who pulled it off. */
+  | { t: "unmasked"; x: number; y: number; n: number }
+  /** Percy has put his tail up. */
+  | { t: "fan"; x: number; y: number; r: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -724,6 +787,8 @@ export interface Coming {
   at: number;
   round: number;
   lane: number;
+  /** It is dressed as a hen. */
+  hen?: boolean;
 }
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */
@@ -757,6 +822,9 @@ export type PerkId =
   | "hay" | "mud" | "elbow" | "friends" | "warm"
   | "honey" | "bounce" | "light"
   | "twice" | "encore" | "tom" | "nests";
+
+/** What the last bosses leave behind them, for whoever holds their yards (see trophies.ts). */
+export type TrophyId = "claw" | "fish" | "dust" | "mittens" | "tusk" | "log" | "scarf" | "bell" | "latch" | "carrot" | "feather" | "whistle" | "spyglass";
 
 export type Phase = "build" | "wave" | "won" | "lost";
 
@@ -847,16 +915,43 @@ export interface Game {
   hay: number[];
   /** Hector's pumpkins, while they roll. */
   pumpkins: Pumpkin[];
+  /** This is a field that a friend laid out (see swap.ts), and how many rounds they held of it. */
+  rival: { round: number } | null;
+  /** The lost chick, while there is one on the path. */
+  chick: LostChick | null;
+  /** Ticks since a storm blew up, or 0 without one (see storm.ts). */
+  storm: number;
+  /** The trophy that was brought along, if there is one (see trophies.ts), and how many times it has done its thing for the last round it did it in. */
+  trophy: TrophyId | null;
+  did: { round: number; times: number };
+  /** Two players on the same side, or null if there is only the one. */
+  team: Team | null;
   events: GameEvent[];
 }
 
 /** A yard to be held, or one of the other things there are to play. Only a yard has a record, medals and handicaps to win it under. */
-export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel";
+export type Way = "yard" | "puzzle" | "fox" | "field" | "rush" | "duel" | "team";
 
 /** The yards of a season in the order they come, and which of them it has got to, counted from 0. */
 export interface Season {
   route: number[];
   leg: number;
+}
+
+/** One of two players: Red is 0, and Blue is 1. */
+export type Side = 0 | 1;
+
+/** Two players on the same side (see team.ts). */
+export interface Team {
+  /** Whose hand is up. `corn` is theirs, and `other` is what the other one has (see purse.ts). */
+  hand: Side;
+  other: number;
+  /** Who gets the next odd grain. */
+  odd: Side;
+  /** The kinds of bird that are Red's, and those that are Blue's. */
+  flocks: [FlockId[], FlockId[]];
+  /** Raiders seen off by the birds of each. */
+  off: [number, number];
 }
 
 /** What a puzzle keeps count of: which it is, the birds still to be put down for nothing, and those who were there from the start, who stay where they are. */

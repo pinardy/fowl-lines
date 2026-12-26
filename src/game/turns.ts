@@ -8,11 +8,12 @@ import { between } from "./fork";
 import { shareLunch } from "./friends";
 import { isBuried } from "./frost";
 import { reekOn } from "./mischief";
+import { runPercy } from "./peacock";
 import { runHector } from "./pumpkins";
 import { restat } from "./restat";
 import { isUp, wetShare } from "./river";
 import { HZ } from "./rounds";
-import { throwAt } from "./shots";
+import { throwAgain, throwAt } from "./shots";
 import { runGoose, runOwl } from "./sorties";
 import { isFlying } from "./state";
 import { perch } from "./wren";
@@ -96,11 +97,15 @@ export function runBirds(g: Game) {
       case "turkey":
         runHector(g, b, pace);
         break;
+      case "peacock":
+        runPercy(g, b, pace);
+        break;
       default: {
         if (!FLOCK[b.kind].shot || (b.cd -= pace) > 0) break;
         b.cd = 0;
         const target = pickTarget(g, b);
         if (target) throwAt(g, b, target);
+        if (target) throwAgain(g, b, target);
       }
     }
   }

@@ -1,5 +1,5 @@
 import type { Game, KitId, Laid, Point } from "./types";
-import { hayWhy, setLay, tryLay, type Trial } from "./fencing";
+import { hayWhy, layWhy, setLay, tryLay, type Trial } from "./fencing";
 import { FLOCK } from "./flock";
 import { MUDDY, gapTo, gateIn, inWet, lieWith, nearestWay, pathsRound, settleOn } from "./openfield";
 import { BIRD_ROOM, BOUNDS } from "./yards";
@@ -61,7 +61,8 @@ interface KitTrial extends Trial {
 export function tryThing(g: Game, kind: KitId, at: Point, from: Laid | null = null): KitTrial {
   const old = from ?? (kind === "gate" ? (g.kit.find((k) => k.kind === "gate") ?? null) : null);
   const rest = g.kit.filter((k) => k !== old);
-  let thing = settleOn(kind, at);
+  // To the nearest whole unit, as a code for the field says no more than that (see swap.ts).
+  let thing = settleOn(kind, kind === "hay" ? { x: Math.round(at.x), y: Math.round(at.y) } : at);
   let far = false;
   if (kind === "mud") {
     // It is put on the path that is there now, as it makes no difference to it.
@@ -74,7 +75,7 @@ export function tryThing(g: Game, kind: KitId, at: Point, from: Laid | null = nu
   const fences = kind === "gate" ? g.fences.filter((id) => id !== gateIn([thing])) : g.fences;
   let trial = tryLay(g, fences, [...rest, thing]);
   const no = (why: string): KitTrial => ({ ...trial, thing, why, bird: null, at: null });
-  if (g.phase !== "build") return no("Not during a round");
+  if (layWhy(g)) return no(layWhy(g));
   if (!old && thingsLeft(g) < 1) return no("None left");
   if (far) return no("Mud goes on the path");
   let here = whyNotHere(g, fences, rest, thing);
@@ -96,7 +97,7 @@ export const putThing = (g: Game, kind: KitId, at: Point, from: Laid | null = nu
 /** What would come of taking something up. */
 export function tryWithout(g: Game, thing: Laid): Trial {
   const trial = tryLay(g, g.fences, g.kit.filter((k) => k !== thing));
-  return g.phase === "build" ? trial : { ...trial, why: "Not during a round", bird: null, at: null };
+  return !layWhy(g) ? trial : { ...trial, why: layWhy(g), bird: null, at: null };
 }
 export const takeUp = (g: Game, thing: Laid): boolean => g.kit.includes(thing) && setLay(g, tryWithout(g, thing));
 

@@ -11,6 +11,7 @@ import { lastRound, ownRound, payIn } from "./legs";
 import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
+import { bringsChick, seeHome, sendChick } from "./chick";
 import { isTrying } from "./dared";
 import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
@@ -19,12 +20,14 @@ import { relight } from "./moth";
 import { perkPay } from "./perks";
 import { comingIn, isSpoilt, puzzleOf } from "./puzzles";
 import { rollPumpkins } from "./pumpkins";
+import { together } from "./purse";
 import { putBack } from "./raccoon";
 import { clearNests } from "./cuckoo";
 import { freshHay } from "./goat";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
+import { runStorm } from "./lightning";
 import { isRaining, rainsIn } from "./river";
 import { HZ, queueFor } from "./rounds";
 import { getUsedToHim } from "./scarecrow";
@@ -33,7 +36,9 @@ import { dress } from "./showground";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { runTrain } from "./train";
+import { dressUp, seeThrough } from "./disguise";
 import { tickAbilities } from "./tricks";
+import { greet } from "./trophies";
 import { runBirds } from "./turns";
 
 // A game, moved on by one tick at a time, and the rounds it is made of. A game is plain data, so it can be saved as it
@@ -47,7 +52,7 @@ import { runBirds } from "./turns";
 /** Starts the next round, when the last one is over. `line` is who comes in it, if that is not for the yard to say (see fox.ts). */
 export function sendRound(g: Game, line?: Coming[]): boolean {
   if (g.phase !== "build") return false;
-  callRound(g, g.round + 1, undefined, line);
+  together(g, () => callRound(g, g.round + 1, undefined, line));
   if (isTrying(g, "both")) sendEarly(g);
   return true;
 }
@@ -58,8 +63,10 @@ export function sendEarly(g: Game): boolean {
   const last = latestRound(g);
   const bonus = earlyCorn(g);
   if (shareLeft(g, last) >= BRAVE) g.hurried++;
-  g.corn += bonus;
-  callRound(g, last + 1, bonus);
+  together(g, () => {
+    g.corn += bonus;
+    callRound(g, last + 1, bonus);
+  });
   return true;
 }
 
@@ -74,7 +81,7 @@ function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   const who = line ?? (puzzle ? comingIn(puzzle, round, g.tick) : queueFor(g.map, own, g.tick));
   const fresh = rushed(
     g,
-    who.map((c) => ({ ...c, round })),
+    dressUp(g, round, who).map((c) => ({ ...c, round })),
   );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
@@ -97,6 +104,7 @@ function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   if (piece === "cart") sendCart(g, round);
   // How far everybody sees may have changed with the weather.
   else if (piece) restat(g);
+  if (bringsChick(g, round)) sendChick(g, round);
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
   if (dry && rainsIn(g.map, own)) g.events.push({ t: "rain" });
 }
@@ -134,15 +142,20 @@ function clearAway(g: Game) {
 
 /** Moves the game on by one tick. */
 export function step(g: Game) {
-  if (g.phase === "lost" || g.phase === "won") return;
+  if (g.phase !== "lost" && g.phase !== "won") together(g, () => goOn(g));
+}
+
+function goOn(g: Game) {
   g.tick++;
-  while (g.queue.length && g.queue[0].at <= g.tick) spawn(g, g.queue.shift()!);
+  while (g.queue.length && g.queue[0].at <= g.tick) greet(g, spawn(g, g.queue.shift()!));
   if (g.phase === "wave") tickAbilities(g);
   // Lanterns first, so that everybody sees the same moles this tick.
   relight(g);
   lightUp(g);
+  seeThrough(g);
   tickKings(g);
   runTrain(g);
+  runStorm(g);
   tickDog(g);
   moveRaiders(g);
   runBirds(g);
@@ -192,6 +205,7 @@ function settle(g: Game) {
     clearNests(g);
     if (g.round === lastRound(g) && !g.onward) {
       g.phase = "won";
+      seeHome(g);
       g.medals = medalsFor(g);
       g.events.push({ t: "won" });
     } else {

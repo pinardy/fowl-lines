@@ -1,0 +1,145 @@
+/* The trophies: the button on the title, the shelf they stand on, and where else one shows. */
+.trophy-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.trophy-button .trophy {
+  width: 40px;
+  height: 40px;
+  margin-left: -10px;
+}
+
+.trophy.dark {
+  filter: brightness(0);
+  opacity: 0.5;
+}
+
+.sheet.shelf {
+  width: 940px;
+}
+
+.shelf ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.shelf li {
+  width: 116px;
+  display: grid;
+}
+
+.shelf li > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 2px 6px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.shelf li > button.on {
+  background: var(--straw);
+  color: var(--ink);
+}
+
+.shelf li > div {
+  color: var(--cream-deep);
+}
+
+.shelf li .trophy {
+  width: 76px;
+  height: 76px;
+}
+
+.shelf li span {
+  min-height: 2.2em;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.sheet .brought,
+.sheet .kept {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 20px;
+  color: var(--cream);
+}
+
+.brought .trophy {
+  width: 44px;
+  height: 44px;
+}
+
+.kept .trophy {
+  width: 56px;
+  height: 56px;
+}
+
+.brought-here {
+  display: inline-block;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.brought-here .trophy {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+
+/* The picture does without the word where there may be five of these in a row. */
+.phone .trophy-button .trophy {
+  width: 52px;
+  height: 52px;
+  margin: 0;
+}
+
+.phone .trophy-button .trophy + span {
+  display: none;
+}
+
+.phone .sheet.shelf {
+  width: 1200px;
+}
+
+.phone .shelf li {
+  width: 154px;
+}
+
+.phone .shelf li .trophy {
+  width: 92px;
+  height: 92px;
+}
+
+.phone .shelf li span {
+  font-size: 23px;
+}
+
+.phone .sheet .brought,
+.phone .sheet .kept {
+  font-size: 28px;
+}
+
+.phone .brought .trophy {
+  width: 54px;
+  height: 54px;
+}
+
+.phone .brought-here .trophy {
+  width: 46px;
+  height: 46px;
+}

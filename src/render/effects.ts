@@ -4,10 +4,13 @@ import { RAIDERS } from "../game/raiders";
 import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { lastEaten, scrapsOf } from "./beds";
+import { showChick } from "./chick";
 import { showGold } from "./golden";
 import type { Particles } from "./particles";
 import { PUMPKIN_BITS } from "./turkey-wren";
 import { showTrick } from "./tricks";
+import { showTrophy } from "./trophies";
+import { showUnmasked } from "./disguise";
 
 // What each thing that happens looks like.
 
@@ -106,8 +109,15 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.shards(e.x, e.y - 8, PUMPKIN_BITS, e.big ? 22 : 11, e.big ? 4 : 3);
         p.dust(e.x, e.y, soil, 5);
         break;
+      case "unmasked":
+        showUnmasked(p, e);
+        break;
       case "hop":
         p.feathers(e.x, e.y - 44, FLOCK.wren.colors.body, 4, 1.6);
+        break;
+      case "fan":
+        p.ring(e.x, e.y, e.r, "#8fe0d2", 0, 22);
+        p.stars(e.x, e.y - 34, STRAW, 5);
         break;
       case "spared":
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
@@ -304,7 +314,20 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.shards(e.x, e.y - 4, ["#7fd0e6", "#c9f0f8", "#2f7f9c"], 12, 3.2);
         p.ring(e.x, e.y - 14, 38, "#8fdcf0");
         break;
+      case "lostAgain":
+        p.word(byWayOut(g, e.x, 150), Math.max(60, e.y - 46), "Lost again", "#f6a08e", 20);
+        break;
+      case "caught":
+      case "letGo":
+      case "chickHome":
+        showChick(e, p);
+        break;
+      case "bolt":
+        if (!e.hit) break;
+        p.shards(e.x, e.y - 60, [STRAW, "#fbe7a8"], 9, 3);
+        p.dust(e.x, e.y - 76, "#c9c4d6", 6);
+        break;
       default:
-        showGold(g, e, p);
+        if (!showTrophy(e, p)) showGold(g, e, p);
     }
 }

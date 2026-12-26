@@ -4,12 +4,14 @@ import { blast, honey, hurt, shove, show, stun } from "./blows";
 import { FLOCK } from "./flock";
 import { liftOf } from "./ground";
 import { knockOff } from "./loft";
+import { isAwed } from "./peacock";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { placeIn } from "./scarecrow";
 import { isFlying, isUnder, isWinged } from "./state";
 import { isClear, stopAt } from "./trees";
+import { isDouble } from "./trophies";
 import { driftOf } from "./wind";
 import { HEIGHT, WIDTH } from "./yards";
 
@@ -105,6 +107,19 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
   }
 }
 
+/** How many ticks behind the first the second of a double throw is. */
+const BEHIND = 5;
+/** Throws again, close behind what she has just thrown, if it is one of those that come out double. */
+export function throwAgain(g: Game, b: Bird, r: Raider) {
+  if (!isDouble(g)) return;
+  const from = g.shots.length;
+  throwAt(g, b, r);
+  for (const shot of g.shots.slice(from)) {
+    if (shot.lob) shot.lob.T += BEHIND;
+    else Object.assign(shot, { x: shot.x - shot.vx * BEHIND, y: shot.y - shot.vy * BEHIND, life: shot.life + BEHIND });
+  }
+}
+
 /** A shot has reached a raider. Returns whether it carries on. */
 function strike(g: Game, shot: Shot, r: Raider): boolean {
   const s = shot.s;
@@ -119,7 +134,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     return false;
   }
   const winged = isWinged(r);
-  hurt(g, r, shot.dmg * (winged ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
+  hurt(g, r, shot.dmg * (winged ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1) * (isAwed(g, r) ? s.steady : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
   stun(g, r, s.stun);
   if (s.burn) {
     r.burn = Math.max(r.burnUntil > g.tick ? r.burn : 0, s.burn);
@@ -144,7 +159,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
 function skip(g: Game, shot: Shot, r: Raider): boolean {
   if (shot.skips <= 0) return false;
   const next = closest(g, SKIP_REACH, (other) =>
-    other.hp <= 0 || isUnder(g, other) || shot.hit.includes(other.id) || !(isFlying(g, r) || isFlying(g, other) || isClear(g.map, r, other))
+    other.hp <= 0 || other.hen || isUnder(g, other) || shot.hit.includes(other.id) || !(isFlying(g, r) || isFlying(g, other) || isClear(g.map, r, other))
       ? Infinity
       : Math.hypot(other.x - r.x, other.y - r.y),
   );
@@ -164,7 +179,7 @@ function skip(g: Game, shot: Shot, r: Raider): boolean {
 function bounce(g: Game, shot: Shot, { tx, ty }: Lob): boolean {
   if (shot.skips <= 0) return false;
   const next = closest(g, BOUNCE_REACH * 2, (r) => {
-    if (r.hp <= 0 || isUnder(g, r) || (!shot.s.high && isFlying(g, r))) return Infinity;
+    if (r.hp <= 0 || r.hen || isUnder(g, r) || (!shot.s.high && isFlying(g, r))) return Infinity;
     const dist = Math.hypot(r.x - tx, r.y - ty);
     return dist > BOUNCE_REACH ? Infinity : dist > shot.s.splash ? dist : dist + BOUNCE_REACH;
   });
@@ -201,7 +216,7 @@ export function moveShots(g: Game) {
         for (const r of g.raiders) {
           const reach = RAIDERS[r.kind].girth + 5;
           const dx = r.x - shot.x;
-          if (dx > reach || dx < -reach || r.hp <= 0 || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && overHoney(g, r))) continue;
+          if (dx > reach || dx < -reach || r.hp <= 0 || r.hen || isUnder(g, r) || shot.hit.includes(r.id) || (shot.kind === "honey" && overHoney(g, r))) continue;
           const dy = r.y - middleOf(g, r) - shot.y;
           if (!(dx * dx + dy * dy > reach * reach) && !strike(g, shot, r)) {
             flying = false;

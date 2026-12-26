@@ -6,6 +6,7 @@ import { RAIDERS, RAIDER_ORDER } from "./raiders";
 import { kindsIn } from "./rounds";
 import { boutNow, isRush, LINE_UP, saysOf } from "./rush";
 import { YARDS, isField } from "./yards";
+import { DISGUISE, disguisedIn } from "./disguise";
 
 // The warnings before a new kind of raider turns up, and who to bring for it.
 
@@ -199,10 +200,12 @@ export interface Warning {
   ready: boolean;
   /** The next round ought to wait. */
   wait: boolean;
+  /** It comes dressed as a hen, and that is what the warning is about. */
+  hen?: boolean;
 }
 
 /** What a warning is remembered by, once it has been put away. */
-export const warningKey = (w: Pick<Warning, "kind" | "round">): string => `${w.kind}:${w.round}`;
+export const warningKey = (w: Pick<Warning, "kind" | "round" | "hen">): string => `${w.hen ? DISGUISE : w.kind}:${w.round}`;
 
 /** In a boss rush it is only ever about who is next: the boss, and whoever comes along with him that nobody here can do a thing about. */
 function rushWarnings(g: Game, read: ReadonlySet<string>): Warning[] {
@@ -216,6 +219,19 @@ function rushWarnings(g: Game, read: ReadonlySet<string>): Warning[] {
     })
     .filter((w) => (w.kind === boss || !w.ready) && !read.has(warningKey(w)))
     .sort((a, b) => Number(b.kind === boss) - Number(a.kind === boss));
+}
+
+/** The first raider dressed as a hen there has ever been, in the next round or the one after. */
+function henWarning(g: Game, met: readonly string[], read: ReadonlySet<string>): Warning[] {
+  const soonest = latestRound(g) + 1;
+  if (met.includes(DISGUISE)) return [];
+  for (const round of [soonest, soonest + 1]) {
+    const dressed = round > lastRound(g) && !g.onward ? null : disguisedIn(g, round);
+    if (!dressed) continue;
+    const w: Warning = { kind: dressed.kind, round, next: round === soonest, text: "Birds take him for a hen. Tap him to pull his costume off.", bring: [], ready: true, wait: false, hen: true };
+    return read.has(warningKey(w)) ? [] : [w];
+  }
+  return [];
 }
 
 /** What to warn about now, given the raiders already met and the warnings already put away. */
@@ -237,5 +253,6 @@ export function warnings(g: Game, met: readonly string[], read: ReadonlySet<stri
     if (g.season && met.includes(kind) && (ready || !advice.grave)) continue;
     out.push({ kind, round, next: round === soonest, text: advice.text, bring, ready, wait: !!advice.grave && !ready && round === soonest });
   }
+  out.push(...henWarning(g, met, read));
   return out.sort((a, b) => a.round - b.round);
 }

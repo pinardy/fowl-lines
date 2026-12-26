@@ -5,7 +5,9 @@ import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { isBelow } from "./burrows";
 import { nibble, rollCart } from "./cart";
+import { PIGGYBACK, lostAgain, pickUp, wander } from "./chick";
 import { driven } from "./dog";
+import { strut } from "./disguise";
 import { goDown } from "./ferret";
 import { between } from "./fork";
 import { frostShare, isSliding } from "./frost";
@@ -17,6 +19,7 @@ import { SWIFT } from "./honours";
 import { hasteOf, takeGold } from "./golden";
 import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
+import { gazeShare, isStaring } from "./peacock";
 import { deepMud } from "./perks";
 import { LADEN, snatch } from "./raccoon";
 import { RAIDERS } from "./raiders";
@@ -32,6 +35,7 @@ import { gripsOn } from "./sorties";
 import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
 import { sup } from "./supper";
 import { stray } from "./strays";
+import { swatted, trip, trophyPace } from "./trophies";
 import { tickWicket } from "./wicket";
 import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
@@ -65,7 +69,8 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
-  v *= hasteOf(r);
+  if (r.chick) v *= PIGGYBACK;
+  v *= hasteOf(r) * strut(g, r) * gazeShare(g, r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
 
@@ -83,7 +88,7 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r)) return;
+  if (r.stunUntil > g.tick || r.caught > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r) || isStaring(g, r)) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;
@@ -108,15 +113,17 @@ function walk(g: Game, r: Raider, v: number) {
   r.x = at.x;
   r.y = at.y;
   // Whoever is being herded has turned tail.
-  r.face = faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
+  r.face = isStaring(g, r) ? (r.gazeAt > r.x ? 1 : -1) : faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
 }
 
 /** At one end of the path or the other: through the hedge with what it took, or into the henhouse. */
 function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
+    lostAgain(g, r);
     flee(g, r, loseEggs(g, r.loot, true));
   } else if (r.d >= pathOf(g.map, r.lane).length) {
+    if (swatted(g, r)) return;
     if (grab(g, r)) takeGold(g, r, r.loot);
     else if (!pinch(g, r)) {
       const eggs = loseEggs(g, isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : RAIDERS[r.kind].eggs);
@@ -134,6 +141,7 @@ export function moveRaiders(g: Game) {
   const up = isUp(g);
   const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r) && !r.astray);
   const crawl = g.cart?.v ?? 0;
+  wander(g);
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
     if (r.flash > 0) r.flash--;
@@ -141,7 +149,7 @@ export function moveRaiders(g: Game) {
     if (r.hp <= 0) continue;
     holdOn(g, r);
     (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
-    let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
+    let v = trophyPace(g, r, paceOf(g, r, grips.get(r.id) ?? 0, up));
     const tom = tomAhead(g, r, toms);
     const sups = sup(g, r, tom || r.herd > 0 ? 0 : v);
     if (sups) v = 0;
@@ -156,11 +164,13 @@ export function moveRaiders(g: Game) {
     walk(g, r, r.herd > 0 ? driven(g, r, v) : mindHim(g, r, v));
     leanOn(g, r, was);
     goDown(g, r, was);
+    trip(g, r, was);
     graze(g, r, grips.get(r.id));
     charge(g, r);
     pounce(g, r);
     comeDown(g, r);
-    if (snatch(g, r)) restat(g);
+    pickUp(g, r);
+    if (!isStaring(g, r) && snatch(g, r)) restat(g);
     else arrive(g, r);
   }
 }

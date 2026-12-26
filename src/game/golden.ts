@@ -18,7 +18,7 @@ const HASTE = 2.5;
 const LEAST = 100;
 
 /** Where there is one. A puzzle has only the one egg, and a fox's night and a duel go by how many are taken. */
-const WAYS: readonly Way[] = ["yard", "field", "rush"];
+const WAYS: readonly Way[] = ["yard", "field", "rush", "team"];
 const hasOne = (g: Game): boolean => WAYS.includes(g.way);
 
 /** Whoever has it and is making for the hedge. */

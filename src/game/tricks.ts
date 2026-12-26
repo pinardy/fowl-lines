@@ -5,6 +5,7 @@ import { LONG_REST } from "./perks";
 import { restat } from "./restat";
 import { HZ } from "./rounds";
 import { birdOf, feetOf, has, withRiders } from "./state";
+import { trickRest } from "./trophies";
 import { ringAt } from "./wind";
 
 // Doing the tricks in abilities.ts, and the rest that comes after.
@@ -27,7 +28,7 @@ export function useAbility(g: Game, id: number): boolean {
   // The second time follows on from the first, once that is over.
   const twice = has(g, "encore");
   b.encore = twice && !b.encore ? 1 : 0;
-  b.rest = b.encore ? b.power + ENCORE * HZ : Math.round(trick.rest * HZ * (twice ? LONG_REST : 1));
+  b.rest = b.encore ? b.power + ENCORE * HZ : Math.round(trick.rest * HZ * (twice ? LONG_REST : 1) * trickRest(g));
   // Tom would look as if he had been bitten.
   if (b.kind !== "tom") b.act = 0;
   if (trick.during || b.kind === "dot") restat(g);
