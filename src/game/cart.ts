@@ -8,7 +8,7 @@ import { HZ } from "./rounds";
 import { ownRound } from "./legs";
 import { cartLane } from "./setpieces";
 import { heading } from "./state";
-import { faceAlong, pathOf, pointAt } from "./yards";
+import { faceAlong, nearestLane, pathOf, pathsOf, pointAt } from "./yards";
 
 // The corn cart: it rolls down the path from the hedge, and whatever is still on it at the henhouse is the player's.
 // Raiders on foot who come up with it leave off what they were doing to help themselves. Losing it costs nothing else.
@@ -61,6 +61,11 @@ const placeAt = (r: Raider): number => ((r.id * 5) % 7) * 9 - BESIDE + 4;
 export function rollCart(g: Game, onFoot: (r: Raider) => boolean): readonly Raider[] {
   const { cart } = g;
   if (!cart) return [];
+  // In an open field somebody may have taken up the gate, and the way through it, with the cart still on its way home.
+  if (!pathsOf(g.map)[cart.lane]) {
+    const { lane, d } = nearestLane(g.map, cart.x, cart.y);
+    Object.assign(cart, { lane, d });
+  }
   const hungry = g.raiders.filter((r) => isHungry(r, onFoot));
   const thieves = hungry.filter((r) => between(g.map, cart, r) >= placeAt(r) && between(g.map, cart, r) <= BESIDE).slice(0, ROOM);
   const quiet = !hungry.length && !g.queue.length;
