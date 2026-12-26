@@ -102,8 +102,10 @@ export function drawToken(ctx: Ctx, g: Game, r: Raider, half: number, tall: numb
       ctx.stroke();
     }
   } else if (hasFish(g, r)) {
-    ctx.translate(r.x + r.face * half * 0.2, r.y - up - tall * 0.2);
+    // Hanging from its feet.
+    ctx.translate(r.x, r.y - up + 2);
     ctx.rotate(Math.sin(t * 0.09) * 0.25);
+    ctx.scale(0.85, 0.85);
     fish(ctx);
   } else if (hasBell(g, r)) {
     ctx.translate(r.x + r.face * half * 0.55, r.y - up - tall * 0.42);

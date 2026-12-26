@@ -15,7 +15,7 @@ export function TrophyButton({ store: { won, trophy }, onOpen }: { store: Store;
   return (
     <button className="big plain trophy-button" onClick={onOpen} aria-label={trophy ? `Trophies. Bringing ${trophyOf(trophy).name}` : "Trophies"}>
       {trophy && <TrophyPicture id={trophy} />}
-      Trophies
+      <span>Trophies</span>
     </button>
   );
 }
