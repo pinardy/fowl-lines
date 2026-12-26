@@ -549,6 +549,8 @@ export interface Raider extends Point {
   gold: boolean;
   /** A goat who has had her hay, or a cuckoo who has laid. Neither does it twice. */
   sated: boolean;
+  /** It has the lost chick on its back (see chick.ts). */
+  chick: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -625,6 +627,28 @@ export interface Cart extends Point {
   /** Corn on it now, and when it set out. */
   load: number;
   full: number;
+}
+
+/** A lost chick on her way down the path (see chick.ts). */
+export interface LostChick extends Point {
+  /** The round she came with, the path she is on, how far along, and how far she moved this tick. */
+  round: number;
+  lane: number;
+  d: number;
+  v: number;
+  /** How far to the side of the path she is, just after she has been put down. */
+  ox: number;
+  oy: number;
+  face: 1 | -1;
+  /** Skipping is for when there is nobody left to run from. Home, she hops about by the door for a moment. */
+  doing: "walk" | "look" | "run" | "skip" | "held" | "home";
+  /** Ticks she has been doing it. */
+  t: number;
+  /** How far along she stops to look at something next. */
+  next: number;
+  /** The raider who has her, or 0, and the tick from which she can be picked up again. */
+  by: number;
+  safe: number;
 }
 
 /** Something that happened, for the sounds and the sparks. */
@@ -704,7 +728,11 @@ export type GameEvent =
   /** Hector has set a pumpkin rolling, it has bowled into somebody, and it has gone to bits. */
   | { t: "roll" | "bowl" | "splat"; x: number; y: number; big: boolean }
   /** Wren has hopped on to another bird. */
-  | { t: "hop"; x: number; y: number };
+  | { t: "hop"; x: number; y: number }
+  /** The lost chick has been picked up, or put down again, or carried off through the hedge. */
+  | { t: "caught" | "letGo" | "lostAgain"; x: number; y: number }
+  /** She is home, with this much corn, or none if she has joined the flock. */
+  | { t: "chickHome"; x: number; y: number; n: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -847,6 +875,8 @@ export interface Game {
   hay: number[];
   /** Hector's pumpkins, while they roll. */
   pumpkins: Pumpkin[];
+  /** The lost chick, while there is one on the path. */
+  chick: LostChick | null;
   events: GameEvent[];
 }
 

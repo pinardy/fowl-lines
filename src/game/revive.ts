@@ -1,4 +1,5 @@
 import type { Bird, Coming, Game, Raider, Stats } from "./types";
+import { mendChick } from "./chick";
 import { mendDare } from "./dares";
 import { lay } from "./fencing";
 import { PLAIN } from "./flock";
@@ -33,6 +34,7 @@ export function revive(kept: Game): Game {
   g.raiders = kept.raiders.map((r) => fill<Raider>({ ...NEW_RAIDER, round }, r));
   for (const r of g.raiders) if (r.bird) r.bird = wake(r.bird);
   g.towers = kept.towers.map(wake);
+  mendChick(g);
   g.season = mendSeason(kept.season, g.map);
   g.guest = g.season && kept.guest ? wake(kept.guest) : null;
   g.shots = (kept.shots ?? []).map((shot) => ({ ...shot, s: fill<Stats>(PLAIN, shot.s) }));

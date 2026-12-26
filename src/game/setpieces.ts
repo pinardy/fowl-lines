@@ -60,9 +60,9 @@ export function setPieceOf(map: number, round: number): SetPieceId | null {
 const HOWLING = 1.15;
 export const moonPace = (map: number, r: Pick<Raider, "kind" | "round">, own: number = r.round): number => (r.kind === "wolf" && setPieceOf(map, own) === "moon" ? HOWLING : 1);
 
-/** Seconds the cart has to itself before the round comes after it. */
+/** Seconds the cart, or the chick, has to itself before the round comes after it. */
 export const HEAD_START = 7;
-/** Which path the cart takes: in a yard with two, the one the quick ones have. */
+/** Which path the cart takes, and the chick: in a yard with two, the one the quick ones have. */
 export const cartLane = (map: number, round: number): number => {
   const ways = waysOpen(map, round, waysIn(map));
   return YARDS[map].loft === undefined ? ways[((round >> 1) + 1) % ways.length] : 0;

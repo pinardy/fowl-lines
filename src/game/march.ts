@@ -5,6 +5,7 @@ import { pounce } from "./burdock";
 import { BOSS_DAZED, BOSS_PACE, BOSS_TURNS } from "./bosses";
 import { isBelow } from "./burrows";
 import { nibble, rollCart } from "./cart";
+import { PIGGYBACK, lostAgain, pickUp, wander } from "./chick";
 import { driven } from "./dog";
 import { goDown } from "./ferret";
 import { between } from "./fork";
@@ -65,6 +66,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (isOnWing(g, r) && !RAIDERS[r.kind].boss) v *= gustOn(g, r);
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
+  if (r.chick) v *= PIGGYBACK;
   v *= hasteOf(r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
@@ -115,6 +117,7 @@ function walk(g: Game, r: Raider, v: number) {
 function arrive(g: Game, r: Raider) {
   if (heading(r) < 0) {
     if (r.d > 0) return;
+    lostAgain(g, r);
     flee(g, r, loseEggs(g, r.loot, true));
   } else if (r.d >= pathOf(g.map, r.lane).length) {
     if (grab(g, r)) takeGold(g, r, r.loot);
@@ -134,6 +137,7 @@ export function moveRaiders(g: Game) {
   const up = isUp(g);
   const thieves = rollCart(g, (r) => !isFlying(g, r) && !isUnder(g, r) && !r.astray);
   const crawl = g.cart?.v ?? 0;
+  wander(g);
   for (const r of g.raiders) {
     if (r.hp <= 0) continue;
     if (r.flash > 0) r.flash--;
@@ -160,6 +164,7 @@ export function moveRaiders(g: Game) {
     charge(g, r);
     pounce(g, r);
     comeDown(g, r);
+    pickUp(g, r);
     if (snatch(g, r)) restat(g);
     else arrive(g, r);
   }

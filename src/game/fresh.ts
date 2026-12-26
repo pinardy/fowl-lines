@@ -69,6 +69,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     golden: true,
     hay: [],
     pumpkins: [],
+    chick: null,
     events: [],
   };
 }
@@ -145,6 +146,7 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   herd: 0,
   gold: false,
   sated: false,
+  chick: false,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

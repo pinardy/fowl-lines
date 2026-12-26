@@ -40,15 +40,15 @@ export const onFoot = (g: Game, r: Raider): boolean => !r.off && r.dash <= 0 && 
 export const feetOf = (b: Bird): Point => (b.kind === "goose" && b.out ? { x: b.out.x, y: b.out.y } : { x: b.x, y: b.y });
 
 /** Which way along the path a raider is going: 1 for the henhouse, -1 for the hedge, with an egg, a chicken or some corn. */
-export const heading = (r: Raider): 1 | -1 => (r.loot > 0 || r.gold || r.bird || r.beak > 0 ? -1 : 1);
+export const heading = (r: Raider): 1 | -1 => (r.loot > 0 || r.gold || r.bird || r.chick || r.beak > 0 ? -1 : 1);
 
 /**
  * How near a raider is to what it is after, for birds who aim at the first or the last: the henhouse, or the hedge for a thief.
  * It is counted back from 0 on getting there, because one path can be longer than another. A raccoon with a chicken counts as
  * twice as near as he is, since she is worth more than an egg and there is only the way back to catch him on, and so does
- * anybody with the golden egg. A rook counts as twice as far, since corn is worth less.
+ * anybody with the golden egg or the lost chick. A rook counts as twice as far, since corn is worth less.
  */
-export const progress = (g: Game, r: Raider): number => (r.bird || r.gold ? -r.d / 2 : r.loot > 0 ? -r.d : r.beak > 0 ? -r.d * 2 : -toHenhouse(g.map, r.lane, r.d));
+export const progress = (g: Game, r: Raider): number => (r.bird || r.gold || r.chick ? -r.d / 2 : r.loot > 0 ? -r.d : r.beak > 0 ? -r.d * 2 : -toHenhouse(g.map, r.lane, r.d));
 
 /** Where a raider ends up when it is pushed back the way it came. For a thief, that is back towards the henhouse. */
 export const pushedBack = (g: Game, r: Raider, far: number): number => Math.max(0, Math.min(pathOf(g.map, r.lane).length, r.d - far * heading(r)));

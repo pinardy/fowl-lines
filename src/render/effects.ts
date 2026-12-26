@@ -4,6 +4,7 @@ import { RAIDERS } from "../game/raiders";
 import { HEIGHT, WIDTH, YARDS, pathOf } from "../game/yards";
 import { BARN, CREAM, CREAM_DEEP, STRAW } from "../palette";
 import { lastEaten, scrapsOf } from "./beds";
+import { showChick } from "./chick";
 import { showGold } from "./golden";
 import type { Particles } from "./particles";
 import { PUMPKIN_BITS } from "./turkey-wren";
@@ -303,6 +304,14 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "relieved":
         p.shards(e.x, e.y - 4, ["#7fd0e6", "#c9f0f8", "#2f7f9c"], 12, 3.2);
         p.ring(e.x, e.y - 14, 38, "#8fdcf0");
+        break;
+      case "lostAgain":
+        p.word(byWayOut(g, e.x, 150), Math.max(60, e.y - 46), "Lost again", "#f6a08e", 20);
+        break;
+      case "caught":
+      case "letGo":
+      case "chickHome":
+        showChick(e, p);
         break;
       default:
         showGold(g, e, p);
