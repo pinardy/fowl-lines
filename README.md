@@ -22,6 +22,8 @@ There are thirteen yards of thirty rounds, each with its own raiders and its own
 
 The long season plays nine of them in a row, ten rounds in each, with your eggs and one bird coming along. There are also two books of puzzles, an open field where your fences make the path, with ponds, mud, hay and a gate to put in it, a night of being the fox, a rush of all twelve bosses one after another, and a game for two players on one phone, who take turns to raid each other's flock. Before some rounds there is a dare, for more corn.
 
+An open field can be sent to a friend as a short code, or as a link where the page has an address, for them to play the same path and try to hold it for longer. What a code says, and why the way one is read must never change, is in `src/game/swap.ts`.
+
 Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon or a corn cart, and some birds are best friends. One egg is golden, and pays a little corn after every round until a thief gets away with it. An egg can be put under a hen to hatch a free bird, birds get quicker as they see raiders off, and each yard has a scarecrow, who can be moved between rounds. Bramble the sheepdog can be sent to herd raiders back down the path.
 
 ## Running it

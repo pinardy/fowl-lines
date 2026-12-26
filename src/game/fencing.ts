@@ -37,6 +37,9 @@ export function lay<T extends Pick<Game, "map"> & Partial<Pick<Game, "fences" | 
   return kit.length ? lay({ ...kept, kit: [] }) : { ...kept, fences: [], kit, map: fieldWith([])! };
 }
 
+/** Why a field cannot be laid out another way just now, or nothing if it can. A friend's is as it came (see swap.ts). */
+export const layWhy = (g: Game): string => (g.rival ? "This field stays as it is" : g.phase === "build" ? "" : "Not during a round");
+
 /** What would come of putting something up, or taking it down. */
 export interface Trial {
   fences: number[];
@@ -107,7 +110,7 @@ export function tryFences(g: Game, ids: readonly number[], up: boolean): Trial {
   const gate = gateIn(g.kit);
   const fences = tidy(up ? [...g.fences, ...ids.filter((id) => id !== gate)] : g.fences.filter((id) => !change.has(id)));
   const trial = tryLay(g, fences, g.kit);
-  if (g.phase !== "build") return { ...trial, why: "Not during a round", bird: null, at: null };
+  if (layWhy(g)) return { ...trial, why: layWhy(g), bird: null, at: null };
   if (fences.length - g.fences.length > fencesLeft(g)) return { ...trial, why: "No fences left", bird: null, at: null };
   return trial;
 }

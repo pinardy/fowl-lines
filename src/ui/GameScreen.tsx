@@ -20,6 +20,7 @@ import { warningKey, warnings } from "../game/scout";
 import { isOver, nextLeg } from "../game/season";
 import { isRush } from "../game/rush";
 import { setPieceOf } from "../game/setpieces";
+import { hasBeaten, rivalAgain, toBeat } from "../game/swap";
 import { windIn, windOf } from "../game/wind";
 import { birdOf, raiderOf } from "../game/state";
 import { YARDS } from "../game/yards";
@@ -49,6 +50,7 @@ import { Send } from "./Send";
 import { EndSheet, PauseSheet } from "./Sheets";
 import { Shop, affordable, crowded } from "./Shop";
 import { copyGame, freshSeed, furthest, isRecord, live, playOf, record, type Change, type Store } from "./store";
+import { Beaten } from "./Swap";
 import { Banner, TopBar, type Calling } from "./TopBar";
 import { Tricks } from "./Tricks";
 import { UndoButton, useUndo } from "./Undo";
@@ -108,6 +110,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   const [banner, setBanner] = useState<Calling | null>(null);
   const [born, setBorn] = useState<Newcomer | null>(null);
   const [dared, setDared] = useState<Outcome | null>(null);
+  const [beat, setBeat] = useState(false);
   const small = isSmall(useFit().current);
   const sentAt = useRef(0);
   // The medals this yard had when the game began, and the ones it has won since.
@@ -138,11 +141,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
   // A trick is over in seconds, so it starts the yard again.
   const { doKind, doTrick, swingGate } = useDeeds(flock, () => setStopped(false));
 
-  // Writes the game down: after every round, and when the page is left.
+  // Writes the game down: after every round, and when the page is left. A friend's field that is lost is there to be tried again.
   const keep = useCallback(() => {
     const g = game.current;
     const play = playOf(g);
-    now.current.onStore((s) => ({ ...(play && { [play.slot]: g.phase === "lost" || play.ends(g) ? null : copyGame(g) }), ...record(s, g) }));
+    now.current.onStore((s) => ({ ...(play && { [play.slot]: g.phase === "lost" || play.ends(g) ? (g.rival ? rivalAgain(g, g.rules, freshSeed()) : null) : copyGame(g) }), ...record(s, g) }));
   }, [now]);
   useEffect(() => {
     live.game = () => (game.current.phase === "lost" ? null : copyGame(game.current));
@@ -198,6 +201,11 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         break;
       }
       case "held":
+        if (hasBeaten(g) && e.n === g.rival!.round + 1) {
+          setBeat(true);
+          sound("bell3");
+          sound("cheep");
+        }
         keep();
         if (auto && g.phase === "build") autoSend(g);
         break;
@@ -228,6 +236,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
 
   useAfter(banner, BANNER, () => setBanner(null));
   useAfter(sheet ? null : dared, BANNER, () => setDared(null));
+  useAfter(beat, BANNER, () => setBeat(false));
 
   const busy = g.phase === "wave";
   // The bosses have a tune of their own.
@@ -263,6 +272,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     setFresh([]);
     setBorn(null);
     setDared(null);
+    setBeat(false);
     disarm();
     hold(null);
     fences.set(true);
@@ -291,7 +301,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     relieve(g, id);
     redraw();
   };
-  const restart = () => begin(playOf(g)!.begin(g.rules, freshSeed(), g.map));
+  const restart = () => begin(playOf(g)!.begin(g.rules, freshSeed(), g.map, g));
   const freeze = () => {
     unlockAudio();
     if (unstopped) return setSheet("pause");
@@ -366,7 +376,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
           }}
         />
       </TopBar>
-      {banner && <Banner key={banner.n} map={g.map} own={ownRound(g, banner.n)} {...banner} />}
+      {banner && <Banner key={banner.n} map={g.map} own={ownRound(g, banner.n)} beat={toBeat(g)} {...banner} />}
       {coming.length > 0 && !open && (
         <Scout
           // One at a time when there are birds to be got off the river's bank, or they cannot be seen for cards.
@@ -383,6 +393,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         <DareCard g={g} open={open} small={small} hint={!!hint} keep={gone ? ["bird" in gone ? gone.bird : gone.fire] : []} onTap={tapDare} />
       )}
       {dared && !sheet && <DareCall key={`${dared.won}`} map={g.map} end={dared} />}
+      {beat && !sheet && <Beaten round={g.rival!.round} />}
       {g.guest && !placing && !sheet && <GuestButton kind={g.guest.kind} high={!!hint} onPress={pressGuest} />}
       {born && !sheet && <Hatched who={born} onDone={() => setBorn(null)} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}

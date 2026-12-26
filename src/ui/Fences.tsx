@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from "react";
 import type { Game, KitId, Laid, Point } from "../game/types";
-import { fencesLeft, setFences, tryFences } from "../game/fencing";
+import { fencesLeft, layWhy, setFences, tryFences } from "../game/fencing";
 import { putThing, takeUp, thingAt, thingsLeft, tryThing, tryWithout } from "../game/kit";
 import { endsOf, fenceBetween, nearestFence, nearestPost, postAt, type Post } from "../game/openfield";
 import { HEIGHT, WIDTH } from "../game/yards";
@@ -118,7 +118,7 @@ const NO_POSTS: FencePen = { ...NOTHING, posts: false };
 export function useFences({ game, particles, begin, onChange }: Given) {
   const fit = useFit();
   const [open, setOpen] = useState(begin);
-  const on = open && game.current.way === "field" && game.current.phase === "build";
+  const on = open && game.current.way === "field" && !layWhy(game.current);
   const pen = useRef<FencePen>(NOTHING);
   const stroke = useRef<Stroke | null>(null);
   const carry = useRef<Carry | null>(null);
@@ -311,7 +311,7 @@ export const Hurdle = ({ size }: { size: number }) => (
 
 /** Beside the counters, between rounds: how much there is to put down. What it is, the tray says. */
 export function FenceButton({ g, on, onTurn }: { g: Game; on: boolean; onTurn(on: boolean): void }) {
-  if (g.way !== "field" || g.phase !== "build") return null;
+  if (g.way !== "field" || layWhy(g)) return null;
   const left = fencesLeft(g) + thingsLeft(g);
   return (
     <button className={`brazier-btn fence-btn${on ? " held" : left ? "" : " none"}`} onClick={() => onTurn(!on)} aria-pressed={on} aria-label={on ? "Done with the field" : `Lay out the field: ${left} to put down`}>
