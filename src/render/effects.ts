@@ -9,6 +9,7 @@ import { showGold } from "./golden";
 import type { Particles } from "./particles";
 import { PUMPKIN_BITS } from "./turkey-wren";
 import { showTrick } from "./tricks";
+import { showTrophy } from "./trophies";
 
 // What each thing that happens looks like.
 
@@ -319,6 +320,6 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.dust(e.x, e.y - 76, "#c9c4d6", 6);
         break;
       default:
-        showGold(g, e, p);
+        if (!showTrophy(e, p)) showGold(g, e, p);
     }
 }

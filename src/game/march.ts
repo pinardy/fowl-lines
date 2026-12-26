@@ -33,6 +33,7 @@ import { gripsOn } from "./sorties";
 import { heading, isFlying, isOnWing, isUnder, isWinged, onFoot } from "./state";
 import { sup } from "./supper";
 import { stray } from "./strays";
+import { swatted, trip, trophyPace } from "./trophies";
 import { tickWicket } from "./wicket";
 import { gustOn } from "./wind";
 import { faceAlong, pathOf } from "./yards";
@@ -120,6 +121,7 @@ function arrive(g: Game, r: Raider) {
     lostAgain(g, r);
     flee(g, r, loseEggs(g, r.loot, true));
   } else if (r.d >= pathOf(g.map, r.lane).length) {
+    if (swatted(g, r)) return;
     if (grab(g, r)) takeGold(g, r, r.loot);
     else if (!pinch(g, r)) {
       const eggs = loseEggs(g, isRush(g) && RAIDERS[r.kind].boss ? bossTakes(r) : RAIDERS[r.kind].eggs);
@@ -145,7 +147,7 @@ export function moveRaiders(g: Game) {
     if (r.hp <= 0) continue;
     holdOn(g, r);
     (r.stunUntil <= g.tick ? BOSS_TURNS : BOSS_DAZED)[r.kind]?.(g, r);
-    let v = paceOf(g, r, grips.get(r.id) ?? 0, up);
+    let v = trophyPace(g, r, paceOf(g, r, grips.get(r.id) ?? 0, up));
     const tom = tomAhead(g, r, toms);
     const sups = sup(g, r, tom || r.herd > 0 ? 0 : v);
     if (sups) v = 0;
@@ -160,6 +162,7 @@ export function moveRaiders(g: Game) {
     walk(g, r, r.herd > 0 ? driven(g, r, v) : mindHim(g, r, v));
     leanOn(g, r, was);
     goDown(g, r, was);
+    trip(g, r, was);
     graze(g, r, grips.get(r.id));
     charge(g, r);
     pounce(g, r);

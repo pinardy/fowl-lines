@@ -12,7 +12,7 @@ import { runHector } from "./pumpkins";
 import { restat } from "./restat";
 import { isUp, wetShare } from "./river";
 import { HZ } from "./rounds";
-import { throwAt } from "./shots";
+import { throwAgain, throwAt } from "./shots";
 import { runGoose, runOwl } from "./sorties";
 import { isFlying } from "./state";
 import { perch } from "./wren";
@@ -101,6 +101,7 @@ export function runBirds(g: Game) {
         b.cd = 0;
         const target = pickTarget(g, b);
         if (target) throwAt(g, b, target);
+        if (target) throwAgain(g, b, target);
       }
     }
   }

@@ -1,5 +1,6 @@
 import type { Game, Point, Sheepdog } from "../game/types";
 import { BREATHER, HERDS, dogOf, errandAt, isReady, isSwimming, minds, boundFor, type Errand } from "../game/dog";
+import { dogRest } from "../game/trophies";
 import { BALE, baleNear } from "../game/ground";
 import { RAIDERS } from "../game/raiders";
 import { HZ } from "../game/rounds";
@@ -42,8 +43,8 @@ function weave(g: Game, dog: Sheepdog): Point {
 }
 
 /** How much of her breath she has back, round her on the ground. */
-function breathRing(ctx: Ctx, dog: Sheepdog) {
-  const back = 1 - Math.min(1, dog.rest / (BREATHER * HZ));
+function breathRing(ctx: Ctx, dog: Sheepdog, whole: number) {
+  const back = 1 - Math.min(1, dog.rest / (whole * HZ));
   ctx.lineWidth = 5;
   ctx.strokeStyle = "rgba(43,26,18,0.35)";
   ctx.beginPath();
@@ -69,7 +70,7 @@ export function dogThings(ctx: Ctx, g: Game, tick: number, inHand: boolean): { y
         const t = lies ? (calm?.matches ? 40 : tick) : dog.t;
         const wet = !lies && isSwimming(g, at);
         const lift = !wet && baleNear(g.map, at.x, at.y) ? BALE.lift : 0;
-        if (mood === "pants") breathRing(ctx, dog);
+        if (mood === "pants") breathRing(ctx, dog, BREATHER * dogRest(g));
         if (inHand) {
           ctx.strokeStyle = CREAM;
           ctx.lineWidth = 3.5;

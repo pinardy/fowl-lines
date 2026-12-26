@@ -69,6 +69,7 @@ import { vehicleSprite } from "./train";
 import { bootSize, drawFlare, drawPower, frightSprite } from "./tricks";
 import { drawFlight } from "./kite";
 import { drawGoldNest, drawGoldThief } from "./golden";
+import { drawLogs, drawToken } from "./trophies";
 import { drawGrass, drawGusts, windThings } from "./wind";
 import { drawBrazier, drawBuried, drawFlakes, drawHearthRing, drawMelt, firesKey, thawedYard, type FireGhost } from "./winter";
 import { blank, drawBar, drawMound, drawPad, drawRipple, drawShot, drawStar, oval } from "./things";
@@ -494,6 +495,7 @@ function drawRaiderAt(ctx: Ctx, g: Game, r: Raider, view: View) {
     );
   }
   if (r.burnUntil > g.tick) drawFlame(ctx, r.x - r.face * half * 0.3, r.y - raiderHeight(r.kind) * RAIDER_SCALE * 0.55 - (pose.flying ? aloft * z * RAIDER_SCALE : 0), 9, view.tick + r.id * 5);
+  drawToken(ctx, g, r, half, raiderHeight(r.kind) * RAIDER_SCALE, pose.flying ? aloft * z * RAIDER_SCALE : 0, view.tick);
   if (r.balk > g.tick) drawStartled(ctx, g, r, top);
   if (r.spookUntil > g.tick) stamp(ctx, frightSprite(), r.x + half * 0.7, top + 4, k);
 }
@@ -600,6 +602,7 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   if (ghost) drawWouldBe(ctx, g, ghost, tick, view.moving);
   if (ghost && FLOCK[ghost.kind].ground === "back") drawPerches(ctx, g, tick, view.moving);
   drawBackDoor(ctx, g);
+  drawLogs(ctx, g);
   drawRoute(ctx, g);
   drawFlight(ctx, g);
   drawLamps(ctx, g, tick);

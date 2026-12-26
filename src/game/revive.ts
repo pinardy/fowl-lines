@@ -10,6 +10,7 @@ import { findHimRoom } from "./moving";
 import { restat } from "./restat";
 import { mendSeason } from "./season";
 import { mendRival } from "./swap";
+import { mendTrophy } from "./trophies";
 
 const fill = <T,>(blank: Partial<T>, had: T): T => ({ ...blank, ...had });
 
@@ -44,6 +45,7 @@ export function revive(kept: Game): Game {
   if (kept.scarecrow === undefined) findHimRoom(g);
   mendMarket(g);
   mendDare(g);
+  mendTrophy(g);
   restat(g);
   openMarket(g);
   g.events = [];

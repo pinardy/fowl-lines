@@ -553,6 +553,8 @@ export interface Raider extends Point {
   sated: boolean;
   /** It has the lost chick on its back (see chick.ts). */
   chick: boolean;
+  /** What the trophy has done to it, or how long there is of that still to go. What it means hangs on which trophy it is (see trophies.ts). */
+  token: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -736,7 +738,9 @@ export type GameEvent =
   /** She is home, with this much corn, or none if she has joined the flock. */
   | { t: "chickHome"; x: number; y: number; n: number }
   /** Lightning has struck the scarecrow, or the hills if there is none to `hit`. */
-  | { t: "bolt"; x: number; y: number; hit: boolean };
+  | { t: "bolt"; x: number; y: number; hit: boolean }
+  /** What a trophy has done to somebody: tripped over the log, been blown back, or found the door on the latch. */
+  | { t: "tripped" | "puffed" | "rattled"; x: number; y: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -789,6 +793,9 @@ export type PerkId =
   | "hay" | "mud" | "elbow" | "friends" | "warm"
   | "honey" | "bounce" | "light"
   | "twice" | "encore" | "tom" | "nests";
+
+/** What the last bosses leave behind them, for whoever holds their yards (see trophies.ts). */
+export type TrophyId = "claw" | "fish" | "dust" | "mittens" | "tusk" | "log" | "scarf" | "bell" | "latch" | "carrot" | "feather" | "whistle" | "spyglass";
 
 export type Phase = "build" | "wave" | "won" | "lost";
 
@@ -885,6 +892,9 @@ export interface Game {
   chick: LostChick | null;
   /** Ticks since a storm blew up, or 0 without one (see storm.ts). */
   storm: number;
+  /** The trophy that was brought along, if there is one (see trophies.ts), and how many times it has done its thing for the last round it did it in. */
+  trophy: TrophyId | null;
+  did: { round: number; times: number };
   events: GameEvent[];
 }
 

@@ -26,6 +26,8 @@ An open field can be sent to a friend as a short code, or as a link where the pa
 
 Every fifth round there is a market, with one of three perks to pick. Some rounds have fog, a full moon, a corn cart or a lost chick to be seen home, and some birds are best friends. One egg is golden, and pays a little corn after every round until a thief gets away with it. An egg can be put under a hen to hatch a free bird, birds get quicker as they see raiders off, and each yard has a scarecrow, who can be moved between rounds. Bramble the sheepdog can be sent to herd raiders back down the path.
 
+Whoever holds a yard to the end keeps something its last boss left behind, and one of these can be brought along to any later yard, season, open field or rush. `src/game/trophies.ts` has all that they do.
+
 ## Running it
 
 ```sh

@@ -10,6 +10,7 @@ import { HZ } from "./rounds";
 import { placeIn } from "./scarecrow";
 import { isFlying, isUnder, isWinged } from "./state";
 import { isClear, stopAt } from "./trees";
+import { isDouble } from "./trophies";
 import { driftOf } from "./wind";
 import { HEIGHT, WIDTH } from "./yards";
 
@@ -102,6 +103,19 @@ export function throwAt(g: Game, b: Bird, r: Raider, s: Stats = b.s) {
       lob: null,
       s,
     });
+  }
+}
+
+/** How many ticks behind the first the second of a double throw is. */
+const BEHIND = 5;
+/** Throws again, close behind what she has just thrown, if it is one of those that come out double. */
+export function throwAgain(g: Game, b: Bird, r: Raider) {
+  if (!isDouble(g)) return;
+  const from = g.shots.length;
+  throwAt(g, b, r);
+  for (const shot of g.shots.slice(from)) {
+    if (shot.lob) shot.lob.T += BEHIND;
+    else Object.assign(shot, { x: shot.x - shot.vx * BEHIND, y: shot.y - shot.vy * BEHIND, life: shot.life + BEHIND });
   }
 }
 

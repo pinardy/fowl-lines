@@ -7,6 +7,7 @@ import { putThing, takeUp, thingsLeft, tryWithout } from "./kit";
 import { FENCES, KIT, fenceBetween, pathsRound, postAt } from "./openfield";
 import { codeOf, fieldFrom, hasBeaten, inFours, isOf, mendRival, rivalField, toBeat } from "./swap";
 import { copy, put, saved, until } from "./testing";
+import { bring } from "./trophies";
 import { canSwing, swingWicket } from "./wicket";
 import { YARDS, pathOf, pathsOf, pointAt } from "./yards";
 import { carryOn, furthest, isRecord, playOf, readStore, record, slotOf } from "../ui/store";
@@ -275,6 +276,12 @@ describe("a friend's field", () => {
 
 describe("a friend's field that is written down", () => {
   const friend = () => rivalField(fieldFrom(codeOf(full())).field!, [], 5);
+
+  it("has no trophy in it, not even one that was written down there", () => {
+    expect(bring(friend(), "scarf").trophy).toBeNull();
+    expect(saved({ ...friend(), trophy: "scarf" }).trophy).toBeNull();
+    expect(saved(bring(newField(), "scarf")).trophy).toBe("scarf");
+  });
 
   it("is kept apart from the player's own, and either can be gone on with", () => {
     const [mine, theirs] = [full(), friend()];

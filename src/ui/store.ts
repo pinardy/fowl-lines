@@ -1,4 +1,4 @@
-import type { Game, MedalId, RuleId } from "../game/types";
+import type { Game, MedalId, RuleId, TrophyId } from "../game/types";
 import { newField } from "../game/fencing";
 import { newGame } from "../game/fresh";
 import { isMedal, isRule } from "../game/honours";
@@ -6,6 +6,7 @@ import { revive } from "../game/revive";
 import { heldSoFar, isOver, newSeason } from "../game/season";
 import { newRush } from "../game/showground";
 import { rivalAgain } from "../game/swap";
+import { isTrophy, trophiesFrom } from "../game/trophies";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -50,6 +51,8 @@ export interface Store {
   herded: boolean;
   /** The friend's field that was going on (see game/swap.ts). It is no part of how far the player's own have been held. */
   visit: Game | null;
+  /** The trophy picked to bring to the next game. Which there are to pick from goes by the yards that have been won. */
+  trophy: TrophyId | null;
 }
 
 /** Changes some of what is kept, worked out from what is there now. */
@@ -57,7 +60,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false, visit: null });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false, visit: null, trophy: null });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -87,6 +90,7 @@ export function readStore(from?: unknown): Store {
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
     out.herded = !!raw.herded;
+    out.trophy = isTrophy(raw.trophy) && trophiesFrom(out.won).includes(raw.trophy) ? raw.trophy : null;
     for (const slot of SLOTS) {
       const game = raw[slot];
       if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !(YARDS[game.map] || game.way === "field")) continue;

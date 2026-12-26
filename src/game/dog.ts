@@ -9,6 +9,7 @@ import { isGrass, strawNear } from "./scarecrow";
 import { inSea } from "./sea";
 import { heading, onFoot } from "./state";
 import { inPond } from "./strays";
+import { dogRest } from "./trophies";
 import { shutBehind } from "./wicket";
 import { BIRD_ROOM, YARDS, nearestLane, pathOf, pointAt } from "./yards";
 
@@ -234,7 +235,7 @@ export function tickDog(g: Game) {
     } else if (dog.t >= WAITS * HZ) goHome(dog, SHORT_BREATHER);
   } else {
     herd(g, dog);
-    if (dog.t >= DRIVE - 2) goHome(dog, BREATHER);
+    if (dog.t >= DRIVE - 2) goHome(dog, BREATHER * dogRest(g));
   }
 }
 

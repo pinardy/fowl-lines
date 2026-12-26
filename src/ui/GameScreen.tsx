@@ -18,6 +18,7 @@ import { atRisk } from "../game/river";
 import { headsIn, kindsIn } from "../game/rounds";
 import { warningKey, warnings } from "../game/scout";
 import { isOver, nextLeg } from "../game/season";
+import { bring } from "../game/trophies";
 import { isRush } from "../game/rush";
 import { setPieceOf } from "../game/setpieces";
 import { hasBeaten, rivalAgain, toBeat } from "../game/swap";
@@ -301,7 +302,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
     relieve(g, id);
     redraw();
   };
-  const restart = () => begin(playOf(g)!.begin(g.rules, freshSeed(), g.map, g));
+  const restart = () => begin(bring(playOf(g)!.begin(g.rules, freshSeed(), g.map, g), g.trophy));
   const freeze = () => {
     unlockAudio();
     if (unstopped) return setSheet("pause");
