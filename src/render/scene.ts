@@ -31,6 +31,7 @@ import { CUCKOO_FLAP } from "./ferret-goat-cuckoo";
 import { tendHay } from "./hay";
 import { cropThings, drawBedRings } from "./beds";
 import { BEAMS_AT, drawBeams, drawOut, raised } from "./barn";
+import { drawChickMark, drawLost, drawOnHisBack } from "./chick";
 import { drawBoats, drawBubbles, drawSea, flyingIn, hopOf } from "./boats";
 import { drawChicken, flashPalette } from "./chicken";
 import { SUNK, drawClutch } from "./clutch";
@@ -667,7 +668,12 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       drawCart(ctx, cart);
       if (tide) drawWetWheels(ctx, g, cart, tide, tick);
     });
+  const { chick } = g;
+  // A little nearer the front than she is, or she would be lost in a crowd.
+  if (chick && !chick.by) add(chick.y + 7, () => drawLost(ctx, g, chick, tick));
   for (const r of g.raiders) {
+    // Over the next few behind him, or they would hide her.
+    if (r.chick) add(r.y + 34, () => drawOnHisBack(ctx, r, tick));
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else if (isRiding(r)) add(r.y, () => drawRider(ctx, g, r, (as) => drawRaiderAt(ctx, g, as, view)));
     else
@@ -772,6 +778,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawGusts(ctx, g, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
   drawMarks(g, tick, stampAt);
+  drawChickMark(g, tick, stampAt);
   drawPicking(ctx, g, tick);
   drawEggRings(ctx, g, view.now, (b) => liftOf(g.map, b));
   drawArrows(ctx, g, view);

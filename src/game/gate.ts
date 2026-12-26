@@ -68,6 +68,7 @@ export function tickGate(g: Game) {
   // Somebody on the way out with an egg goes back the way they came.
   for (const r of g.raiders) if (r.d < at && heading(r) > 0) r.lane = gate.way;
   if (g.cart && g.cart.d < at) g.cart.lane = gate.way;
+  if (g.chick && !g.chick.by && g.chick.d < at) g.chick.lane = gate.way;
 }
 
 /** Whoever has just gone by the gate, from `was` along the path, has leant on it if it turned them. While it is stuck fast it takes no harm. */

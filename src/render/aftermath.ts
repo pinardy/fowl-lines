@@ -137,7 +137,7 @@ const arrowSprite = (): Sprite =>
     ctx.fill();
   });
 
-/** A big red arrow over anybody with a chicken under his arm, above everything else there is to look at. */
+/** A big red arrow over anybody with a chicken under his arm or the lost chick on his back, above everything else there is to look at. */
 export function drawMarks(g: Game, tick: number, stamp: Stamp) {
-  for (const r of g.raiders) if (r.bird) stamp(arrowSprite(), r.x, r.y - raiderHeight(r.kind) * RAIDER_SCALE - 38 + Math.sin(tick * 0.18) * 4);
+  for (const r of g.raiders) if (r.bird || r.chick) stamp(arrowSprite(), r.x, r.y - raiderHeight(r.kind) * RAIDER_SCALE - 38 + Math.sin(tick * 0.18) * 4);
 }

@@ -9,6 +9,7 @@ import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathOf, pointAt } from "../game/yards"
 import { CREAM, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
 import { doorLift } from "./barn";
 import { boardBy } from "./boats";
+import { drawWaifPicture } from "./chick";
 import { drawRaiderPicture, raiderRoom } from "./pose";
 import { blank, drawBar, fillRound, oval } from "./things";
 
@@ -155,7 +156,8 @@ export function drawGaps(ctx: Ctx, g: Game) {
     const queue = puzzle ? comingIn(puzzle, round, 0) : queueFor(g.map, own, 0);
     behind = { key, lanes: lanes.map((_, lane) => [...new Set(queue.filter((c) => c.lane === lane).map((c) => c.kind))].slice(0, FACES)) };
   }
-  const cart = setPieceOf(g.map, own) === "cart" ? cartLane(g.map, own) : -1;
+  const piece = setPieceOf(g.map, own);
+  const cart = piece === "cart" || piece === "chick" ? cartLane(g.map, own) : -1;
   behind.lanes.forEach((kinds, lane) => {
     const at = pointAt(pathOf(g.map, lane), 0);
     at.y -= doorLift(g.map, lane);
@@ -191,7 +193,8 @@ export function drawGaps(ctx: Ctx, g: Game) {
       ctx.save();
       ctx.translate(left + 7 + (faces - 0.5) * 46, top + tall - 8);
       ctx.scale(-0.55, 0.55);
-      cartBody(ctx, 1, 0);
+      if (piece === "chick") drawWaifPicture(ctx, 1);
+      else cartBody(ctx, 1, 0);
       ctx.restore();
     }
   });

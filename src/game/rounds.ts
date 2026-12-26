@@ -236,7 +236,7 @@ export function headsIn(map: number, round: number): Heads[] {
 /**
  * Every raider in a round of a yard, with the tick each one comes out of the hedge. They take its paths in turn,
  * unless they were given one. Which path is first changes every two rounds, or a boss who comes alone (rounds 20 and 30)
- * would always come the same way. A corn cart is let get a little way ahead of them.
+ * would always come the same way. A corn cart is let get a little way ahead of them, and so is a lost chick.
  */
 export function queueFor(map: number, round: number, tick: number): Coming[] {
   const { loft, air } = YARDS[map];
@@ -246,7 +246,8 @@ export function queueFor(map: number, round: number, tick: number): Coming[] {
   const queue: Coming[] = [];
   // In the open, whatever flies goes straight over everything.
   const overhead = (kind: RaiderId) => (RAIDERS[kind].flies ? air : undefined);
-  const start = 0.6 + (setPieceOf(map, round) === "cart" ? HEAD_START : 0);
+  const piece = setPieceOf(map, round);
+  const start = 0.6 + (piece === "cart" || piece === "chick" ? HEAD_START : 0);
   for (const [kind, count, gap, after = 0, lane] of groupsIn(map, round))
     for (let i = 0; i < count; i++) queue.push({ kind, at: tick + Math.round((start + after + i * gap) * HZ), round, lane: overhead(kind) ?? (lane === undefined ? wayOf(kind, i) : ways[lane % ways.length]) });
   return queue.sort((a, b) => a.at - b.at);

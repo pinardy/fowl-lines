@@ -67,8 +67,8 @@ export const DARES: Record<DareId, Def> = {
   rush: {
     says: () => "All in a rush",
     pays: 0.2,
-    // The cart would have no head start.
-    fits: (g, round) => pieceIn(g, round) !== "cart" && queueFor(g.map, ownRound(g, round), 0).length >= CROWD,
+    // The cart would have no head start, nor would the chick.
+    fits: (g, round) => pieceIn(g, round) !== "cart" && pieceIn(g, round) !== "chick" && queueFor(g.map, ownRound(g, round), 0).length >= CROWD,
   },
   tough: { says: () => "A third tougher", pays: 0.25, fits: () => true },
   clock: { says: (_, dare) => `All gone in ${dare.secs} seconds`, pays: 0.25, fits: (g) => g.lately.took > 0 },

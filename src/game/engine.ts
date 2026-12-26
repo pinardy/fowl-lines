@@ -11,6 +11,7 @@ import { lastRound, ownRound, payIn } from "./legs";
 import { moveRaiders } from "./march";
 import { MAX_EGGS, bringLitter, eggsOut } from "./mischief";
 import { sendCart } from "./cart";
+import { bringsChick, seeHome, sendChick } from "./chick";
 import { isTrying } from "./dared";
 import { beginDare, endDare, offerDare, rushed, tickDare } from "./dares";
 import { BRAVE, earlyCorn, isAbout, latestRound, shareLeft, whyNotEarly } from "./overlap";
@@ -97,6 +98,7 @@ function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   if (piece === "cart") sendCart(g, round);
   // How far everybody sees may have changed with the weather.
   else if (piece) restat(g);
+  if (bringsChick(g, round)) sendChick(g, round);
   g.events.push({ t: "round", n: round, boss: fresh.some((r) => RAIDERS[r.kind].boss), ...(early === undefined ? {} : { early }) });
   if (dry && rainsIn(g.map, own)) g.events.push({ t: "rain" });
 }
@@ -192,6 +194,7 @@ function settle(g: Game) {
     clearNests(g);
     if (g.round === lastRound(g) && !g.onward) {
       g.phase = "won";
+      seeHome(g);
       g.medals = medalsFor(g);
       g.events.push({ t: "won" });
     } else {
