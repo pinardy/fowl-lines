@@ -16,13 +16,12 @@ import { firstRound, warnings } from "./scout";
 import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
 import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
-import { bring, run, saved } from "./testing";
+import { bring, run, saved, upTo } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
 /** There is no moon indoors. */
 const OUTDOORS = MAPS.filter((map) => YARDS[map].loft === undefined);
-const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const isBoss = (map: number, round: number) => kindsIn(map, round).some((kind) => RAIDERS[kind].boss);
 /** The first round of a yard with this going on. */
 const when = (map: number, piece: SetPieceId, from: number = 1) => {

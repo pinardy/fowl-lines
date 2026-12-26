@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { GameEvent } from "../game/types";
 import { APART } from "./alarm";
 import { Corn } from "./Icons";
+import { useAfter } from "./useAfter";
 
 // The corn counter, which jumps when a rook has been at the store. It is only corn, so there is none of the shaking and
 // the red edges there are for an egg (see alarm.ts). Styles are in robbed.css.
@@ -20,11 +21,7 @@ export function useRobbed(): [robbed: number, tell: (e: GameEvent) => void] {
     last.current = now;
     setRobbed(++times.current);
   }, []);
-  useEffect(() => {
-    if (!robbed) return;
-    const timer = window.setTimeout(() => setRobbed(0), LASTS);
-    return () => window.clearTimeout(timer);
-  }, [robbed]);
+  useAfter(robbed, LASTS, () => setRobbed(0));
   return [robbed, tell];
 }
 

@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { SIDES, hoard, type Duel, type Side } from "../game/duel";
 import { drawDisc, drawFox, drawGuard, drawPhone, paintDuelCard } from "../render/duel";
-import { Egg, Icon } from "./Icons";
-import { useTwice } from "./useTwice";
+import { PauseMenu, SureButton } from "./Bits";
+import { Egg } from "./Icons";
+import { CardPicture, Drawing } from "./Pictures";
 
 // The small things two players are made of: who they are, their hen and their fox, and the eggs they have.
 
@@ -10,61 +11,60 @@ import { useTwice } from "./useTwice";
 export const NAMES: readonly string[] = ["Red", "Blue"];
 export const colourOf = (side: Side): string => NAMES[side].toLowerCase();
 
-const SHARP = 2;
-
-/** A canvas painted once, or again for the other side. */
-function Drawing({ w, h, side, className, paint }: { w: number; h: number; side?: Side; className?: string; paint(ctx: CanvasRenderingContext2D): void }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(SHARP, 0, 0, SHARP, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    paint(ctx);
-  }, [w, h, side]);
-  return <canvas ref={ref} className={className} width={w * SHARP} height={h * SHARP} style={className ? undefined : { width: w, height: h }} aria-hidden="true" />;
-}
-
-const CARD = { w: 270, h: 460 };
 /** For its card on the title. */
-export const DuelPicture = () => <Drawing {...CARD} className="way-picture" paint={(ctx) => paintDuelCard(ctx, CARD.w, CARD.h)} />;
+export const DuelPicture = () => <CardPicture sharp={2} paint={paintDuelCard} />;
+
+/** Something so high, half as wide again unless it says so, and drawn round a place in it, so far across and down. */
+function Figure({ h, wide = 1.5, side, at: [x, y], tall, paint }: { h: number; wide?: number; side?: Side; at: readonly [number, number]; /** How high it is as it is drawn. */ tall: number; paint(ctx: CanvasRenderingContext2D): void }) {
+  return (
+    <Drawing
+      w={h * wide}
+      h={h}
+      sharp={2}
+      of={side}
+      paint={(ctx) => {
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.translate(h * x, h * y);
+        ctx.scale(h / tall, h / tall);
+        paint(ctx);
+      }}
+    />
+  );
+}
 
 /** A player's hen, or their fox, so high, with a moon behind if there is room for one. */
 export const Hen = ({ side, h, moon }: { side: Side; h: number; moon?: boolean }) => (
-  <Drawing
-    w={h}
+  <Figure
     h={h}
+    wide={1}
     side={side}
+    at={[0.5, 0.9]}
+    tall={122}
     paint={(ctx) => {
-      ctx.translate(h * 0.5, h * 0.9);
-      ctx.scale(h / 122, h / 122);
       if (moon) drawDisc(ctx, 60);
       drawGuard(ctx, side);
     }}
   />
 );
 export const Raider = ({ side, h, moon }: { side: Side; h: number; moon?: boolean }) => (
-  <Drawing
-    w={h * 1.5}
+  <Figure
     h={h}
     side={side}
+    at={[0.77, 0.9]}
+    tall={122}
     paint={(ctx) => {
-      ctx.translate(h * 0.77, h * 0.9);
-      ctx.scale(h / 122, h / 122);
       if (moon) drawDisc(ctx, 60);
       drawFox(ctx, side);
     }}
   />
 );
 export const Phone = ({ h }: { h: number }) => (
-  <Drawing
-    w={h * 1.5}
+  <Figure
     h={h}
+    at={[0.75, 0.5]}
+    tall={76}
     paint={(ctx) => {
-      ctx.translate(h * 0.75, h * 0.5);
-      ctx.scale(h / 76, h / 76);
       ctx.rotate(-0.16);
       drawPhone(ctx);
     }}
@@ -102,28 +102,13 @@ export function useSettled(then: () => void): () => void {
   };
 }
 
-export function PauseDuel({ onResume, onQuit }: { onResume(): void; onQuit(): void }) {
-  // There is no going back to it.
-  const leave = useTwice(onQuit);
-  return (
-    <div className="sheet-back">
-      <div className="sheet" role="dialog" aria-label="Paused">
-        <h2>Paused</h2>
-        <button className="big" onClick={onResume}>
-          Carry on
-        </button>
-        <button className={`big ${leave.armed ? "lit" : "plain"}`} onClick={leave.tap}>
-          {leave.armed ? "Tap again to end it" : "End the game"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export const MenuButton = ({ onMenu }: { onMenu(): void }) => (
-  <button className="round-btn" onClick={onMenu} aria-label="Menu">
-    <Icon name="menu" />
-  </button>
+export const PauseDuel = ({ onResume, onQuit }: { onResume(): void; onQuit(): void }) => (
+  <PauseMenu onResume={onResume}>
+    {/* There is no going back to it. */}
+    <SureButton again="Tap again to end it" onSure={onQuit}>
+      End the game
+    </SureButton>
+  </PauseMenu>
 );
 
 /** Something to look at, and a word or two about it. */

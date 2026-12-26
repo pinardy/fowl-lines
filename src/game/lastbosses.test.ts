@@ -14,12 +14,11 @@ import { HZ, headsIn, queueFor } from "./rounds";
 import { isFlying, isWinged, onFoot, progress } from "./state";
 import { TO_LAMP, crossingOf, startOf } from "./strays";
 import { useAbility } from "./tricks";
-import { ROUNDS, YARDS, nearestOn, pathOf, pointAt } from "./yards";
+import { ROUNDS, nearestOn, pathOf, pointAt } from "./yards";
 import { raiderAt } from "../render/picked";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 
-const yard = (name: string) => YARDS.findIndex((y) => y.name === name);
-const [MEADOW, MILL, SHORT, GAPS] = ["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps"].map(yard);
+const [MEADOW, MILL, SHORT, GAPS] = ["Long Meadow", "Mill Pond", "Short Cut", "Two Gaps"].map(yardOf);
 /** What a game would be like after so long, however often it had been written down on the way. */
 const alike = (g: Game, ticks: number) => {
   const kept = saved(g);
@@ -88,7 +87,7 @@ describe("Stilts the heron", () => {
     expect(from.x).toBeGreaterThan(pond.x + pond.rx);
     expect(to.x).toBeLessThan(pond.x - pond.rx);
     expect(lands - leaves).toBeGreaterThan(long * 1.5);
-    expect(crossingOf(yard("The Ford"), 0)).toBeNull();
+    expect(crossingOf(yardOf("The Ford"), 0)).toBeNull();
   });
 
   it("goes straight across, comes out on the path, and always gets nearer the henhouse", () => {

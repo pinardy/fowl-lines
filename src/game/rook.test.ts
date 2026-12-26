@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Game, GameEvent, Raider } from "./types";
+import type { Game, Raider } from "./types";
 import { hurt } from "./blows";
 import { step } from "./engine";
 import { eggsOut } from "./mischief";
@@ -8,10 +8,9 @@ import { beakful, mostIn } from "./rook";
 import { firstRound, warnings } from "./scout";
 import { heading, progress } from "./state";
 import { YARDS, pathOf } from "./yards";
-import { bring, rich, round, run, saved, until } from "./testing";
+import { bring, names, rich, round, run, saved, until } from "./testing";
 
 const END = pathOf(0).length;
-const names = (all: readonly GameEvent[]) => all.map((e) => e.t);
 const finish = (g: Game, r: Raider) => hurt(g, r, 1e9, { through: true });
 
 /** A round with a rook in it who is as good as at the store. */

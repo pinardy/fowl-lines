@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { MOST, RAIDS, RESTS, WAIT, add, bestBoo, boo, costNow, drop, eggsOf, goals, howl, letGo, newNight, packFor, raidOf, starsFor, stepNight, type Night } from "./fox";
 import { mend } from "./foxflock";
-import { copy } from "./testing";
+import { copy, yardOf } from "./testing";
 import { YARDS, isLoft, pathsOf } from "./yards";
 
-const named = (name: string) => YARDS.findIndex((yard) => yard.name === name);
+const named = (name: string) => yardOf(name);
 
 /** Lines up whoever there is the money for, `pick` of the pack, and sees the raid through. */
 function raid(n: Night, pick: (i: number) => number = (i) => i, each?: () => void) {

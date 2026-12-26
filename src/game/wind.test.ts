@@ -13,11 +13,11 @@ import { whyNotEarly } from "./overlap";
 import { RAIDERS } from "./raiders";
 import { LONG, newSeason } from "./season";
 import { isOnWing } from "./state";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 import { GUST, LEAN, WAYS, driftOf, gustOn, ringAt, windBehind, windIn, windOf } from "./wind";
 import { BOUNDS, ROUNDS, YARDS, pathOf, pointAt } from "./yards";
 
-const HILL = YARDS.findIndex((y) => y.name === "Windmill Hill");
+const HILL = yardOf("Windmill Hill");
 const { winds, mill } = YARDS[HILL];
 const ALL: readonly Breeze[] = ["left", "right", "up", "down"];
 /** The first round with this wind. */

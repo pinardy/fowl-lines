@@ -94,7 +94,7 @@ function pale(ctx: Ctx, x: number, y: number, tall: number, wide: number, fill: 
 }
 
 /** One fence, across or down. */
-export function drawFence(ctx: Ctx, id: number, fill: string = CREAM, dark: string = CREAM_DEEP) {
+function drawFence(ctx: Ctx, id: number, fill: string = CREAM, dark: string = CREAM_DEEP) {
   const [a, b] = endsOf(id).map(postAt);
   if (a.y === b.y) {
     rect(ctx, a.x, a.y - 1, b.x - a.x, 5, "rgba(20,8,2,0.18)");

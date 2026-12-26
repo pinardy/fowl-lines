@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { eggsOf, newNight, starsFor, type Night } from "../game/fox";
 import { YARDS } from "../game/yards";
+import { PauseMenu, Sheet, SureButton } from "./Bits";
 import { BooPicture, Haul, HowlPicture, Stars } from "./FoxBits";
 import { Egg } from "./Icons";
 import { sound } from "./noises";
 import { RaiderPicture } from "./Pictures";
-import { Raid, useTimer } from "./Raid";
+import { Raid } from "./Raid";
 import type { Change, Store } from "./store";
-import { useTwice } from "./useTwice";
+import { useAfter } from "./useAfter";
 
 // A night as the fox: a raid is lined up, then watched, then the flock mends itself, five times over. The raids themselves
 // are in Raid.tsx.
@@ -58,7 +59,7 @@ export function FoxNight({ map, store, onStore, onAgain, onQuit }: Props) {
     return () => window.removeEventListener("pagehide", keep);
   }, [keep]);
 
-  useTimer(n.over && sheet !== "end", SAVOUR, () => {
+  useAfter(n.over && sheet !== "end", SAVOUR, () => {
     keep();
     sound(starsFor(map, eggsOf(n)) ? "win" : "lose");
     setSheet("end");
@@ -82,30 +83,54 @@ export function FoxNight({ map, store, onStore, onAgain, onQuit }: Props) {
       {(thaw) => (
         <>
           {sheet === "how" && (
-            <div className="sheet-back">
-              <div className="sheet fox-how" role="dialog" aria-label="Be the fox">
-                <ol>
-                  {STEPS.map(([picture, name, text]) => (
-                    <li key={name}>
-                      {picture}
-                      <b>{name}</b>
-                      <p>{text}</p>
-                    </li>
-                  ))}
-                </ol>
-                <button
-                  className="big"
-                  onClick={() => {
-                    onStore(() => ({ foxed: true }));
-                    setSheet(null);
-                  }}
-                >
-                  Got it
-                </button>
-              </div>
-            </div>
+            <Sheet says="Be the fox" className="fox-how">
+              <ol>
+                {STEPS.map(([picture, name, text]) => (
+                  <li key={name}>
+                    {picture}
+                    <b>{name}</b>
+                    <p>{text}</p>
+                  </li>
+                ))}
+              </ol>
+              <button
+                className="big"
+                onClick={() => {
+                  onStore(() => ({ foxed: true }));
+                  setSheet(null);
+                }}
+              >
+                Got it
+              </button>
+            </Sheet>
           )}
-          {sheet === "pause" && <Pause onResume={() => { setSheet(null); thaw(); }} onAgain={() => { keep(); onAgain(); }} onQuit={() => { keep(); onQuit(); }} />}
+          {sheet === "pause" && (
+            <PauseMenu
+              onResume={() => {
+                setSheet(null);
+                thaw();
+              }}
+            >
+              <SureButton
+                again="Tap again to start over"
+                onSure={() => {
+                  keep();
+                  onAgain();
+                }}
+              >
+                Start again
+              </SureButton>
+              <button
+                className="big plain"
+                onClick={() => {
+                  keep();
+                  onQuit();
+                }}
+              >
+                Leave
+              </button>
+            </PauseMenu>
+          )}
           {sheet === "end" && <End map={map} eggs={eggsOf(n)} before={before.current} onAgain={onAgain} onQuit={onQuit} />}
         </>
       )}
@@ -113,49 +138,27 @@ export function FoxNight({ map, store, onStore, onAgain, onQuit }: Props) {
   );
 }
 
-function Pause({ onResume, onAgain, onQuit }: { onResume(): void; onAgain(): void; onQuit(): void }) {
-  const again = useTwice(onAgain);
-  return (
-    <div className="sheet-back">
-      <div className="sheet" role="dialog" aria-label="Paused">
-        <h2>Paused</h2>
-        <button className="big" onClick={onResume}>
-          Carry on
-        </button>
-        <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
-          {again.armed ? "Tap again to start over" : "Start again"}
-        </button>
-        <button className="big plain" onClick={onQuit}>
-          Leave
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** How the night went. */
 function End({ map, eggs, before, onAgain, onQuit }: { map: number; eggs: number; before: number; onAgain(): void; onQuit(): void }) {
   const all = eggs >= YARDS[map].eggs;
   return (
-    <div className="sheet-back">
-      <div className="sheet end fox-end" role="dialog" aria-label={`${eggs} eggs`}>
-        <h2>{all ? "Every last egg!" : eggs ? "Off into the night" : "Not one egg"}</h2>
-        <Stars lit={starsFor(map, eggs)} size={110} />
-        <p className="fox-total">
-          <Egg size={56} />
-          <b>{eggs}</b>
-          {` of ${YARDS[map].eggs}`}
-          {eggs > before ? <em>New best</em> : before > eggs && <em className="old">{`Best ${before}`}</em>}
-        </p>
-        <div className="end-row">
-          <button className="big" onClick={onAgain}>
-            Again
-          </button>
-          <button className="big plain" onClick={onQuit}>
-            Another yard
-          </button>
-        </div>
+    <Sheet says={`${eggs} eggs`} className="end fox-end">
+      <h2>{all ? "Every last egg!" : eggs ? "Off into the night" : "Not one egg"}</h2>
+      <Stars lit={starsFor(map, eggs)} size={110} />
+      <p className="fox-total">
+        <Egg size={56} />
+        <b>{eggs}</b>
+        {` of ${YARDS[map].eggs}`}
+        {eggs > before ? <em>New best</em> : before > eggs && <em className="old">{`Best ${before}`}</em>}
+      </p>
+      <div className="end-row">
+        <button className="big" onClick={onAgain}>
+          Again
+        </button>
+        <button className="big plain" onClick={onQuit}>
+          Another yard
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

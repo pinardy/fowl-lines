@@ -2,7 +2,7 @@ import type { Game, Leap, Raider } from "./types";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
 import { isAloft } from "./state";
-import { STEP, YARDS, footOf, pathOf, toHenhouse } from "./yards";
+import { STEP, footOf, pathOf, toHenhouse } from "./yards";
 
 // The beams over the barn, which are the short way to the henhouse for whoever can climb. Up there is out of reach of
 // boots, honey, Mabel and whatever is on the floor. A clod, a crow, an owl or seeing stars knocks a raider off, and then it
@@ -94,6 +94,3 @@ export function comeDown(g: Game, r: Raider) {
     r.d = footOf(g.map);
   }
 }
-
-/** Whether there are any beams here. */
-export const hasLoft = (map: number): boolean => YARDS[map].loft !== undefined;

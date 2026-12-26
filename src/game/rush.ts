@@ -132,7 +132,7 @@ const fightIn = (round: number): Fight | undefined => FIGHTS[round - 1];
 /** The faces on the programme, in the order they come. The last fight is everybody, and has the last of them for a face. */
 export const LINE_UP: readonly RaiderId[] = FIGHTS.map((f) => f.boss);
 /** Whether a round is the one with everybody in it. */
-export const isFinale = (round: number): boolean => round === BOUTS;
+const isFinale = (round: number): boolean => round === BOUTS;
 
 /** Who comes in a round. */
 export const boutIn = (round: number): readonly Group[] => fightIn(round)?.groups ?? [];

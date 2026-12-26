@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Game, GameEvent, RaiderId } from "./types";
+import type { Game, RaiderId } from "./types";
 import { crow, hurt, shove, stick, stun } from "./blows";
 import { letGo, takeBack } from "./birds";
 import { burrowOf, entersAt, hasBurrows, isBelow } from "./burrows";
@@ -21,13 +21,10 @@ import { placeIn } from "./scarecrow";
 import { firstRound, warnings } from "./scout";
 import { setPieceOf } from "./setpieces";
 import { ROUNDS, YARDS, nearestOn, pathOf, pathsOf, pointAt } from "./yards";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, names, put, rich, round, run, saved, until, upTo, yardOf } from "./testing";
 
 const NEW: RaiderId[] = ["ferret", "goat", "cuckoo"];
 const MAPS = YARDS.map((_, map) => map);
-const yardOf = (name: string) => YARDS.findIndex((yard) => yard.name === name);
-const names = (all: readonly GameEvent[]) => all.map((e) => e.t);
-const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe("the ferret's burrows", () => {
   const all = MAPS.flatMap((map) => pathsOf(map).flatMap((path, lane) => ({ map, lane, path, burrow: burrowOf(map, lane)! }))).filter((one) => one.burrow);

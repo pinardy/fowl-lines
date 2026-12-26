@@ -3,13 +3,15 @@ import { DUEL_RAIDS, canGoBack, goBack, goOn, holderOf, hoard, newDuel, other, p
 import { raidOf } from "../game/fox";
 import { startMusic } from "../audio/music";
 import { unlockAudio } from "../audio/sounds";
-import { Flag, Hen, MenuButton, NAMES, PauseDuel, Phone, Raider, Score, Step, colourOf, useSettled } from "./DuelBits";
+import { MenuButton, Sheet } from "./Bits";
+import { Flag, Hen, NAMES, PauseDuel, Phone, Raider, Score, Step, colourOf, useSettled } from "./DuelBits";
 import { DuelGuard } from "./DuelGuard";
 import { Egg, Icon } from "./Icons";
 import { Medal } from "./Medals";
 import { sound } from "./noises";
-import { BRISK, Raid, useTimer } from "./Raid";
+import { BRISK, Raid } from "./Raid";
 import type { Change, Store } from "./store";
+import { useAfter } from "./useAfter";
 
 // A game between two players, one page after another: pass the phone, raid theirs, see to your own, and round again. Whoever
 // has the phone is the colour of whatever is on it.
@@ -51,7 +53,7 @@ export function DuelGame({ map, first, wins, store, onStore, onWon, onAgain, onQ
     } else sound("pick");
     redraw();
   };
-  useTimer(raided && !told, SAVOUR, () => {
+  useAfter(raided && !told, SAVOUR, () => {
     // Nobody has anything to do after the last of them, so the end is all there is to say.
     if (d.turn === DUEL_RAIDS * 2) return next();
     sound(theirsOf(d).news?.eggs ? "bell3" : "down");
@@ -167,19 +169,17 @@ function Pass({ d, side, onReady, onBack, onMenu, children }: { d: Duel; side: S
 function Told({ side, eggs, guards, onNext }: { side: Side; eggs: number; guards: boolean; onNext(): void }) {
   const go = useSettled(onNext);
   return (
-    <div className="sheet-back">
-      <div className={`sheet duel-told ${colourOf(side)}`} role="dialog" aria-label={`${NAMES[side]} got ${eggs} eggs`}>
-        <Raider side={side} h={190} moon />
-        <p>
-          <Egg size={74} />
-          <b>{`+${eggs}`}</b>
-        </p>
-        <button className="big" onClick={go}>
-          {guards ? <Hen side={side} h={64} /> : <Phone h={52} />}
-          {guards ? "Now your flock" : "Pass it on"}
-        </button>
-      </div>
-    </div>
+    <Sheet says={`${NAMES[side]} got ${eggs} eggs`} className={`duel-told ${colourOf(side)}`}>
+      <Raider side={side} h={190} moon />
+      <p>
+        <Egg size={74} />
+        <b>{`+${eggs}`}</b>
+      </p>
+      <button className="big" onClick={go}>
+        {guards ? <Hen side={side} h={64} /> : <Phone h={52} />}
+        {guards ? "Now your flock" : "Pass it on"}
+      </button>
+    </Sheet>
   );
 }
 

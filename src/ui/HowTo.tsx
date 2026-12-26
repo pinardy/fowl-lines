@@ -6,7 +6,8 @@ import { RAIDERS, RAIDER_ORDER } from "../game/raiders";
 import { MEDALS, RULES } from "../game/honours";
 import { firstRound } from "../game/scout";
 import { YARDS } from "../game/yards";
-import { Corn, Egg, Icon } from "./Icons";
+import { CloseButton, Sheet } from "./Bits";
+import { Corn, Egg } from "./Icons";
 import { Medal, Plate } from "./Medals";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
@@ -106,67 +107,63 @@ const aboutRaider = (kind: RaiderId) => {
 export function HowTo({ onClose }: { onClose(): void }) {
   const [tab, setTab] = useState<Tab>("play");
   return (
-    <div className="sheet-back">
-      <div className="sheet how" role="dialog" aria-label="How to play">
-        <div className="tabs">
-          {(Object.keys(TABS) as Tab[]).map((id) => (
-            <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-              {TABS[id]}
-            </button>
-          ))}
-          <button className="round-btn small" onClick={onClose} aria-label="Close">
-            <Icon name="close" size={18} />
+    <Sheet says="How to play" className="how">
+      <div className="tabs">
+        {(Object.keys(TABS) as Tab[]).map((id) => (
+          <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+            {TABS[id]}
           </button>
-        </div>
-        <div className="scroll">
-          {tab === "play" && (
-            <div className="steps">
-              {STEPS.map(([picture, name, text]) => (
-                <div key={name}>
-                  {picture}
-                  <div>
-                    <b>{name}</b>
-                    <p>{text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          {tab === "flock" && <Gallery key="flock" kinds={FLOCK_ORDER} names={FLOCK} picture={(kind, w, h) => <BirdPicture kind={kind} w={w} h={h} />} about={aboutBird} />}
-          {(tab === "raiders" || tab === "bosses") && (
-            <Gallery key={tab} kinds={tab === "bosses" ? BOSSES : ORDINARY} names={RAIDERS} picture={(kind, w, h) => <RaiderPicture kind={kind} w={w} h={h} />} about={aboutRaider} />
-          )}
-          {tab === "medals" && (
-            <ul className="almanac">
-              {MEDALS.map((m) => (
-                <li key={m.id}>
-                  <Medal id={m.id} size={44} />
-                  <div>
-                    <b>{m.name}</b>
-                    <p>{m.text}</p>
-                  </div>
-                </li>
-              ))}
-              {RULES.map((r) => (
-                <li key={r.id}>
-                  <Plate id={r.id} size={44} />
-                  <div>
-                    <b>
-                      {r.name} <em>Handicap</em>
-                    </b>
-                    <p>{r.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {/* Nobody on a phone has any keys to press. */}
-        {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A, S, D and H pick a card · Q to ], Z to V tricks · G swings a gate · K sends Bramble · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
-        <button className="big" onClick={onClose}>
-          Got it
-        </button>
+        ))}
+        <CloseButton onClose={onClose} />
       </div>
-    </div>
+      <div className="scroll">
+        {tab === "play" && (
+          <div className="steps">
+            {STEPS.map(([picture, name, text]) => (
+              <div key={name}>
+                {picture}
+                <div>
+                  <b>{name}</b>
+                  <p>{text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {tab === "flock" && <Gallery key="flock" kinds={FLOCK_ORDER} names={FLOCK} picture={(kind, w, h) => <BirdPicture kind={kind} w={w} h={h} />} about={aboutBird} />}
+        {(tab === "raiders" || tab === "bosses") && (
+          <Gallery key={tab} kinds={tab === "bosses" ? BOSSES : ORDINARY} names={RAIDERS} picture={(kind, w, h) => <RaiderPicture kind={kind} w={w} h={h} />} about={aboutRaider} />
+        )}
+        {tab === "medals" && (
+          <ul className="almanac">
+            {MEDALS.map((m) => (
+              <li key={m.id}>
+                <Medal id={m.id} size={44} />
+                <div>
+                  <b>{m.name}</b>
+                  <p>{m.text}</p>
+                </div>
+              </li>
+            ))}
+            {RULES.map((r) => (
+              <li key={r.id}>
+                <Plate id={r.id} size={44} />
+                <div>
+                  <b>
+                    {r.name} <em>Handicap</em>
+                  </b>
+                  <p>{r.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {/* Nobody on a phone has any keys to press. */}
+      {tab === "play" && <p className="keys">Keys: Space sends or pauses · N sends early · F speed · 1 to =, A, S, D and H pick a card · Q to ], Z to V tricks · G swings a gate · K sends Bramble · Delete sells · Ctrl+Z undoes it · Esc lets go</p>}
+      <button className="big" onClick={onClose}>
+        Got it
+      </button>
+    </Sheet>
   );
 }

@@ -13,23 +13,20 @@ import { drawBirdPicture, drawRaiderPicture, raiderRoom } from "../render/pose";
 
 // Small still pictures of birds, raiders and yards, each on a canvas of its own.
 
-/** Pixels to a unit, so that they are sharp on any screen. */
-const SHARP = 3;
-
-/** A canvas that is painted when it appears, and again if anything in `deps` changes. */
-function usePicture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, deps: unknown[]) {
+/** A canvas that is painted when it appears, and again if `of` is something else, which is whatever it is a picture of. `sharp` is pixels to a unit, and `loose` is for one that is as big as the page wants it. */
+export function Drawing({ w, h, sharp = 3, of, className, loose, paint }: { w: number; h: number; sharp?: number; of?: string | number; className?: string; loose?: boolean; paint(ctx: CanvasRenderingContext2D): void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    canvas.width = w * SHARP;
-    canvas.height = h * SHARP;
-    ctx.setTransform(SHARP, 0, 0, SHARP, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    draw(ctx);
-  }, [w, h, ...deps]);
-  return ref;
+    // This wipes it clean as well.
+    canvas.width = w * sharp;
+    canvas.height = h * sharp;
+    ctx.scale(sharp, sharp);
+    paint(ctx);
+  }, [w, h, sharp, of]);
+  return <canvas ref={ref} className={className} width={w * sharp} height={h * sharp} style={loose ? undefined : { width: w, height: h }} aria-hidden="true" />;
 }
 
 interface Props<Kind> {
@@ -40,36 +37,32 @@ interface Props<Kind> {
 }
 
 export const BirdPicture = memo(function BirdPicture({ kind, w, h, className }: Props<FlockId>) {
-  const ref = usePicture(
-    w,
-    h,
-    (ctx) => {
-      const def = FLOCK[kind];
-      const rig = RIGS[def.breed];
-      const tall = (rig.tall ?? rig.hipY + rig.bodyUp + rig.headUp + rig.headR * (1.3 + def.look.comb * 0.5)) * def.size;
-      const wide = (rig.wide ?? rig.rx * 2 + (def.look.tail === "plume" ? 34 : 14) + rig.headR) * def.size;
-      const scale = Math.min((h - 6) / tall, (w - 4) / wide);
-      ctx.translate(w / 2 + (def.look.tail === "plume" ? 6 : -(rig.mid ?? 0)) * scale, h - 4);
-      drawBirdPicture(ctx, kind, scale);
-    },
-    [kind],
-  );
-  return <canvas ref={ref} className={className} style={{ width: w, height: h }} aria-hidden="true" />;
+  const paint = (ctx: CanvasRenderingContext2D) => {
+    const def = FLOCK[kind];
+    const rig = RIGS[def.breed];
+    const tall = (rig.tall ?? rig.hipY + rig.bodyUp + rig.headUp + rig.headR * (1.3 + def.look.comb * 0.5)) * def.size;
+    const wide = (rig.wide ?? rig.rx * 2 + (def.look.tail === "plume" ? 34 : 14) + rig.headR) * def.size;
+    const scale = Math.min((h - 6) / tall, (w - 4) / wide);
+    ctx.translate(w / 2 + (def.look.tail === "plume" ? 6 : -(rig.mid ?? 0)) * scale, h - 4);
+    drawBirdPicture(ctx, kind, scale);
+  };
+  return <Drawing w={w} h={h} of={kind} className={className} paint={paint} />;
 });
 export const RaiderPicture = memo(function RaiderPicture({ kind, w, h, className }: Props<RaiderId>) {
-  const ref = usePicture(
-    w,
-    h,
-    (ctx) => {
-      const room = raiderRoom(kind);
-      const scale = Math.min((w - 4) / (room.half * 2), (h - 4) / room.tall);
-      ctx.translate(w / 2, h - 3);
-      drawRaiderPicture(ctx, kind, scale);
-    },
-    [kind],
-  );
-  return <canvas ref={ref} className={className} style={{ width: w, height: h }} aria-hidden="true" />;
+  const paint = (ctx: CanvasRenderingContext2D) => {
+    const room = raiderRoom(kind);
+    const scale = Math.min((w - 4) / (room.half * 2), (h - 4) / room.tall);
+    ctx.translate(w / 2, h - 3);
+    drawRaiderPicture(ctx, kind, scale);
+  };
+  return <Drawing w={w} h={h} of={kind} className={className} paint={paint} />;
 });
+
+/** The card on the title of something that is not a yard. It is tall and narrow, so the picture is drawn smaller to get all of it in. */
+const CARD = { w: 270, h: 460 };
+export const CardPicture = ({ paint, sharp = 1.5 }: { paint(ctx: CanvasRenderingContext2D, w: number, h: number): void; sharp?: number }) => (
+  <Drawing {...CARD} sharp={sharp} loose className="way-picture" paint={(ctx) => paint(ctx, CARD.w, CARD.h)} />
+);
 
 /** Yards waiting to be painted. One of them takes as long as a frame or more, so they are done one at a time and the page does not wait for them. */
 const waiting: (() => void)[] = [];

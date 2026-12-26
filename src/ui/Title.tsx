@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { RuleId } from "../game/types";
 import { ROUNDS, YARDS } from "../game/yards";
 import { HowTo } from "./HowTo";
-import { Icon } from "./Icons";
+import { SoundButtons, SureButton } from "./Bits";
 import { useInstallPrompt } from "./install";
 import { Handicaps, Medal, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
-import type { Store } from "./store";
-import { useTwice } from "./useTwice";
-import { WAYS, type WayDef } from "./ways";
+import type { Change, Store } from "./store";
+import { WAYS, goingOn, type WayDef } from "./ways";
 
 interface Props {
   store: Store;
@@ -16,9 +14,7 @@ interface Props {
   onCarryOn(): void;
   /** Plays something that is not a yard. If there is one to go on with it is that one, unless it is to be a new one. */
   onWay(way: WayDef, again: boolean): void;
-  onRules(rules: RuleId[]): void;
-  onMute(): void;
-  onMusic(): void;
+  onStore: Change;
 }
 
 /** How far a yard has been held. */
@@ -30,7 +26,7 @@ let lately: number | undefined;
 let lastWay: WayDef | undefined;
 let half: "yards" | "ways" | undefined;
 
-export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusic }: Props) {
+export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
   const [how, setHow] = useState(false);
   const [picking, setPicking] = useState(false);
   const install = useInstallPrompt();
@@ -38,14 +34,14 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
   // To begin with: the yard that was being played, or else the first one not held yet.
   const [picked, setPicked] = useState(() => lately ?? game?.map ?? Math.max(0, store.won.indexOf(false)));
   const pick = (map: number) => setPicked((lately = map));
-  const [way, setWay] = useState(() => lastWay ?? WAYS.find((w) => w.going(store)) ?? WAYS[0]);
-  const [yards, setYards] = useState(() => (half ? half === "yards" : !!game || !way.going(store)));
+  const [way, setWay] = useState(() => lastWay ?? WAYS.find((w) => goingOn(w, store)) ?? WAYS[0]);
+  const [yards, setYards] = useState(() => (half ? half === "yards" : !!game || !goingOn(way, store)));
   const turn = (to: boolean) => {
     half = to ? "yards" : "ways";
     setYards(to);
   };
   const yard = YARDS[picked];
-  const again = useTwice(() => onWay(way, true));
+  const going = goingOn(way, store);
   // There are more yards than there is room for, so the strip begins where the picked one can be seen.
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -79,16 +75,7 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
           </button>
         </div>
         <div className="title-buttons">
-          <button
-            className={`round-btn${store.music && !store.muted ? "" : " off"}`}
-            onClick={onMusic}
-            aria-label={store.music && !store.muted ? "Music off" : "Music on"}
-          >
-            <Icon name="music" />
-          </button>
-          <button className="round-btn" onClick={onMute} aria-label={store.muted ? "Sound on" : "Sound off"}>
-            <Icon name={store.muted ? "mute" : "sound"} />
-          </button>
+          <SoundButtons store={store} onStore={onStore} />
         </div>
       </header>
       {yards ? (
@@ -142,13 +129,13 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
               <p>{way.line(store)}</p>
             </div>
             {way.extra?.(store)}
-            {way.going(store) && (
-              <button className={`big ${again.armed ? "lit" : "plain"}`} onClick={again.tap}>
-                {again.armed ? "Tap again" : "Start again"}
-              </button>
+            {going && (
+              <SureButton key={way.id} again="Tap again" onSure={() => onWay(way, true)}>
+                Start again
+              </SureButton>
             )}
-            <button className="big" onClick={() => onWay(way, false)} aria-label={`${way.going(store) ? "Go on with" : "Play"}: ${way.name}`}>
-              {way.going(store) ? "Go on" : "Play"}
+            <button className="big" onClick={() => onWay(way, false)} aria-label={`${going ? "Go on with" : "Play"}: ${way.name}`}>
+              {going ? "Go on" : "Play"}
             </button>
           </>
         )}
@@ -174,7 +161,7 @@ export function Title({ store, onPlay, onCarryOn, onWay, onRules, onMute, onMusi
           </button>
         )}
       </footer>
-      {picking && <Handicaps rules={store.rules} onRules={onRules} onClose={() => setPicking(false)} />}
+      {picking && <Handicaps rules={store.rules} onRules={(rules) => onStore(() => ({ rules }))} onClose={() => setPicking(false)} />}
       {how && <HowTo onClose={() => setHow(false)} />}
     </div>
   );

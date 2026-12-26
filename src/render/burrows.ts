@@ -100,7 +100,7 @@ export function drawBurrows(ctx: Ctx, g: Game, tick: number, now: number) {
 
 /** How far down a hole a ferret is, from 0 at the top to 1 out of sight, and whether it is the first one. Only at the very ends of the tunnel is there anything of her to see. */
 const TAIL = 26;
-export function dipOf(g: Game, r: Raider): { part: number; going: boolean } | null {
+function dipOf(g: Game, r: Raider): { part: number; going: boolean } | null {
   const burrow = burrowOf(g.map, r.lane);
   if (!burrow) return null;
   const gone = r.d - (burrow.lands - burrow.long);

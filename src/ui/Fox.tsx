@@ -8,26 +8,14 @@ import { Stars } from "./FoxBits";
 import { FoxNight } from "./FoxNight";
 import { Icon } from "./Icons";
 import { sound } from "./noises";
-import { YardPicture } from "./Pictures";
+import { CardPicture, YardPicture } from "./Pictures";
 import type { Store } from "./store";
 import type { WayProps } from "./ways";
 
 // "Be the fox": its card on the title, and the page a yard is picked on. The night itself is in FoxNight.tsx.
 
-/** The card is tall and narrow, so the picture is drawn smaller to get all of it in. */
-const CARD = { w: 270, h: 460, sharp: 1.5 };
-
 /** For its card on the title. */
-export function FoxPicture() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(CARD.sharp, 0, 0, CARD.sharp, 0, 0);
-    paintFoxCard(ctx, CARD.w, CARD.h);
-  }, []);
-  return <canvas ref={ref} className="way-picture" width={CARD.w * CARD.sharp} height={CARD.h * CARD.sharp} aria-hidden="true" />;
-}
+export const FoxPicture = () => <CardPicture paint={paintFoxCard} />;
 
 const starsIn = ({ stolen }: Store): number => stolen.reduce((sum, eggs, map) => sum + (YARDS[map] ? starsFor(map, eggs) : 0), 0);
 

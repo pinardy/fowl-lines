@@ -2,7 +2,7 @@ import "./styles/index.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
-import { live, readStore, slotOf } from "./ui/store";
+import { SLOTS, live, readStore, slotOf } from "./ui/store";
 
 // Offline support when served from a real origin. On a single-file preview there is no sw.js, and some
 // frames refuse service workers outright; either way the game carries on without one.
@@ -20,7 +20,8 @@ function start(kept: unknown) {
   // What the browser has stored, with the game the host kept across a reload, if it kept one.
   const stored = readStore();
   const handed = kept && typeof kept === "object" && "best" in kept ? readStore(kept) : null;
-  const first = handed ? { ...stored, game: handed.game ?? stored.game, away: handed.away ?? stored.away, open: handed.open ?? stored.open, parade: handed.parade ?? stored.parade } : stored;
+  const first = { ...stored };
+  if (handed) for (const slot of SLOTS) first[slot] = handed[slot] ?? stored[slot];
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <App first={first} />

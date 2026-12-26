@@ -10,10 +10,9 @@ import { revive } from "./revive";
 import { HZ } from "./rounds";
 import { NOTICED, STOP, USED_TO, getUsedToHim, hasMagpie, isGrass, newScarecrow, placeOf, standing, startOf, stopsBy } from "./scarecrow";
 import { newSeason, nextLeg } from "./season";
-import { bare, bring, copy, put, rich, round, run, saved } from "./testing";
+import { bare, bring, copy, put, rich, round, run, saved, yardOf } from "./testing";
 import { YARDS, nearestLane, pathOf, pointAt } from "./yards";
 
-const yardOf = (name: string) => YARDS.findIndex((yard) => yard.name === name);
 const MEADOW = yardOf("Long Meadow");
 const WINTER = yardOf("Winter Yard");
 const FORD = yardOf("The Ford");

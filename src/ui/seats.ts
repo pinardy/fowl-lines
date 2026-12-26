@@ -18,7 +18,7 @@ const TALL = 60;
 /** From the top of one to the top of the next. */
 const APART = 64.5;
 /** There is room on the hedge, below the pause button, for as many as there are keys from Q to P. */
-export const ON_HEDGE = 10;
+const ON_HEDGE = 10;
 const HEDGE = { left: 960, top: 72, width: 76 };
 /** The others are down the henhouse wall: three in the corner above where the door is in any yard, and the last at the foot of it, below them all. */
 const WALL = { left: 1, width: 60, tops: [3, 65, 127, 656] };

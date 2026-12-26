@@ -15,9 +15,9 @@ import { cartLane, setPieceOf } from "./setpieces";
 import { CROUCH, springTo } from "./queenie";
 import { isAloft, isFlying, onFoot, progress } from "./state";
 import { ROUNDS, YARDS, footOf, pathOf, toHenhouse } from "./yards";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 
-const BARN = YARDS.findIndex((yard) => yard.name === "The Barn");
+const BARN = yardOf("The Barn");
 const LOFT = YARDS[BARN].loft!;
 const barn = (): Game => round(rich(BARN));
 const CLIMBERS: RaiderId[] = ["weasel", "stoat", "raccoon", "ratking", "magpie", "hawk", "rook", "cuckoo"];

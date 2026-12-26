@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Game, GameEvent, Raider } from "./types";
+import type { Game, Raider } from "./types";
 import { pickTarget } from "./aim";
 import { setAim } from "./birds";
 import { blast, crow, hurt, shove } from "./blows";
@@ -8,9 +8,8 @@ import { newGame } from "./fresh";
 import { plightOf } from "./plight";
 import { kindsIn } from "./rounds";
 import { ROUNDS, YARDS } from "./yards";
-import { bring, copy, put, rich, round, run, saved } from "./testing";
+import { bring, copy, names, put, rich, round, run, saved } from "./testing";
 
-const names = (all: readonly GameEvent[]) => all.map((e) => e.t);
 const near = (n: number) => ({ air: true, under: true, from: n });
 
 /** A yard with a round on and a hedgehog in it, who can take a good deal. */

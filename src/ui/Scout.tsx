@@ -4,7 +4,8 @@ import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { calledOut } from "../game/rush";
 import type { Warning } from "../game/scout";
-import { Corn, Icon } from "./Icons";
+import { CloseButton } from "./Bits";
+import { Corn } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
 interface Props {
@@ -60,9 +61,7 @@ export function Scout({ warnings, costOf, afford, holding, rush, onRead, onPress
               </div>
             )}
           </div>
-          <button className="round-btn small" onClick={() => onRead(w)} aria-label={`Put away the warning about the ${RAIDERS[w.kind].name}`}>
-            <Icon name="close" size={18} />
-          </button>
+          <CloseButton onClose={() => onRead(w)} says={`Put away the warning about the ${RAIDERS[w.kind].name}`} />
         </article>
       ))}
       {holding && <p className="hold">{rush ? "They are waiting for you." : "The next round is waiting for you."} Press Send them when you are ready.</p>}

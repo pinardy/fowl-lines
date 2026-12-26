@@ -38,7 +38,7 @@ const SHORT_BREATHER = 6;
 export const HEAVY = 0.4;
 const BIG = 20;
 /** The share of his pace a boss keeps while he looks at her. */
-export const LOOKS = 0.5;
+const LOOKS = 0.5;
 /** How far anybody can be herded before each time does less than the last. */
 const TIRED_OF_IT = 260;
 

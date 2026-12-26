@@ -13,7 +13,7 @@ import { firstRound } from "./scout";
 import { progress } from "./state";
 import { useAbility } from "./tricks";
 import { PATH_HALF, ROUNDS, YARDS, nearestOn, pathOf, pathsOf, pointAt } from "./yards";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 
 const MAP = YARDS.findIndex((yard) => yard.gate);
 const { at, meets } = forkOf(MAP)!;
@@ -67,7 +67,7 @@ describe("a path that forks", () => {
     expect(isAlong(MAP, LONG, on(SHORT, 700))).toBe(false);
     expect(isAlong(MAP, LONG, on(SHORT, short.length - 10))).toBe(true);
     // Two paths that only end together are two paths.
-    const gaps = YARDS.findIndex((y) => y.name === "Two Gaps");
+    const gaps = yardOf("Two Gaps");
     expect(forkOf(gaps)).toBeNull();
     expect(waysIn(gaps)).toBe(2);
     expect(between(gaps, on(0, 1400), on(1, 1410))).toBeNaN();

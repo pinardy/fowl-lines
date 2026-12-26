@@ -37,7 +37,7 @@ const WATER: readonly (readonly [out: number, fill: string])[] = [
 /** How wide the sand is where nobody lands. */
 const RIM = 12;
 
-export function traceShore(ctx: Ctx, map: number) {
+function traceShore(ctx: Ctx, map: number) {
   const { xs, ys, n } = shoreOf(map)!;
   ctx.beginPath();
   ctx.moveTo(xs[0], ys[0]);

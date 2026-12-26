@@ -11,9 +11,9 @@ import { RAIDERS } from "./raiders";
 import { revive } from "./revive";
 import { HZ } from "./rounds";
 import { BIRD_ROOM, BOUNDS, YARDS, pathOf, pathsOf, pointAt } from "./yards";
-import { rich } from "./testing";
+import { rich, yardOf } from "./testing";
 
-const WINTER = YARDS.findIndex((yard) => yard.name === "Winter Yard");
+const WINTER = yardOf("Winter Yard");
 const { ice, snow } = YARDS[WINTER].frost!;
 const [ICY] = [...ice].sort((a, b) => b.to - b.from - (a.to - a.from));
 const [DRIFT] = [...snow].sort((a, b) => b.to - b.from - (a.to - a.from));

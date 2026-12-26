@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import type { Game, PerkId } from "../game/types";
 import { perkOf } from "../game/perks";
+import { Sheet } from "./Bits";
 
 // The stall on market day, and the things that have been bought there.
 
@@ -212,27 +213,25 @@ function PerkIcon({ id, size }: { id: PerkId; size?: number }) {
 export function MarketSheet({ g, onPick, onAside }: { g: Game; onPick(id: PerkId): void; onAside(): void }) {
   const opened = useRef(performance.now());
   return (
-    <div className="sheet-back market">
-      <div className="sheet" role="dialog" aria-label="Market day">
-        <h2>Market day</h2>
-        <p>Pick one to keep for the rest of this game.</p>
-        <div className="stall">
-          {g.offer.map((id) => {
-            const { name, text } = perkOf(id);
-            return (
-              <button key={id} onClick={() => performance.now() - opened.current >= SETTLE && onPick(id)}>
-                <PerkIcon id={id} />
-                <b>{name}</b>
-                <span>{text}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button className="big plain" onClick={onAside}>
-          Look at the yard first
-        </button>
+    <Sheet says="Market day" behind="market">
+      <h2>Market day</h2>
+      <p>Pick one to keep for the rest of this game.</p>
+      <div className="stall">
+        {g.offer.map((id) => {
+          const { name, text } = perkOf(id);
+          return (
+            <button key={id} onClick={() => performance.now() - opened.current >= SETTLE && onPick(id)}>
+              <PerkIcon id={id} />
+              <b>{name}</b>
+              <span>{text}</span>
+            </button>
+          );
+        })}
       </div>
-    </div>
+      <button className="big plain" onClick={onAside}>
+        Look at the yard first
+      </button>
+    </Sheet>
   );
 }
 

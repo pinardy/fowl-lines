@@ -33,7 +33,7 @@ export interface Chord {
   tones: number[];
 }
 
-export interface Section {
+interface Section {
   /** Two to a bar. */
   chords: Chord[];
   /** The tune, and what answers it. One entry for each eighth. */

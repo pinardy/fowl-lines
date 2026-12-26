@@ -1,33 +1,31 @@
-import { useEffect, useReducer, useRef, useState, type ReactNode } from "react";
-import type { FlockId, GameEvent } from "../game/types";
-import { canMove, setAim, upgrade } from "../game/birds";
+import { useState, type ReactNode } from "react";
+import type { FlockId } from "../game/types";
 import { gotIn, holderOf, ownOf, type Duel } from "../game/duel";
 import { himOrHer } from "../game/flock";
 import { nameOf } from "../game/fox";
-import { inDark, onBale } from "../game/ground";
 import { canBuy, pricesIn } from "../game/market";
-import { onBank } from "../game/river";
 import { birdOf } from "../game/state";
 import { YARDS } from "../game/yards";
-import { startMusic } from "../audio/music";
-import { setMuted, unlockAudio } from "../audio/sounds";
-import { Particles } from "../render/particles";
+import { unlockAudio } from "../audio/sounds";
 import { HIM } from "../render/scarecrow";
 import { BirdPanel } from "./BirdPanel";
+import { MenuButton, SoundButtons } from "./Bits";
 import { FIRE } from "./Brazier";
 import { CornChip } from "./CornChip";
-import { Flag, MenuButton, NAMES, Phone, Score, colourOf } from "./DuelBits";
+import { Flag, NAMES, Phone, Score, colourOf } from "./DuelBits";
 import { hintFor } from "./hints";
-import { Egg, Icon } from "./Icons";
+import { Egg } from "./Icons";
 import { hear, sound } from "./noises";
 import { RaiderPicture } from "./Pictures";
 import { STRAWMAN, ScarecrowPanel } from "./Scarecrow";
 import { Shop, affordable, crowded } from "./Shop";
 import type { Change, Store } from "./store";
 import { UndoButton, useUndo } from "./Undo";
+import { useDeeds, useFlock } from "./useFlock";
 import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
 import { useLoop } from "./useLoop";
+import { useMusic } from "./usePace";
 
 // A player's own flock, while the other is not raiding it. It is an ordinary yard between two rounds, but for the button that
 // sends the next one, which hands over the phone instead.
@@ -51,16 +49,11 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
   const side = holderOf(d);
   const n = ownOf(d);
   const { g } = n;
-  const game = useRef(g);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const particles = useRef(new Particles());
-  const [, redraw] = useReducer((k) => k + 1, 0);
-  const [selected, setSelected] = useState(0);
+  const flock = useFlock(g);
+  const { game, canvas, particles, redraw, selected, setSelected, letBe, trying, setTrying, onTap } = flock;
   const [hovered, setHovered] = useState<FlockId | null>(null);
-  const [trying, setTrying] = useState<number | null>(null);
   /** What happened in the raid has been read, or at any rate something has been done since. */
   const [read, setRead] = useState(false);
-  const { gone, sellAny, undo } = useUndo(g);
   const { placing, moving, pointer, hold, pickUp, pressCard, onYard } = useHand({
     game,
     particles,
@@ -70,29 +63,16 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
       setRead(true);
     },
     onTap(id) {
-      if (id && id !== selected) sound("tap");
       if (id) setRead(true);
-      setSelected(birdOf(g, id) || id === HIM ? id : 0);
+      onTap(id);
     },
     onChange: redraw,
   });
-  useLoop({ game, canvas, particles, pointer, sheet: paused ? "pause" : null, frozen: false, speed: 1, selected, placing, moving, trying, onEvent: (e: GameEvent) => hear(e), onChange: redraw });
-  useEffect(() => setMuted(store.muted), [store.muted]);
-  useEffect(() => startMusic(YARDS[g.map].time), [g.map]);
+  const { gone, sell, undo } = useUndo(flock, !!placing);
+  const { doTrick } = useDeeds(flock);
+  useLoop({ game, canvas, particles, pointer, sheet: paused ? "pause" : null, frozen: false, speed: 1, selected, placing, moving, trying, onEvent: hear, onChange: redraw });
+  useMusic(YARDS[g.map].time);
 
-  const sellBird = (id: number) => {
-    if (!sellAny(id)) return;
-    sound("crate");
-    setSelected(0);
-    redraw();
-  };
-  const undoSale = () => {
-    const back = undo();
-    if (!back) return;
-    sound("pick");
-    if (!selected && !placing) setSelected(back.id);
-    redraw();
-  };
   const done = () => {
     if (g.towers.length) onDone();
     else sound("tick");
@@ -105,15 +85,9 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
       else if (selected) setSelected(0);
       else onMenu(true);
     },
-    onGo() {},
-    onNext() {},
-    onFaster() {},
-    onSell: () => selected && sellBird(selected),
-    onUndo: undoSale,
-    onBrazier() {},
-    onGate() {},
+    onSell: () => selected && sell(selected),
+    onUndo: undo,
     onCard: (kind) => kind !== NOT_HERE && canBuy(g, kind) && hold(placing === kind ? null : kind),
-    onTrick() {},
   });
 
   const chosen = birdOf(g, selected);
@@ -135,7 +109,6 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
               ? "Tap a bird to upgrade or move her."
               : "Pick a bird, then put her down beside the path.";
   const thieves = gotIn(n);
-  const music = store.music && !store.muted;
   return (
     <div className={`game duel ${colourOf(side)}`}>
       <canvas ref={canvas} className={`field${placing ? " carrying" : ""}`} {...onYard} />
@@ -145,12 +118,7 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
         {d.turn > 0 && <Score d={d} now={side} size={28} />}
       </div>
       <div className="hud right">
-        <button className={`round-btn${music ? "" : " off"}`} onClick={() => onStore((s) => (s.muted ? { muted: false, music: true } : { music: !s.music }))} aria-label={music ? "Music off" : "Music on"}>
-          <Icon name="music" />
-        </button>
-        <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
-          <Icon name={store.muted ? "mute" : "sound"} />
-        </button>
+        <SoundButtons store={store} onStore={onStore} />
         <MenuButton onMenu={() => onMenu(true)} />
       </div>
       {hint && <div className="hint">{hint}</div>}
@@ -169,36 +137,22 @@ export function DuelGuard({ d, store, onStore, paused, onMenu, onDone, sheet }: 
           )}
         </div>
       )}
-      {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undoSale} />}
+      {gone && !placing && <UndoButton map={g.map} gone={gone} onUndo={undo} />}
       <aside className={`side${chosen || straw ? " picked" : ""}`}>
         {chosen ? (
           <BirdPanel
             g={g}
             t={chosen}
-            dark={inDark(g, chosen)}
-            hay={onBale(g.map, chosen)}
-            bank={onBank(g.map, chosen)}
-            corn={g.corn}
-            keeps={false}
-            onClose={() => setSelected(0)}
+            onClose={letBe}
             onPick={setSelected}
-            onUpgrade={(id, path) => {
-              if (!upgrade(g, id, path)) sound("tick");
-              redraw();
-            }}
             onTry={setTrying}
-            onAim={(id, aim) => {
-              sound("tick");
-              setAim(g, id, aim);
-              redraw();
-            }}
-            onSell={sellBird}
-            onMove={canMove(g, chosen) ? pickUp : undefined}
-            onTrick={() => sound("tick")}
-            onSit={() => {}}
+            onChange={redraw}
+            onSell={sell}
+            onMove={pickUp}
+            onTrick={doTrick}
           />
         ) : straw ? (
-          <ScarecrowPanel g={g} him={straw} onClose={() => setSelected(0)} onMove={() => hold(STRAWMAN)} />
+          <ScarecrowPanel g={g} him={straw} onClose={letBe} onMove={() => hold(STRAWMAN)} />
         ) : (
           <Shop prices={pricesIn(g)} afford={affordable(g) & ~full} full={full} placing={kind} onPress={pressCard} onHover={setHovered} without={NOT_HERE} />
         )}

@@ -1,41 +1,41 @@
 import type { ReactNode } from "react";
+import type { Game } from "../game/types";
 import { DuelPicture, DuelScreen, duelLine } from "./Duel";
-import { FieldPicture, FieldScreen, fieldLine } from "./Field";
+import { FieldPicture, fieldLine } from "./Field";
 import { FoxPicture, FoxScreen, foxLine } from "./Fox";
 import { Plates } from "./Medals";
 import { PuzzlePicture, PuzzleScreen, puzzleLine, puzzleMark } from "./Puzzles";
-import { RushPicture, RushScreen, rushLine } from "./Rush";
+import { RushPicture, rushLine } from "./Rush";
 import { SeasonPicture, seasonLine } from "./Season";
-import type { Change, Store } from "./store";
+import { PLAYS, type Change, type Play, type Store } from "./store";
 
-// What there is to play besides holding a yard, for the other half of the title. Each has its own file: its picture, a line
-// to say how far it has got, and the screen it is played on.
-
-export type WayId = "season" | "puzzle" | "fox" | "field" | "rush" | "duel";
+// What there is to play besides holding a yard, for the other half of the title. Each has its own file, with its picture and
+// a line to say how far it has got. Some are played like any yard, and kept like one (see PLAYS in store.ts). The rest have a
+// screen of their own.
 
 export interface WayProps {
   store: Store;
   onStore: Change;
   onQuit(): void;
-  /** It is to be a new one, though there is one to go on with. */
-  again: boolean;
 }
 
 export interface WayDef {
-  id: WayId;
+  id: "season" | "puzzle" | "fox" | "field" | "rush" | "duel";
   name: string;
   Picture(): ReactNode;
   /** One short line: how far it has got, or what it is. */
   line(store: Store): string;
   /** What goes in the corner of its picture: that it has been done, or a number, or nothing. */
   mark(store: Store): boolean | number;
-  /** Whether there is one to go on with. */
-  going(store: Store): boolean;
   /** Anything else for its card. */
   extra?(store: Store): ReactNode;
-  /** What it is played on. A season has none, as it is played like any yard. */
+  /** What it is played as, or else what it is played on. */
+  play?: Play;
   Screen?(props: WayProps): ReactNode;
 }
+
+/** The one there is to go on with, if there is one. */
+export const goingOn = ({ play }: WayDef, store: Store): Game | null => (play ? store[play.slot] : null);
 
 export const WAYS: readonly WayDef[] = [
   {
@@ -44,12 +44,12 @@ export const WAYS: readonly WayDef[] = [
     Picture: SeasonPicture,
     line: seasonLine,
     mark: ({ season }) => season.won || season.best,
-    going: ({ away }) => !!away,
     extra: ({ season }) => season.ruled.length > 0 && <Plates rules={season.ruled} says="Won with" />,
+    play: PLAYS.season,
   },
-  { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, going: () => false, Screen: PuzzleScreen },
-  { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, going: () => false, Screen: FoxScreen },
-  { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, going: ({ open }) => !!open, Screen: FieldScreen },
-  { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, going: ({ parade }) => !!parade, Screen: RushScreen },
-  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, going: () => false, Screen: DuelScreen },
+  { id: "puzzle", name: "Puzzles", Picture: PuzzlePicture, line: puzzleLine, mark: puzzleMark, Screen: PuzzleScreen },
+  { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, Screen: FoxScreen },
+  { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, play: PLAYS.field },
+  { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, play: PLAYS.rush },
+  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, Screen: DuelScreen },
 ];

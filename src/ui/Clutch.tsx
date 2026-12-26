@@ -1,8 +1,9 @@
-import { useEffect, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { Bird, FlockId, Game, Point } from "../game/types";
 import { FLOCK, himOrHer } from "../game/flock";
 import { SIT_FOR, canSit } from "../game/hatch";
 import { BirdPicture } from "./Pictures";
+import { useAfter } from "./useAfter";
 
 // What there is to see of an egg being hatched, but for the nest in the yard: the button in a hen's panel, how far she has
 // got with it, and whoever comes out. And the stars of a bird who has seen a good many raiders off (see game/hands.ts).
@@ -65,10 +66,7 @@ const between = (v: number, least: number, most: number) => Math.max(least, Math
 
 /** Over the nest: the newcomer, who pops out of the shell and then goes off to wait in the shop. */
 export function Hatched({ who, onDone }: { who: Newcomer; onDone(): void }) {
-  useEffect(() => {
-    const timer = window.setTimeout(onDone, HELLO);
-    return () => window.clearTimeout(timer);
-  }, [who, onDone]);
+  useAfter(who, HELLO, onDone);
   const x = between(who.x, 170, 820);
   const y = between(who.y, 250, 640);
   return (
