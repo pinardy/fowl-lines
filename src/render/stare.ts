@@ -106,4 +106,4 @@ export const aweSprite = (): Sprite =>
   });
 
 /** Whether there is a mark over this raider, for being easier to hurt. It blinks as that wears off, unless nothing is to move. */
-export const isMarked = (g: Game, r: Raider): boolean => isAwed(g, r) && (calm.matches || r.aweUntil - g.tick > 36 || (r.aweUntil - g.tick) % 18 < 11);
+export const isMarked = (g: Game, r: Raider): boolean => isAwed(g, r) && (calm.matches || r.aweUntil - g.tick > 60 || (r.aweUntil - g.tick) % 30 < 18);
