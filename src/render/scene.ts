@@ -19,7 +19,7 @@ import { POST } from "../game/sorties";
 import { isDiving } from "../game/sea";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { isRiding } from "../game/stoker";
-import { isStormy } from "../game/storm";
+import { isBrewing, isStormy } from "../game/storm";
 import { needsSight } from "../game/trees";
 import { ringAt } from "../game/wind";
 import { hostOf } from "../game/wren";
@@ -582,8 +582,9 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   const him = straw?.show ? straw : straw || view.selected === HIM ? g.scarecrow : null;
   if (him) {
     const ok = !straw?.show || straw.ok;
-    drawStormRing(ctx, g, him, true, ok, tick);
-    drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
+    // Before a storm it is how far the lightning goes that matters.
+    if (isBrewing(g)) drawStormRing(ctx, g, him, true, ok, tick);
+    else drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
     if (ok) drawStops(ctx, g, him);
   } else if (g.scarecrow && isStormy(g)) drawStormRing(ctx, g, g.scarecrow, false, true, tick);
   if (ghost?.show) {

@@ -3,7 +3,7 @@ import { feels } from "../game/lightning";
 import { isOn } from "../game/overlap";
 import { inFlood } from "../game/river";
 import { onRails } from "../game/railway";
-import { FADES, RING, dread, isBrewing, isStormy, lastBolt } from "../game/storm";
+import { FADES, RING, dread, isStormy, lastBolt } from "../game/storm";
 import { isOnWing } from "../game/state";
 import { WAYS, windOf } from "../game/wind";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, isAir, isLoft, pathOf, pathsOf, pointAt } from "../game/yards";
@@ -73,7 +73,6 @@ export function paintStorm(ctx: Ctx, map: number) {
 
 /** How far the lightning reaches from him, with the path that is in it lit up if where he stands is being thought about. */
 export function drawStormRing(ctx: Ctx, g: Game, him: Point, picked: boolean, ok: boolean, tick: number) {
-  if (!isBrewing(g)) return;
   const near = dread(g);
   ctx.save();
   ctx.beginPath();
@@ -171,8 +170,10 @@ const TIPS: readonly (readonly [x: number, y: number])[] = [
 
 /** The light goes, and he begins to glow. */
 function drawDread(ctx: Ctx, g: Game, near: number, tick: number) {
-  ctx.fillStyle = `rgba(12,14,44,${0.24 * near})`;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  if (!calm.matches) {
+    ctx.fillStyle = `rgba(12,14,44,${0.24 * near})`;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  }
   const him = g.scarecrow;
   if (!him) return;
   TIPS.forEach(([x, y], i) => {
@@ -251,7 +252,7 @@ function drawSinged(ctx: Ctx, g: Game, him: Point, tick: number) {
     const tall = raiderHeight(r.kind) * RAIDER_SCALE;
     return { y: r.y - tall * 0.5 - (isOnWing(g, r) ? 30 : 0), half: Math.max(12, tall * 0.55) };
   };
-  ctx.fillStyle = "rgba(255,229,138,0.3)";
+  ctx.fillStyle = "rgba(255,229,138,0.26)";
   ctx.beginPath();
   for (const r of hit) {
     const { y, half } = bodyOf(r);
@@ -262,7 +263,8 @@ function drawSinged(ctx: Ctx, g: Game, him: Point, tick: number) {
   ctx.beginPath();
   for (const r of hit) {
     const { y, half } = bodyOf(r);
-    for (let i = 0; i < 3; i++) {
+    // Fewer each when there is a crowd, or there would be nothing else to see.
+    for (let i = 0; i < (hit.length > 8 ? 1 : 3); i++) {
       const a = (r.id * 1.3 + t * 2.1 + i * 2.1) % TURN;
       const x = r.x + Math.cos(a) * half * 1.35;
       const at = y + Math.sin(a) * half * 1.1;
@@ -274,10 +276,10 @@ function drawSinged(ctx: Ctx, g: Game, him: Point, tick: number) {
   }
   ctx.lineJoin = "round";
   ctx.strokeStyle = STRAW;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.4;
   ctx.stroke();
   ctx.strokeStyle = PALE;
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 }
 
