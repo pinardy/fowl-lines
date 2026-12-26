@@ -646,32 +646,32 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     ground: "grass",
     shot: null,
     tip: "Raiders stop to stare at his tail, and are easier to hurt.",
-    blurb: "A peacock. Throws nothing. Raiders stop to stare at his tail, and take 30% more damage from everybody else.",
+    blurb: "A peacock. Throws nothing. Raiders stop to stare at his tail, and take 40% more damage from everybody else.",
     colors: { body: "#2f6fb5", belly: "#1f8a86", wing: "#d8b98a", comb: "#24508c", beak: "#e9dcc0", leg: "#b39a86", tail: "#2f8f63", eye: INK },
     look: { comb: 0, wattle: 0, tail: "none" },
-    base: { range: 125, every: 7, stare: 1.4, awe: 0.3, linger: 2 },
+    base: { range: 135, every: 6, stare: 1.8, awe: 0.4, linger: 4 },
     paths: [
       [
         step("Long train", 130, "+30% range.", (s) => {
           s.range *= 1.3;
         }),
-        step("All eyes on him", 340, "Raiders stare for 2.4 seconds instead of 1.4.", (s) => {
-          s.stare += 1;
+        step("All eyes on him", 340, "Raiders stare for 3 seconds instead of 1.8.", (s) => {
+          s.stare = 3;
         }),
-        step("Starry-eyed", 1700, "They walk on in a daze: half speed for 4 seconds, and still easy to hurt.", (s) => {
-          s.daze = 4;
+        step("Starry-eyed", 1700, "They walk on in a daze: half speed for 5 seconds, and still easy to hurt.", (s) => {
+          s.daze = 5;
         }),
       ],
       [
-        step("Bright eyes", 150, "45% more damage instead of 30%.", (s) => {
-          s.awe = 0.45;
+        step("Bright eyes", 150, "60% more damage instead of 40%.", (s) => {
+          s.awe = 0.6;
         }),
-        step("Dazzling", 380, "65% more damage instead of 45%, for 1 second longer.", (s) => {
-          s.awe = 0.65;
-          s.linger += 1;
+        step("Dazzling", 380, "90% more damage instead of 60%, for 2 seconds longer.", (s) => {
+          s.awe = 0.9;
+          s.linger += 2;
         }),
-        step("Showstopper", 1900, "Double damage instead of 65% more, and to bosses too.", (s) => {
-          s.awe = 1;
+        step("Showstopper", 1900, "2.5 times the damage, and to bosses too.", (s) => {
+          s.awe = 1.5;
           s.regal = 1;
         }),
       ],

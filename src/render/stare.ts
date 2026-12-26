@@ -51,7 +51,7 @@ export function percyPose(base: Pose, b: Bird, tick: number): Pose {
 }
 
 /** Where each raider's eye is, as it is drawn in critters.ts and the files beside it, and how big to make it. The bosses do not stop to look. */
-const EYES: Partial<Record<RaiderId, readonly [x: number, y: number, r: number]>> = {
+export const EYES: Partial<Record<RaiderId, readonly [x: number, y: number, r: number]>> = {
   fox: [13.6, -14.4, 2.9],
   bucket: [13.8, -13.8, 2.9],
   weasel: [16, -10.8, 2.6],
