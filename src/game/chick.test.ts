@@ -9,13 +9,16 @@ import { LONG, SHORT } from "./fork";
 import { underfoot } from "./frost";
 import { swing } from "./gate";
 import { sit } from "./hatch";
-import { fenceBetween } from "./openfield";
+import { putThing, takeUp } from "./kit";
+import { fenceBetween, postAt } from "./openfield";
 import { LAMPS, crossingsOf, dueAt } from "./railway";
 import { revive } from "./revive";
 import { fordsOf, isWading } from "./river";
 import { HZ, queueFor } from "./rounds";
 import { nextLeg, routeOf } from "./season";
 import { HEAD_START, cartLane, setPieceOf } from "./setpieces";
+import { OPEN_WAY, SHUT_WAY } from "./twoways";
+import { swingWicket } from "./wicket";
 import { YARDS, nearestLane, pathOf, pointAt } from "./yards";
 import { copy, names, put, run, saved, until, upTo, yardOf } from "./testing";
 
@@ -227,6 +230,30 @@ describe("on her way", () => {
     const c = g.chick!;
     expect(Math.hypot(c.x - x, c.y - y)).toBeLessThan(nearestLane(g.map, x, y).gap + 5);
     expect(nearestLane(g.map, c.x, c.y).gap).toBeLessThan(2);
+    until(g, () => !g.chick);
+    expect(g.gift).toBe(JOINS);
+  });
+});
+
+describe("a gate in the open field", () => {
+  it("turns her round like anybody else, and can be taken away with her still on the path", () => {
+    const g: Game = { ...newField(), round: 15, sent: 15, scarecrow: null };
+    expect(setFences(g, [0, 1, 2, 3].map((row) => fenceBetween([5, row], [5, row + 1])), true)).toBe(true);
+    const [a, b] = [postAt([5, 1]), postAt([5, 2])];
+    expect(putThing(g, "gate", { x: a.x, y: (a.y + b.y) / 2 })).toBe(true);
+    if (!g.wicket.open) expect(swingWicket(g)).toBe(true);
+    sendRound(g);
+    step(g);
+    expect(g.chick!.lane).toBe(OPEN_WAY);
+    expect(swingWicket(g)).toBe(true);
+    step(g);
+    expect(g.chick!.lane).toBe(SHUT_WAY);
+    g.queue = [];
+    step(g);
+    expect(swingWicket(g)).toBe(true);
+    run(g, 5);
+    expect(g.chick!.lane).toBe(OPEN_WAY);
+    expect(takeUp(g, g.kit[0])).toBe(true);
     until(g, () => !g.chick);
     expect(g.gift).toBe(JOINS);
   });
