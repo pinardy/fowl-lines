@@ -77,7 +77,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (g.round === 0 && g.phase === "build")
     return g.towers.length ? "Press Send them when you are ready. Tap a chicken to upgrade her." : `Pick a chicken on the right, then put her down beside the path. ${YARDS[g.map].tip ?? ""}`;
   if (!gilded && !busy && g.round > 0 && goldIs(g) === "home") return `Your golden egg pays ${halved(g, GOLD_PAYS)} corn a round, until a thief gets it.`;
-  if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over your fences.";
+  if (g.way === "field" && g.round === 3 && !busy) return "Magpies next. What flies goes straight over the fences.";
   const stolen = busy && eggsOut(g);
   const lastEgg = stolen && g.eggs <= 0;
   if (busy && cryFor(g) && !lastEgg) return cryFor(g);

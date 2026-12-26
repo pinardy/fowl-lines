@@ -44,9 +44,13 @@ export function Stage({ children }: { children: ReactNode }) {
   const [kind, setKind] = useState("");
   useEffect(() => {
     const el = frame.current!;
+    let was = { width: 0, height: 0 };
     const measure = () => {
       const box = el.getBoundingClientRect();
       if (!box.width || !box.height) return;
+      // A keyboard that takes the page's room, and does not go over it, would leave the stage too small to read what is typed.
+      if (box.width === was.width && box.height < was.height && document.activeElement?.tagName === "TEXTAREA") return;
+      was = box;
       const turned = box.height > box.width * 1.05;
       const long = turned ? box.height : box.width;
       const short = turned ? box.width : box.height;

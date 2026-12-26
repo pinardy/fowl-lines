@@ -847,6 +847,8 @@ export interface Game {
   hay: number[];
   /** Hector's pumpkins, while they roll. */
   pumpkins: Pumpkin[];
+  /** This is a field that a friend laid out (see swap.ts), and how many rounds they held of it. */
+  rival: { round: number } | null;
   events: GameEvent[];
 }
 

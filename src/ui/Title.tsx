@@ -1,3 +1,4 @@
+import type { Game } from "../game/types";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ROUNDS, YARDS } from "../game/yards";
 import { HowTo } from "./HowTo";
@@ -6,6 +7,7 @@ import { useInstallPrompt } from "./install";
 import { Handicaps, Medal, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
 import type { Change, Store } from "./store";
+import { CodeSheet, SendSheet, type Swapping } from "./Swap";
 import { WAYS, goingOn, type WayDef } from "./ways";
 
 interface Props {
@@ -15,6 +17,10 @@ interface Props {
   /** Plays something that is not a yard. If there is one to go on with it is that one, unless it is to be a new one. */
   onWay(way: WayDef, again: boolean): void;
   onStore: Change;
+  /** Plays a friend's field. What the page was opened with, if that was one, is `sent`, until it has been seen to. */
+  onVisit(g: Game): void;
+  sent: string;
+  onSeen(): void;
 }
 
 /** How far a yard has been held. */
@@ -26,9 +32,10 @@ let lately: number | undefined;
 let lastWay: WayDef | undefined;
 let half: "yards" | "ways" | undefined;
 
-export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
+export function Title({ store, onPlay, onCarryOn, onWay, onStore, onVisit, sent, onSeen }: Props) {
   const [how, setHow] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [swapping, setSwapping] = useState<Swapping | null>(null);
   const install = useInstallPrompt();
   const game = store.game;
   // To begin with: the yard that was being played, or else the first one not held yet.
@@ -128,7 +135,7 @@ export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
               <h2>{way.name}</h2>
               <p>{way.line(store)}</p>
             </div>
-            {way.extra?.(store)}
+            {way.extra?.(store, setSwapping)}
             {going && (
               <SureButton key={way.id} again="Tap again" onSure={() => onWay(way, true)}>
                 Start again
@@ -162,6 +169,24 @@ export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
         )}
       </footer>
       {picking && <Handicaps rules={store.rules} onRules={(rules) => onStore(() => ({ rules }))} onClose={() => setPicking(false)} />}
+      {swapping === "send" && store.open && <SendSheet g={store.open} onClose={() => setSwapping(null)} />}
+      {(swapping === "code" || sent) && (
+        <CodeSheet
+          key={sent}
+          store={store}
+          sent={sent}
+          onPlay={(g) => {
+            // That is where it is to be found again.
+            lastWay = WAYS.find((w) => w.id === "field");
+            half = "ways";
+            onVisit(g);
+          }}
+          onClose={() => {
+            setSwapping(null);
+            onSeen();
+          }}
+        />
+      )}
       {how && <HowTo onClose={() => setHow(false)} />}
     </div>
   );

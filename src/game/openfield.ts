@@ -331,8 +331,8 @@ export const kitIn = (map: number): readonly Laid[] => layouts.get(map)?.kit ?? 
 
 /** How near the middle of the path a bird on the grass can stand, how near the ends of it one who stands on it can, and how near each other those can. */
 const BESIDE = PATH_HALF + 13;
-const FROM_HEDGE = 150;
-const FROM_DOOR = 110;
+export const FROM_HEDGE = 150;
+export const FROM_DOOR = 110;
 const ELBOWS = 40;
 
 /** What a field is made of, as far as anybody standing in it is concerned: the ways on the ground, the shut one first, and the rest of it. */

@@ -5,6 +5,7 @@ import { isMedal, isRule } from "../game/honours";
 import { revive } from "../game/revive";
 import { heldSoFar, isOver, newSeason } from "../game/season";
 import { newRush } from "../game/showground";
+import { rivalAgain } from "../game/swap";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -47,6 +48,8 @@ export interface Store {
   parade: Game | null;
   /** The sheepdog has been sent somewhere, so there is no more need to say how. */
   herded: boolean;
+  /** The friend's field that was going on (see game/swap.ts). It is no part of how far the player's own have been held. */
+  visit: Game | null;
 }
 
 /** Changes some of what is kept, worked out from what is there now. */
@@ -54,7 +57,7 @@ export type Change = (change: (store: Store) => Partial<Store>) => void;
 
 const KEY = "fowl-lines:v1";
 
-const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false });
+const blank = (): Store => ({ best: YARDS.map(() => 0), won: YARDS.map(() => false), medals: YARDS.map(() => []), ruled: YARDS.map(() => []), rules: [], met: [], muted: false, music: true, shown: false, game: null, away: null, season: { best: 0, won: false, ruled: [] }, solved: [], stolen: YARDS.map(() => 0), foxed: false, gilded: false, open: null, field: { best: 0, won: false }, rush: { best: 0, won: false }, parade: null, herded: false, visit: null });
 
 /** The things out of `from` that are really one of `is`, once each. */
 const only = <T,>(from: unknown, is: (v: unknown) => v is T): T[] => (Array.isArray(from) ? [...new Set(from.filter(is))] : []);
@@ -107,9 +110,9 @@ export function writeStore(store: Store) {
 /** Something to play that is written down, to be carried on with another day. */
 export interface Play {
   /** Where it is kept. */
-  slot: "game" | "away" | "open" | "parade";
-  /** A new one. `map` is only for a yard, as the others have a ground of their own. */
-  begin(rules: readonly RuleId[], seed: number, map: number): Game;
+  slot: "game" | "away" | "open" | "parade" | "visit";
+  /** A new one. `map` is only for a yard, as the others have a ground of their own, and `was` is the one it takes the place of, if it is the same again. */
+  begin(rules: readonly RuleId[], seed: number, map: number, was?: Game): Game;
   /** The most rounds that have ever been held of one, and of the yard it is in if it is a yard. */
   best(s: Store, map: number): number;
   /** What one adds to what is kept about them. It can be asked any number of times. */
@@ -153,15 +156,17 @@ export const PLAYS = {
   },
   field: { slot: "open", begin: newField, ...tally("field"), ends: () => false },
   rush: { slot: "parade", begin: newRush, ...tally("rush"), ends: (g) => g.phase === "won" },
+  friend: { slot: "visit", begin: (rules, seed, _, was) => (was ? rivalAgain(was, rules, seed) : newField(rules, seed)), best: () => 0, record: () => ({}), ends: () => false },
 } satisfies Record<string, Play>;
 
 /** Every place that a game is kept. */
 export const SLOTS = Object.values(PLAYS).map(({ slot }) => slot);
 
 /** Which of them a game is one of, if any. */
-export const playOf = (g: Game): Play | null => (g.season ? PLAYS.season : g.way === "yard" || g.way === "field" || g.way === "rush" ? PLAYS[g.way] : null);
+export const playOf = (g: Game): Play | null => (g.season ? PLAYS.season : g.rival ? PLAYS.friend : g.way === "yard" || g.way === "field" || g.way === "rush" ? PLAYS[g.way] : null);
 export const slotOf = (g: Game): Play["slot"] | null => playOf(g)?.slot ?? null;
-export const furthest = (s: Store, g: Game): number => playOf(g)?.best(s, g.map) ?? 0;
+/** The most rounds there have been of what a game is one of, or in a friend's field, what they held. */
+export const furthest = (s: Store, g: Game): number => g.rival?.round ?? playOf(g)?.best(s, g.map) ?? 0;
 export const record = (s: Store, g: Game): Partial<Store> => playOf(g)?.record(s, g) ?? {};
 
 /**
