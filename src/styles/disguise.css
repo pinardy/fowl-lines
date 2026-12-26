@@ -1,0 +1,13 @@
+/* Over a raider dressed as a hen. There is nothing to see of it, and a mouse does not turn into a hand there either: it is
+   for the player to spot him. */
+.costume {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border-radius: 50%;
+  background: none;
+  cursor: default;
+}

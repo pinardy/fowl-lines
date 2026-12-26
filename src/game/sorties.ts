@@ -131,7 +131,7 @@ function runBrood(g: Game, b: Bird, out: Outing, run: number) {
   while (out.brood.length < b.s.brood) out.brood.push({ x: out.x, y: out.y, prey: 0 });
   out.brood.forEach((one, i) => {
     let mine = raiderOf(g, one.prey);
-    const fits = (r: Raider) => isAbove(g, r) && !RAIDERS[r.kind].boss && r.id !== out.prey && gap(r, out) <= BROOD_REACH && !out.brood.some((other) => other !== one && other.prey === r.id);
+    const fits = (r: Raider) => isAbove(g, r) && !r.hen && !RAIDERS[r.kind].boss && r.id !== out.prey && gap(r, out) <= BROOD_REACH && !out.brood.some((other) => other !== one && other.prey === r.id);
     if (!out.held || (mine && !fits(mine))) mine = undefined;
     if (out.held && !mine) mine = g.raiders.filter(fits).sort((p, q) => gap(p, one) - gap(q, one))[0];
     one.prey = mine?.id ?? 0;

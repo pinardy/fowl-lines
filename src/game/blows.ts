@@ -9,6 +9,7 @@ import { shoo } from "./hay";
 import { recover } from "./mischief";
 import { enrage } from "./lynx";
 import { heightOf, knockOff } from "./loft";
+import { unmask } from "./disguise";
 import { doorShare, litShare, overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { sitDown } from "./ratking";
@@ -45,6 +46,7 @@ export const pays = (g: Game, r: Raider): number =>
 
 export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0 || isBelow(r)) return;
+  unmask(g, r);
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
   dmg *= litShare(g, r) * prickly(g, r, how.under);
   blowBack(g, r);
@@ -79,7 +81,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
 /** The bees on a raider that has gone move to the nearest one that has none. */
 function swarmOn(g: Game, from: Raider) {
   const next = closest(g, SWARM_REACH, (r) =>
-    r.hp <= 0 || overHoney(g, r) || isUnder(g, r) || (r.swarm && r.slowUntil > g.tick) ? Infinity : Math.hypot(r.x - from.x, r.y - from.y),
+    r.hp <= 0 || r.hen || overHoney(g, r) || isUnder(g, r) || (r.swarm && r.slowUntil > g.tick) ? Infinity : Math.hypot(r.x - from.x, r.y - from.y),
   );
   if (next) stick(g, next, { slow: from.slow, slowFor: SWARM_FOR, sting: from.sting, swarm: 1 });
 }
@@ -90,6 +92,7 @@ const heels = (r: Raider): number => Math.min(1, HEELS / Math.max(1, r.shoved));
 /** Pushes a raider back the way it came. A boss hardly notices, and one who is running not at all. */
 export function shove(g: Game, r: Raider, by: number) {
   if (isBelow(r)) return;
+  unmask(g, r);
   tipOver(g, r);
   shoo(r);
   if (r.dash > 0) return;
@@ -105,6 +108,7 @@ export function show(g: Game, r: Raider, secs: number) {
 
 export function stun(g: Game, r: Raider, secs: number) {
   if (secs <= 0 || isBelow(r)) return;
+  unmask(g, r);
   const share = RAIDERS[r.kind].boss ? 0.4 : 1;
   r.stunUntil = Math.max(r.stunUntil, g.tick + Math.round(secs * share * HZ));
 }
@@ -112,6 +116,7 @@ export function stun(g: Game, r: Raider, secs: number) {
 /** Honey on its feet. A boss is slowed half as much, and not at all while he is running. */
 export function stick(g: Game, r: Raider, s: Pick<Stats, "slow" | "slowFor" | "sting" | "swarm">) {
   if (r.dash > 0 || overHoney(g, r) || isBelow(r)) return;
+  unmask(g, r);
   r.slow = Math.max(r.slowUntil > g.tick ? r.slow : 0, RAIDERS[r.kind].boss ? s.slow * 0.5 : s.slow);
   r.slowUntil = g.tick + Math.round(s.slowFor * HZ);
   r.sting = Math.max(r.sting, s.sting);
@@ -141,6 +146,8 @@ export function blast(g: Game, x: number, y: number, radius: number, dmg: number
 /** Rusty lets everything within `range` have it. Returns whether anything was there to hear him. */
 export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
   const near = g.raiders.filter((r) => r.hp > 0 && !isBelow(r) && Math.hypot(r.x - b.x, r.y - b.y) <= range);
+  // He would not crow at a hen.
+  if (near.every((r) => r.hen)) return false;
   for (const r of near) {
     shove(g, r, knock);
     stun(g, r, b.s.stun * heels(r));
@@ -149,5 +156,5 @@ export function crow(g: Game, b: Bird, range: number, knock: number): boolean {
     if (b.s.dmg) hurt(g, r, b.s.dmg, { through: true, from: b.id });
     if (b.s.spook) r.spookUntil = g.tick + Math.round(b.s.spook * HZ);
   }
-  return near.length > 0;
+  return true;
 }

@@ -101,6 +101,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   tripped: [["wallop", 160]],
   puffed: [["flap", 200]],
   rattled: [["guard", 300]],
+  unmasked: ["yip", "flap"],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],

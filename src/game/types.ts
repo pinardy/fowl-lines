@@ -555,6 +555,9 @@ export interface Raider extends Point {
   chick: boolean;
   /** What the trophy has done to it, or how long there is of that still to go. What it means hangs on which trophy it is (see trophies.ts). */
   token: number;
+  /** Dressed as a hen, whom no bird aims at, and too surprised at having lost the costume to move until this tick (see disguise.ts). */
+  hen: boolean;
+  caught: number;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -740,7 +743,9 @@ export type GameEvent =
   /** Lightning has struck the scarecrow, or the hills if there is none to `hit`. */
   | { t: "bolt"; x: number; y: number; hit: boolean }
   /** What a trophy has done to somebody: tripped over the log, been blown back, or found the door on the latch. */
-  | { t: "tripped" | "puffed" | "rattled"; x: number; y: number };
+  | { t: "tripped" | "puffed" | "rattled"; x: number; y: number }
+  /** A raider has lost his costume, for this much corn if it was the player who pulled it off. */
+  | { t: "unmasked"; x: number; y: number; n: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -760,6 +765,8 @@ export interface Coming {
   at: number;
   round: number;
   lane: number;
+  /** It is dressed as a hen. */
+  hen?: boolean;
 }
 
 /** What a yard can be won with (see honours.ts), and the handicaps it can be played under. */

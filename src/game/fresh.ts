@@ -152,10 +152,12 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   sated: false,
   chick: false,
   token: 0,
+  hen: false,
+  caught: 0,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */
-export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: number = 0): Raider {
+export function spawn(g: Game, { kind, round, lane, hen = false }: Omit<Coming, "at">, d: number = 0): Raider {
   const tough = toughIn(g, round, kind) * daredTough(g, round);
   const hp = Math.round(RAIDERS[kind].hp * tough);
   const bucket = kind === "bucket" ? Math.round(BUCKET_HP * tough) : 0;
@@ -176,6 +178,7 @@ export function spawn(g: Game, { kind, round, lane }: Omit<Coming, "at">, d: num
     bucketMax: bucket,
     wait: kind === "reynard" ? 5 * HZ : 3 * HZ,
     stride: ((id + 1) * 1.7) % 6,
+    hen,
   };
   g.raiders.push(r);
   findTwin(g, r);

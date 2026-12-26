@@ -10,6 +10,7 @@ import type { Particles } from "./particles";
 import { PUMPKIN_BITS } from "./turkey-wren";
 import { showTrick } from "./tricks";
 import { showTrophy } from "./trophies";
+import { showUnmasked } from "./disguise";
 
 // What each thing that happens looks like.
 
@@ -107,6 +108,9 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "splat":
         p.shards(e.x, e.y - 8, PUMPKIN_BITS, e.big ? 22 : 11, e.big ? 4 : 3);
         p.dust(e.x, e.y, soil, 5);
+        break;
+      case "unmasked":
+        showUnmasked(p, e);
         break;
       case "hop":
         p.feathers(e.x, e.y - 44, FLOCK.wren.colors.body, 4, 1.6);

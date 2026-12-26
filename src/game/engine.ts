@@ -35,6 +35,7 @@ import { dress } from "./showground";
 import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { runTrain } from "./train";
+import { dressUp, seeThrough } from "./disguise";
 import { tickAbilities } from "./tricks";
 import { greet } from "./trophies";
 import { runBirds } from "./turns";
@@ -77,7 +78,7 @@ function callRound(g: Game, round: number, early?: number, line?: Coming[]) {
   const who = line ?? (puzzle ? comingIn(puzzle, round, g.tick) : queueFor(g.map, own, g.tick));
   const fresh = rushed(
     g,
-    who.map((c) => ({ ...c, round })),
+    dressUp(g, round, who).map((c) => ({ ...c, round })),
   );
   g.queue = quiet ? fresh : [...g.queue, ...fresh].sort((a, b) => a.at - b.at);
   // One under a raccoon's arm misses nothing by it, if she is got back.
@@ -145,6 +146,7 @@ export function step(g: Game) {
   // Lanterns first, so that everybody sees the same moles this tick.
   relight(g);
   lightUp(g);
+  seeThrough(g);
   tickKings(g);
   runTrain(g);
   runStorm(g);

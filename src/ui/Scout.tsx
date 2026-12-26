@@ -3,10 +3,11 @@ import type { FlockId } from "../game/types";
 import { FLOCK, FLOCK_ORDER } from "../game/flock";
 import { RAIDERS } from "../game/raiders";
 import { calledOut } from "../game/rush";
-import type { Warning } from "../game/scout";
+import { warningKey, type Warning } from "../game/scout";
 import { CloseButton } from "./Bits";
 import { Corn } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
+import { HenPicture } from "./Costumes";
 
 interface Props {
   warnings: Warning[];
@@ -26,12 +27,12 @@ export function Scout({ warnings, costOf, afford, holding, rush, onRead, onPress
   return (
     <section className="scout" aria-label="What is coming">
       {warnings.map((w) => (
-        <article key={w.kind}>
-          <RaiderPicture kind={w.kind} w={84} h={66} />
+        <article key={warningKey(w)}>
+          {w.hen ? <HenPicture kind={w.kind} w={84} h={66} /> : <RaiderPicture kind={w.kind} w={84} h={66} />}
           <div>
             <h3>
               <em className={w.next ? "soon" : ""}>{w.next ? (rush ? "Next" : "Next round") : `Round ${w.round}`}</em>
-              {rush && RAIDERS[w.kind].boss ? calledOut(w.round) : RAIDERS[w.kind].name}
+              {rush && RAIDERS[w.kind].boss ? calledOut(w.round) : `${RAIDERS[w.kind].name}${w.hen ? " in disguise" : ""}`}
             </h3>
             <p>{w.text}</p>
             {w.bring.length > 0 && (

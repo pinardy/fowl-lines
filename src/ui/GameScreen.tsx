@@ -8,6 +8,7 @@ import { dogOf } from "../game/dog";
 import { playOn, sendEarly, sendRound } from "../game/engine";
 import { goldIs } from "../game/golden";
 import { relieve } from "../game/cuckoo";
+import { DISGUISE, disguisedIn } from "../game/disguise";
 import { halved } from "../game/honours";
 import { birdCost, canBuy, pricesIn, takePerk } from "../game/market";
 import { ownRound, payIn } from "../game/legs";
@@ -36,6 +37,7 @@ import { useRobbed } from "./CornChip";
 import { FenceButton, useFences } from "./Fences";
 import { Tray, WicketButton } from "./Tray";
 import { CuckooEggs } from "./CuckooEggs";
+import { Costumes } from "./Costumes";
 import { GateButton } from "./Gate";
 import { Hatched, type Newcomer } from "./Clutch";
 import { DareCall, DareCard, useLook, type Outcome } from "./Dare";
@@ -197,7 +199,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
         // It was said while there was quiet to read it in.
         if (g.round > 0 && !store.gilded && goldIs(g) === "home") onStore(() => ({ gilded: true }));
         sentAt.current = performance.now();
-        const strange = kindsIn(g.map, ownRound(g, e.n)).filter((kind) => !store.met.includes(kind));
+        const strange = [...kindsIn(g.map, ownRound(g, e.n)), ...(disguisedIn(g, e.n) ? [DISGUISE] : [])].filter((kind) => !store.met.includes(kind));
         if (strange.length) onStore((s) => ({ met: [...new Set([...s.met, ...strange])] }));
         break;
       }
@@ -364,6 +366,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       <canvas ref={canvas} className={`field${placing || sending || fences.on ? " carrying" : ""}`} {...(fences.on ? fences.onYard : onYard)} />
       {frozen && <div className="frost" />}
       {!placing && !sending && <CuckooEggs g={g} onTap={takeEgg} />}
+      {!placing && !sending && !fences.on && <Costumes game={game} speed={frozen ? 0 : speed} onTap={onTap} />}
       <TopBar g={g} store={store} onStore={onStore} alarm={alarm} robbed={robbed} lit={placing === FIRE} onPress={pressCard} frozen={frozen} onMarket={() => setSheet("market")} onFreeze={freeze} onMenu={() => setSheet("pause")}>
         <FenceButton
           g={g}
