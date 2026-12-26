@@ -450,6 +450,8 @@ export interface Scarecrow extends Point {
   wasX: number;
   wasY: number;
   rounds: number;
+  /** The tick lightning frightened the magpie off his arm, if it has. She never comes back. */
+  flew?: number;
 }
 
 /** The sheepdog, who is nobody's bird either (see dog.ts). */
@@ -732,7 +734,9 @@ export type GameEvent =
   /** The lost chick has been picked up, or put down again, or carried off through the hedge. */
   | { t: "caught" | "letGo" | "lostAgain"; x: number; y: number }
   /** She is home, with this much corn, or none if she has joined the flock. */
-  | { t: "chickHome"; x: number; y: number; n: number };
+  | { t: "chickHome"; x: number; y: number; n: number }
+  /** Lightning has struck the scarecrow, or the hills if there is none to `hit`. */
+  | { t: "bolt"; x: number; y: number; hit: boolean };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {
@@ -879,6 +883,8 @@ export interface Game {
   rival: { round: number } | null;
   /** The lost chick, while there is one on the path. */
   chick: LostChick | null;
+  /** Ticks since a storm blew up, or 0 without one (see storm.ts). */
+  storm: number;
   events: GameEvent[];
 }
 

@@ -109,6 +109,14 @@ export function paintTrees(ctx: Ctx, map: number) {
 /** Where the trees are kept among the sprites, clear of the numbers scene.ts and reek.ts use. */
 const TREE = 25 << 20;
 
+/** What has ever been laid over a picture, so that each can be told from the others by a number: 0 for nothing, 1 for the first there was. */
+const murks: string[] = [];
+export function murkNo(murk: string | null): number {
+  if (!murk) return 0;
+  if (!murks.includes(murk)) murks.push(murk);
+  return murks.indexOf(murk) + 1;
+}
+
 /** Puts a picture in the same light as the backdrop, which has had `wash` multiplied over it, and `murk` laid on top in fog. */
 export function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
   const { canvas } = ctx;
@@ -132,7 +140,7 @@ export function inLight(ctx: Ctx, wash: string | null, murk: string | null) {
 export function drawTree(ctx: Ctx, t: Tree, n: number, k: number, wash: string | null, murk: string | null, snowy: boolean = false) {
   const { up, down, side } = CROWN;
   // The light a yard is in only ever changes for a full moon.
-  const key = TREE + (n * 2 + (murk ? 1 : 0) + (snowy ? 1000 : 0)) * 1000 + (wash ? parseInt(wash.slice(1), 16) % 997 : 999);
+  const key = TREE + (n * 3 + murkNo(murk) + (snowy ? 1000 : 0)) * 1000 + (wash ? parseInt(wash.slice(1), 16) % 997 : 999);
   const sprite =
     findSprite(key) ??
     makeSprite(key, { left: t.r * side, right: t.r * side, up: t.r * up, down: t.r * (down + 0.4) }, (c) => {

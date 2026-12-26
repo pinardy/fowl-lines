@@ -2,6 +2,7 @@ import type { Bird, Cart, Game, Path, Raider } from "../game/types";
 import { FLOCK } from "../game/flock";
 import { atRisk, damNext, fordsOf, isRaining, isUp, isWading, onBank, rainsNext, riverOf } from "../game/river";
 import { isFlying, isUnder } from "../game/state";
+import { isStormy } from "../game/storm";
 import { HEIGHT, PATH_HALF, WIDTH, YARDS, pathsOf } from "../game/yards";
 import type { Backdrop } from "./field";
 import { TALL } from "./reek";
@@ -269,7 +270,8 @@ export function drawRiver(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number, m
 /** The rain, over everything in the yard. There is none if it is only a beaver who has brought the river up. */
 export function drawRain(ctx: Ctx, g: Game, backdrop: Backdrop, tick: number) {
   const level = YARDS[g.map].river ? tideAt(g, backdrop, tick, "rain") : 0;
-  if (!level) return;
+  // A storm brings its own.
+  if (!level || isStormy(g)) return;
   ctx.fillStyle = `rgba(32,38,84,${0.15 * level})`;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.strokeStyle = `rgba(214,232,246,${0.5 * level})`;

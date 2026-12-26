@@ -313,6 +313,11 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "chickHome":
         showChick(e, p);
         break;
+      case "bolt":
+        if (!e.hit) break;
+        p.shards(e.x, e.y - 60, [STRAW, "#fbe7a8"], 9, 3);
+        p.dust(e.x, e.y - 76, "#c9c4d6", 6);
+        break;
       default:
         showGold(g, e, p);
     }

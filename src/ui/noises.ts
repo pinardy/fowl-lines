@@ -97,6 +97,7 @@ const NOISES: Partial<Record<GameEvent["t"], readonly (SfxName | [SfxName, numbe
   letGo: ["cheep", "pick"],
   lostAgain: ["down"],
   chickHome: ["cheep", "bell3"],
+  bolt: ["thunder"],
   held: ["bell"],
   won: ["win"],
   lost: ["lose"],

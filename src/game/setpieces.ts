@@ -15,7 +15,7 @@ export const SET_PIECES: Record<SetPieceId, { name: string; text: string }> = {
   moon: { name: "Full moon", text: "Full moon: a wolf pack" },
   cart: { name: "Corn cart", text: "Keep raiders off the corn cart" },
   lamps: { name: "Lights out", text: "Lights out: chickens see less far" },
-  storm: { name: "Storm", text: "Storm: lightning strikes the scarecrow" },
+  storm: { name: "Storm", text: "Dark storm: lightning strikes the scarecrow" },
   chick: { name: "Lost chick", text: "See the lost chick home" },
 };
 

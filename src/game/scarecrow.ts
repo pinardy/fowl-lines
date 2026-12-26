@@ -33,7 +33,7 @@ export const USED_TO = 5;
 const TAME = 0.5;
 
 /** Whether there would be a magpie on his arm if he stood here: he has been about here too long. She does not follow him out of his old ring. */
-export const hasMagpie = (him: Scarecrow, { x, y }: Point = him): boolean => him.rounds >= USED_TO && Math.hypot(x - him.wasX, y - him.wasY) < NOTICED;
+export const hasMagpie = (him: Scarecrow, { x, y }: Point = him): boolean => !him.flew && him.rounds >= USED_TO && Math.hypot(x - him.wasX, y - him.wasY) < NOTICED;
 
 /** A round has been held with him where he is. */
 export function getUsedToHim({ scarecrow: him }: Game) {

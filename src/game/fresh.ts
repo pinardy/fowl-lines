@@ -71,6 +71,7 @@ export function newGame(map: number, rules: readonly RuleId[] = [], seed: number
     pumpkins: [],
     rival: null,
     chick: null,
+    storm: 0,
     events: [],
   };
 }
