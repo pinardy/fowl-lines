@@ -17,7 +17,10 @@ export function useBoth(on: boolean) {
     const buttonAt = (e: Event) => (e.target instanceof Element ? e.target.closest("button") : null);
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== "touch") return;
-      down.set(e.pointerId, { at: buttonAt(e), shared: false });
+      const at = buttonAt(e);
+      down.set(e.pointerId, { at, shared: false });
+      // Another tap on the same one is a tap of its own.
+      if (at) seen.delete(at);
       if (down.size > 1) for (const finger of down.values()) finger.shared = true;
     };
     const onUp = (e: PointerEvent) => {

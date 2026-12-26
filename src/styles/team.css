@@ -90,7 +90,7 @@
 }
 
 /* The switch is wider than the one counter it is there for, so in winter the brazier goes without its name on a phone, and the weather can be seen for itself. */
-.phone .team .brazier-btn .name,
+.phone .team .brazier-btn .brazier-name,
 .phone .team .brazier-btn ~ .piece {
   display: none;
 }
@@ -101,18 +101,23 @@
 .phone.roomy .team .shop {
   flex: 1 1 0;
   min-height: 0;
-  max-height: 488px;
+  max-height: 496px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
-  gap: 8px;
+  gap: 7px 8px;
   margin: 0;
 }
 
 .team .card,
 .phone .team .card,
 .phone.roomy .team .card {
-  grid-template: "name" 26px "picture" minmax(0, 1fr) "cost" 25px / minmax(0, 1fr);
-  padding-bottom: 3px;
+  grid-template: "name" 24px "picture" minmax(0, 1fr) "cost" 21px / minmax(0, 1fr);
+  padding-bottom: 2px;
+}
+
+/* Where there is width for it, the price goes beside the bird, who can be bigger still. */
+.phone.roomy .team .card {
+  grid-template: "name name" 28px "picture cost" minmax(0, 1fr) / 56% minmax(0, 1fr);
 }
 
 .team .card canvas,
@@ -154,8 +159,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 72px;
-  margin: 9px 0 9px 4px;
+  height: 66px;
+  margin: 9px 0 8px 4px;
   border-radius: 14px;
   background: var(--mine);
   color: var(--cream);

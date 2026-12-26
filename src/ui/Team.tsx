@@ -83,7 +83,7 @@ export function GiveButton({ g, onGive }: { g: Game; onGive(): void }) {
       <svg viewBox="0 0 40 24" aria-hidden="true">
         <path d="M2 12 H34 M25 3 L35 12 L25 21" />
       </svg>
-      <Hen side={to} h={64} />
+      <Hen side={to} h={58} />
     </button>
   );
 }

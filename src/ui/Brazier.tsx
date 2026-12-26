@@ -38,7 +38,7 @@ export function BrazierButton({ corn, out, held, onPress }: { corn: number; out:
       title="B  Melts ice and snow near it."
     >
       <Coals size={30} />
-      {held ? "Cancel" : "Brazier"}
+      {held ? "Cancel" : <span className="brazier-name">Brazier</span>}
       {all ? (
         <b>{`${out} of ${BRAZIER.most}`}</b>
       ) : (
