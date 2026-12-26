@@ -10,8 +10,8 @@ import { BIRD_ROOM, STEP, YARDS, pathOf, pathsOf } from "./yards";
 
 const treesOf = (map: number): readonly Tree[] => YARDS[map].trees ?? [];
 
-/** Whether a tree makes any difference to this bird. It does to Olive, who cannot go for what she cannot see. Mabel runs round them. */
-export const needsSight = (kind: FlockId): boolean => kind === "owl" || (FLOCK[kind].shot !== null && FLOCK[kind].shot !== "boot");
+/** Whether a tree makes any difference to this bird. It does to Olive, who cannot go for what she cannot see, and to Percy, who has to be seen himself. Mabel runs round them. */
+export const needsSight = (kind: FlockId): boolean => kind === "owl" || kind === "peacock" || (FLOCK[kind].shot !== null && FLOCK[kind].shot !== "boot");
 
 /** Whether a bird put down here would be standing in a tree. */
 export const inTree = (map: number, x: number, y: number): boolean => treesOf(map).some((t) => Math.hypot(t.x - x, t.y - y) < t.r + BIRD_ROOM);

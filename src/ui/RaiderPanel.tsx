@@ -80,6 +80,14 @@ const PLIGHTS: Record<Plight, [says: string, picture: ReactNode]> = {
       <path d="M15 1.5 A6.4 6.4 0 0 0 23.5 9.5 V1.5 Z" fill="#fff6e3" stroke="#a87c1f" strokeWidth="1.4" />
     </>,
   ],
+  awed: [
+    "Dazzled by Percy: takes more damage",
+    <>
+      <ellipse cx="12" cy="12" rx="9.4" ry="10.8" fill="#e3b04b" stroke="#2b1a12" strokeWidth="1.8" />
+      <ellipse cx="12" cy="11" rx="6.4" ry="7.6" fill="#35b3a6" />
+      <ellipse cx="12" cy="9.8" rx="4" ry="4.4" fill="#23407f" />
+    </>,
+  ],
 };
 
 /** What a rook is after, or has already: corn, and no eggs. */

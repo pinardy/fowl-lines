@@ -18,6 +18,7 @@ import { STOP, standing } from "./scarecrow";
 import { warningKey, warnings } from "./scout";
 import { newSeason } from "./season";
 import { setPieceOf } from "./setpieces";
+import { isStaring } from "./peacock";
 import { nightFlight } from "./sorties";
 import { useAbility } from "./tricks";
 import { bring, copy, names, put, rich, round, run, saved, until, upTo } from "./testing";
@@ -128,7 +129,7 @@ describe("who comes dressed as a hen, and when", () => {
 
 describe("what the birds make of a raider dressed as a hen", () => {
   // The rest are here to go off or to stand in the way, or light him up, and do not pick anybody.
-  const aiming = FLOCK_ORDER.filter((kind) => !["tom", "shelly", "pepper", "dot", "wren", "goldie"].includes(kind));
+  const aiming = FLOCK_ORDER.filter((kind) => !["tom", "shelly", "pepper", "dot", "wren", "goldie", "peacock"].includes(kind));
 
   it("is nothing at all: nobody throws, swoops, crows, runs or rolls at him, whatever she has learnt", () => {
     for (const kind of aiming)
@@ -165,6 +166,25 @@ describe("what the birds make of a raider dressed as a hen", () => {
         for (; i < 600 && r.hp >= 1000 && !r.slowUntil && !r.shoved; i++) step(g);
         expect(i, `${kind} ${up}`).toBeLessThan(600);
       }
+  });
+
+  it("is nothing to Percy, who does not put his tail up for a hen, nor give her the full show", () => {
+    const g = yard();
+    const r = hen(g, 700);
+    const b = beside(g, r, "peacock", [2, 0]);
+    expect(names(run(g, 60))).not.toContain("fan");
+    expect(useAbility(g, b.id)).toBe(false);
+    pullOff(g, r.id);
+    expect(names(run(g, 5))).toContain("fan");
+    expect(isStaring(g, r)).toBe(true);
+    // One who is dressed up strolls past the full show that is on for somebody else.
+    const other = hen(g, 600);
+    // He was not dressed yet as he came in, and has had a look.
+    Object.assign(other, { d: r.d, gazeUntil: 0, seenUntil: 0 });
+    bring(g, "fox", 650);
+    expect(useAbility(g, b.id)).toBe(true);
+    run(g, 5);
+    expect([other.hen, isStaring(g, other)]).toEqual([true, false]);
   });
 
   it("picks somebody else, though he is further on and tougher", () => {

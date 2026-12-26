@@ -410,7 +410,7 @@ export function GameScreen({ first, store, onStore, onQuit }: Props) {
       {g.guest && !placing && !sheet && <GuestButton kind={g.guest.kind} high={!!hint} onPress={pressGuest} />}
       {born && !sheet && <Hatched who={born} onDone={() => setBorn(null)} />}
       {hint && <div className={`hint${tricks.length ? " beside" : ""}`}>{hint}</div>}
-      {tricks.length > 0 && <Tricks tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
+      {tricks.length > 0 && <Tricks map={g.map} tricks={tricks} spared={isTrying(g, "tricks")} onUse={doKind} />}
       {!placing && !fences.on && !sheet && <DogButton g={g} held={sending} onPress={pressDog} />}
       {!placing && !sending && <GateButton g={g} onSwing={swingGate} />}
       {!placing && !sending && !fences.on && <WicketButton g={g} onSwing={swingGate} />}

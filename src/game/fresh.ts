@@ -155,6 +155,13 @@ export const NEW_RAIDER: Omit<Raider, "id" | "kind" | "round" | "x" | "y" | "hp"
   token: 0,
   hen: false,
   caught: 0,
+  gazeUntil: 0,
+  gazeAt: 0,
+  aweUntil: 0,
+  awe: 0,
+  dazeUntil: 0,
+  seenUntil: 0,
+  gala: false,
 };
 
 /** Brings a raider out on to its path, at the hedge if it does not say. */

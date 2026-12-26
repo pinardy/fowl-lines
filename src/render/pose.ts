@@ -14,6 +14,7 @@ import { isOnWing, isUnder } from "../game/state";
 import { REST, RIGS, drawChicken, type Pose } from "./chicken";
 import { HEAVE, heavePose, strut } from "./pumpkins";
 import { awayPose } from "./sorties";
+import { percyPose } from "./stare";
 import { SIZE, STILL, drawRaider, raiderHeight, type RaiderPose } from "./critters";
 
 // There are no sprite sheets. What a bird or a raider is doing is turned into a pose for
@@ -83,7 +84,7 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
   const def = FLOCK[b.kind];
   const rig = RIGS[def.breed];
   const base = idlePose(tick, b.id);
-  if (g.phase === "won") return cheerPose(tick, b.id);
+  if (g.phase === "won") return b.kind === "peacock" ? { ...cheerPose(tick, b.id), fan: 1 } : cheerPose(tick, b.id);
   if (g.phase === "lost") return { ...base, rot: -0.12, hy: -3, hrot: 0.35, wing: 0.1, eye: "hurt", beak: 0.5 };
   if (b.stunUntil > g.tick) {
     // Seeing stars.
@@ -150,6 +151,8 @@ export function poseOf(b: Bird, tick: number, g: Game): Pose {
       return awayPose(b, base);
     case "turkey":
       return b.act < HEAVE ? heavePose(base, b.act) : strut(base, tick, b.id);
+    case "peacock":
+      return percyPose(base, b, tick);
     default: {
       const long = throwTicks(b);
       return b.act < long ? throwPose(b.kind, base, 1 - b.act / long) : base;
@@ -192,7 +195,7 @@ export function drawBirdPicture(ctx: Ctx, kind: FlockId, scale: number, tick: nu
   const def = FLOCK[kind];
   ctx.save();
   ctx.scale(scale * def.size, scale * def.size);
-  drawChicken(ctx, def, { ...idlePose(tick, 3), eye: "open" });
+  drawChicken(ctx, def, { ...idlePose(tick, 3), eye: "open", fan: 1 });
   ctx.restore();
 }
 

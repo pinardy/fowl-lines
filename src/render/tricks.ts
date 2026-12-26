@@ -11,7 +11,7 @@ import { text } from "./text";
 
 type Ctx = CanvasRenderingContext2D;
 
-const COLOURS: Partial<Record<FlockId, string>> = { clover: "#f0b840", puddles: "#cfe8f2", rusty: CREAM, duke: BARN, ziggy: CREAM };
+const COLOURS: Partial<Record<FlockId, string>> = { clover: "#f0b840", puddles: "#cfe8f2", rusty: CREAM, duke: BARN, ziggy: CREAM, peacock: "#8fe0d2" };
 
 export function showTrick(p: Particles, e: Extract<GameEvent, { t: "trick" }>) {
   const colour = COLOURS[e.kind] ?? STRAW;

@@ -115,6 +115,10 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
       case "hop":
         p.feathers(e.x, e.y - 44, FLOCK.wren.colors.body, 4, 1.6);
         break;
+      case "fan":
+        p.ring(e.x, e.y, e.r, "#8fe0d2", 0, 22);
+        p.stars(e.x, e.y - 34, STRAW, 5);
+        break;
       case "spared":
         p.word(e.x, e.y - 50, `${e.n} saved`, CREAM, 17);
         p.shards(e.x, e.y - 10, [CREAM, CREAM_DEEP], 5, 2.5);

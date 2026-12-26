@@ -4,6 +4,7 @@ import { blast, honey, hurt, shove, show, stun } from "./blows";
 import { FLOCK } from "./flock";
 import { liftOf } from "./ground";
 import { knockOff } from "./loft";
+import { isAwed } from "./peacock";
 import { overHoney } from "./perks";
 import { RAIDERS } from "./raiders";
 import { HZ } from "./rounds";
@@ -133,7 +134,7 @@ function strike(g: Game, shot: Shot, r: Raider): boolean {
     return false;
   }
   const winged = isWinged(r);
-  hurt(g, r, shot.dmg * (winged ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
+  hurt(g, r, shot.dmg * (winged ? s.flyer : 1) * (r.hp >= r.max ? s.fresh : 1) * (isAwed(g, r) ? s.steady : 1), { bucket: s.bucket, through: shot.kind === "quill", from: shot.from });
   stun(g, r, s.stun);
   if (s.burn) {
     r.burn = Math.max(r.burnUntil > g.tick ? r.burn : 0, s.burn);

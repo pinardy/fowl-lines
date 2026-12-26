@@ -1,6 +1,6 @@
 // Everything the game is made of: what a bird and a raider are, and the state of a yard in play.
 
-export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren";
+export type Breed = "rooster" | "hen" | "chick" | "goose" | "owl" | "turkey" | "wren" | "peacock";
 
 export interface Palette {
   body: string;
@@ -69,7 +69,7 @@ export type RaiderId =
   | "ferret"
   | "goat"
   | "cuckoo";
-export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren";
+export type FlockId = "henrietta" | "pip" | "dot" | "clover" | "goldie" | "puddles" | "ziggy" | "rusty" | "duke" | "tom" | "shelly" | "pepper" | "goose" | "owl" | "turkey" | "wren" | "peacock";
 export type ShotKind = "egg" | "honey" | "quill" | "boot" | "stone" | "clod";
 /** Where a bird can be put: the last of them is on somebody else. */
 export type Ground = "grass" | "path" | "water" | "back";
@@ -165,6 +165,14 @@ export interface Stats {
   again: number;
   /** Wren: nothing leaves her bird dizzy. 0 or 1. */
   nerve: number;
+  /** Percy: seconds that a raider stares, the extra share of damage it takes, for how many seconds longer, and for how many it is slow as well. Whether bosses take all of it, 0 or 1. See peacock.ts. */
+  stare: number;
+  awe: number;
+  linger: number;
+  daze: number;
+  regal: number;
+  /** Damage is multiplied by this against a raider who has eyes only for Percy. */
+  steady: number;
 }
 
 export interface Upgrade {
@@ -558,6 +566,18 @@ export interface Raider extends Point {
   /** Dressed as a hen, whom no bird aims at, and too surprised at having lost the costume to move until this tick (see disguise.ts). */
   hen: boolean;
   caught: number;
+  /** Staring at Percy's tail until this tick, and how far across the yard he is (see peacock.ts). */
+  gazeUntil: number;
+  gazeAt: number;
+  /** Easier to hurt until this tick for having seen it, by this share. */
+  aweUntil: number;
+  awe: number;
+  /** In a daze, and slow, until this tick. */
+  dazeUntil: number;
+  /** It has seen it, and will not look again before this tick. */
+  seenUntil: number;
+  /** It has stopped for the full show, which it does once. */
+  gala: boolean;
 }
 
 /** Where a raider was seen off, and is sitting until a tick, in case a rat king comes by. `id` is the one it had. */
@@ -745,7 +765,9 @@ export type GameEvent =
   /** What a trophy has done to somebody: tripped over the log, been blown back, or found the door on the latch. */
   | { t: "tripped" | "puffed" | "rattled"; x: number; y: number }
   /** A raider has lost his costume, for this much corn if it was the player who pulled it off. */
-  | { t: "unmasked"; x: number; y: number; n: number };
+  | { t: "unmasked"; x: number; y: number; n: number }
+  /** Percy has put his tail up. */
+  | { t: "fan"; x: number; y: number; r: number };
 
 /** The gate at a fork (see gate.ts). */
 export interface Gate {

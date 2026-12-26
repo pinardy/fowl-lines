@@ -19,6 +19,7 @@ import { SWIFT } from "./honours";
 import { hasteOf, takeGold } from "./golden";
 import { comeDown, holdOn } from "./loft";
 import { flee, grab, loseEggs } from "./mischief";
+import { gazeShare, isStaring } from "./peacock";
 import { deepMud } from "./perks";
 import { LADEN, snatch } from "./raccoon";
 import { RAIDERS } from "./raiders";
@@ -69,7 +70,7 @@ function paceOf(g: Game, r: Raider, grip: number, up: boolean): number {
   if (walks) v *= deepMud(g, r, mudShare(g.map, r)) * frostShare(g, r) * (up ? wadeShare(g.map, r) : 1);
   if (r.bird) v *= LADEN;
   if (r.chick) v *= PIGGYBACK;
-  v *= hasteOf(r) * strut(g, r);
+  v *= hasteOf(r) * strut(g, r) * gazeShare(g, r);
   return r.dash > 0 ? v : v * (1 - grip);
 }
 
@@ -87,7 +88,7 @@ function tomAhead(g: Game, r: Raider, toms: readonly Bird[]): Bird | undefined {
 /** Stopped by Tom, it bites him. */
 function bite(g: Game, r: Raider, tom: Bird) {
   if (isUnder(g, r)) show(g, r, 1);
-  if (r.stunUntil > g.tick || r.caught > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r)) return;
+  if (r.stunUntil > g.tick || r.caught > g.tick || r.windup > 0 || r.goal >= 0 || isHuddled(g, r) || isStaring(g, r)) return;
   r.bite = r.bite < 0 ? 0 : r.bite + 1;
   if (r.bite < BITE_EVERY) return;
   r.bite = 0;
@@ -112,7 +113,7 @@ function walk(g: Game, r: Raider, v: number) {
   r.x = at.x;
   r.y = at.y;
   // Whoever is being herded has turned tail.
-  r.face = faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
+  r.face = isStaring(g, r) ? (r.gazeAt > r.x ? 1 : -1) : faceAlong(at, v < 0 ? (way > 0 ? -1 : 1) : way, r.face);
 }
 
 /** At one end of the path or the other: through the hedge with what it took, or into the henhouse. */
@@ -169,7 +170,7 @@ export function moveRaiders(g: Game) {
     pounce(g, r);
     comeDown(g, r);
     pickUp(g, r);
-    if (snatch(g, r)) restat(g);
+    if (!isStaring(g, r) && snatch(g, r)) restat(g);
     else arrive(g, r);
   }
 }
