@@ -25,6 +25,7 @@ import { freshHay } from "./goat";
 import { RAIDERS } from "./raiders";
 import { tickKings } from "./ratking";
 import { restat } from "./restat";
+import { runStorm } from "./lightning";
 import { isRaining, rainsIn } from "./river";
 import { HZ, queueFor } from "./rounds";
 import { getUsedToHim } from "./scarecrow";
@@ -143,6 +144,7 @@ export function step(g: Game) {
   lightUp(g);
   tickKings(g);
   runTrain(g);
+  runStorm(g);
   tickDog(g);
   moveRaiders(g);
   runBirds(g);

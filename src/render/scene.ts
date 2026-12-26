@@ -19,6 +19,7 @@ import { POST } from "../game/sorties";
 import { isDiving } from "../game/sea";
 import { birdOf, isFlying, isUnder, raiderOf } from "../game/state";
 import { isRiding } from "../game/stoker";
+import { isStormy } from "../game/storm";
 import { needsSight } from "../game/trees";
 import { ringAt } from "../game/wind";
 import { hostOf } from "../game/wren";
@@ -60,6 +61,7 @@ import { drawArrows, drawTrying } from "./steps";
 import { drawOutlook, drawTree } from "./trees";
 import { awayFrame, drawBrood, drawHome, framePose, whereabouts } from "./sorties";
 import { MURK, drawCart, drawGaps, drawMist } from "./setpieces";
+import { drawSplashes, drawStorm, drawStormRing, paintStorm, stormGloom, stormMurk } from "./storm";
 import { blit, findSprite, makeSprite, setSpriteScale, type Box, type Sprite } from "./sprites";
 import { text } from "./text";
 import { vehicleSprite } from "./train";
@@ -519,6 +521,7 @@ function shotSprite(g: Game, shot: Shot): Sprite {
 /** The yard with every lantern's light on it, and the dark round them at night, or the fog, painted again only when one is put down, sold or turned up. */
 function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   const fog = isOn(g, "fog");
+  const storm = !fog && isStormy(g);
   const night = !fog && isDim(g);
   let lamps = "";
   for (const b of g.towers) {
@@ -528,7 +531,7 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   const back = thawedYard(g, backdrop, k);
   if (!lamps && !night && !fog) return back;
   lamps += firesKey(g);
-  lamps += fog ? "fog" : night ? "night" : "";
+  lamps += fog ? "fog" : storm ? "storm" : night ? "night" : "";
   const lit = (backdrop.lit ??= { c: blank(backdrop.back.width, backdrop.back.height).canvas, lamps: "none yet" });
   if (lit.lamps === lamps) return lit.c;
   lit.lamps = lamps;
@@ -536,7 +539,8 @@ function litYard(g: Game, backdrop: Backdrop, k: number): HTMLCanvasElement {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(back, 0, 0);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : undefined);
+  if (night || fog) paintGloom(ctx, k, g.towers.filter((b) => b.kind === "dot").map((b) => ({ x: b.x, y: b.y, r: lightOf(b) })), fog ? MURK : storm ? stormGloom(g.map) : undefined);
+  if (storm) paintStorm(ctx, g.map);
   const glow = Math.max(lampGlow(g.map), fog ? 0.2 : 0);
   for (const b of g.towers) {
     if (b.kind !== "dot" || b.dimUntil) continue;
@@ -578,9 +582,10 @@ function drawRings(ctx: Ctx, g: Game, view: View) {
   const him = straw?.show ? straw : straw || view.selected === HIM ? g.scarecrow : null;
   if (him) {
     const ok = !straw?.show || straw.ok;
+    drawStormRing(ctx, g, him, true, ok, tick);
     drawReach(ctx, him.x, him.y, NOTICED, ok, tick);
     if (ok) drawStops(ctx, g, him);
-  }
+  } else if (g.scarecrow && isStormy(g)) drawStormRing(ctx, g, g.scarecrow, false, true, tick);
   if (ghost?.show) {
     const { kind, spot } = ghost;
     const { reach } = reachOf(g, kind, spot, view.moving);
@@ -678,7 +683,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
       });
   }
   for (const r of flyingIn(g)) add(r.y + 400, () => drawRaiderAt(ctx, g, r, view));
-  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : null, isWinter(g.map))));
+  YARDS[g.map].trees?.forEach((t, i) => add(t.y, () => drawTree(ctx, shaken(g, t, i, tick), i, k, washOf(g.map, isOn(g, "moon")), isOn(g, "fog") ? MURK : stormMurk(g), isWinter(g.map))));
   if (YARDS[g.map].loft !== undefined) add(BEAMS_AT, () => drawBeams(ctx, g, k, tick));
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
@@ -755,6 +760,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawFlare(ctx, g);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  drawSplashes(ctx, g, tick);
   drawRings(ctx, g, view);
   for (const r of g.raiders) if (RAIDERS[r.kind].reek) drawHaze(ctx, r, tick, k);
   const stampAt = (s: Sprite, x: number, y: number, flip?: boolean) => stamp(ctx, s, x, y, k, flip);
@@ -771,6 +777,7 @@ export function drawScene(ctx: Ctx, g: Game, view: View) {
   drawRain(ctx, g, backdrop, tick);
   drawGusts(ctx, g, tick);
   if (isOn(g, "fog")) drawMist(ctx, tick);
+  drawStorm(ctx, g, tick);
   drawMarks(g, tick, stampAt);
   drawPicking(ctx, g, tick);
   drawEggRings(ctx, g, view.now, (b) => liftOf(g.map, b));

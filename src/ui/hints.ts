@@ -13,6 +13,7 @@ import { RAIDERS } from "../game/raiders";
 import { kingAbout } from "../game/ratking";
 import { atRisk, damNext, rainsNext } from "../game/river";
 import { warnings } from "../game/scout";
+import { stormsNext } from "../game/storm";
 import { windOf } from "../game/wind";
 import { YARDS, pathOf, toHenhouse } from "../game/yards";
 import { FIRE, type Held } from "./Brazier";
@@ -62,6 +63,7 @@ function earlyHint(g: Game, met: readonly string[]): string {
 
 export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, auto, gilded, met, picked, sentDog = true }: Hands): string {
   if (placing === FIRE) return "Put it on the grass, near the ice.";
+  if (placing === STRAWMAN && stormsNext(g)) return "Lightning stuns whoever is in his ring. Put him where they go by.";
   if (placing === STRAWMAN && g.beds.length) return "Put him by a bed, and nobody eats from it.";
   if (placing === STRAWMAN) return "Put him on the grass, near the path.";
   const kind = placing ?? hovered;
@@ -86,6 +88,7 @@ export function hintFor(g: Game, { placing, moving, fencing, hovered, armed, aut
   if (stolen) return "A stoat has an egg. See it off before it gets away.";
   if (rainsNext(g) && (!busy || auto)) return atRisk(g).length ? "Rain next round. Tap the birds on the marked bank to move them." : "Rain next round. The marked bank will flood.";
   if (damNext(g) && (!busy || auto)) return atRisk(g).length ? "Brook dams the river next. Tap the birds on the marked bank to move them." : "Brook dams the river next round. The marked bank will flood.";
+  if (!busy && g.scarecrow && stormsNext(g)) return "Lightning strikes the scarecrow next round. Tap him to move him.";
   if (busy && g.gate && g.raiders.some((r) => r.kind === "billhook" && r.d < forkOf(g.map)!.at)) return "Billhook will butt the gate the other way.";
   if (busy && g.raiders.some((r) => r.kind === "burdock" && r.goal >= 0)) return "The more Burdock eats, the faster he goes.";
   if (busy && g.towers.some((b) => isBroody(g, b))) return "Tap the cuckoo's egg, and your bird gets up again.";

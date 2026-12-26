@@ -304,6 +304,11 @@ export function showEvents(g: Game, events: readonly GameEvent[], p: Particles) 
         p.shards(e.x, e.y - 4, ["#7fd0e6", "#c9f0f8", "#2f7f9c"], 12, 3.2);
         p.ring(e.x, e.y - 14, 38, "#8fdcf0");
         break;
+      case "bolt":
+        if (!e.hit) break;
+        p.shards(e.x, e.y - 60, [STRAW, "#fbe7a8"], 9, 3);
+        p.dust(e.x, e.y - 76, "#c9c4d6", 6);
+        break;
       default:
         showGold(g, e, p);
     }

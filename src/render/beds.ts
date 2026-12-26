@@ -9,8 +9,9 @@ import { CREAM, STRAW } from "../palette";
 import { MURK } from "./setpieces";
 import { WALL, scatter } from "./scenery";
 import { blit, findSprite, makeSprite } from "./sprites";
+import { stormMurk } from "./storm";
 import { fillRound, oval } from "./things";
-import { inLight } from "./trees";
+import { inLight, murkNo } from "./trees";
 
 // The vegetable beds: boards and earth, which are painted into the backdrop, and what is growing in them, a plant at a
 // time, so that how much is left is there to be seen. The ones nearest the path are the first to go.
@@ -273,8 +274,8 @@ export function cropThings(ctx: Ctx, g: Game, k: number, tick: number, now: numb
   if (!beds.length) return [];
   if (seen.game !== g || seen.at.some((at) => now < at)) seen = { game: g, had: [...g.beds], at: g.beds.map(() => -COMES_UP) };
   if (isFallow(g)) return [];
-  const murk = isOn(g, "fog") ? MURK : null;
-  const light = (murk ? 1 : 0) + (wash ? 2 : 0);
+  const murk = isOn(g, "fog") ? MURK : stormMurk(g);
+  const light = murkNo(murk) * 2 + (wash ? 1 : 0);
   return beds.flatMap((bed, i) => {
     const all = plantsOf(g.map, i);
     const gone = all.length - g.beds[i];
@@ -303,7 +304,7 @@ export function cropThings(ctx: Ctx, g: Game, k: number, tick: number, now: numb
           ctx.restore();
           return;
         }
-        const key = PLANTS + ((CROPS.indexOf(bed.crop) * 2 + (there ? 1 : 0)) * 2 + (way > 0 ? 1 : 0)) * 4 + light;
+        const key = PLANTS + ((CROPS.indexOf(bed.crop) * 2 + (there ? 1 : 0)) * 2 + (way > 0 ? 1 : 0)) * 8 + light;
         const sprite =
           findSprite(key) ??
           makeSprite(key, ROOM, (c) => {

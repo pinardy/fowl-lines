@@ -8,6 +8,7 @@ import { isOn } from "../game/overlap";
 import { rainsIn } from "../game/river";
 import { boutNow, calledOut, isRush, isShowGround } from "../game/rush";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
+import { isStormy } from "../game/storm";
 import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
 import { SoundButtons } from "./Bits";
@@ -67,6 +68,7 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
         {winter && !isRush(g) && <BrazierButton corn={g.corn} out={g.braziers.length} held={lit} onPress={onPress} />}
         {children}
         {isOn(g, "fog") && !murk && <div className="chip piece fog">{SET_PIECES.fog.name}</div>}
+        {isStormy(g) && !murk && <div className="chip piece storm">{SET_PIECES.storm.name}</div>}
         {isOn(g, "moon") && <div className="chip piece moon">{SET_PIECES.moon.name}</div>}
         {isOn(g, "lamps") && !murk && <div className="chip piece lamps">{SET_PIECES.lamps.name}</div>}
         {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
