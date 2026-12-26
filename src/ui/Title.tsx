@@ -6,6 +6,7 @@ import { useInstallPrompt } from "./install";
 import { Handicaps, Medal, Pinned } from "./Medals";
 import { BirdPicture, YardPicture } from "./Pictures";
 import type { Change, Store } from "./store";
+import { Shelf, TrophyButton } from "./Trophies";
 import { WAYS, goingOn, type WayDef } from "./ways";
 
 interface Props {
@@ -29,6 +30,7 @@ let half: "yards" | "ways" | undefined;
 export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
   const [how, setHow] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [shelf, setShelf] = useState(false);
   const install = useInstallPrompt();
   const game = store.game;
   // To begin with: the yard that was being played, or else the first one not held yet.
@@ -155,6 +157,7 @@ export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
         <button className={`big plain${store.rules.length ? " lit" : ""}`} onClick={() => setPicking(true)}>
           {store.rules.length ? `Handicaps: ${store.rules.length} on` : "Handicaps"}
         </button>
+        <TrophyButton store={store} onOpen={() => setShelf(true)} />
         {install && (
           <button className="big plain" onClick={install}>
             Install
@@ -162,6 +165,7 @@ export function Title({ store, onPlay, onCarryOn, onWay, onStore }: Props) {
         )}
       </footer>
       {picking && <Handicaps rules={store.rules} onRules={(rules) => onStore(() => ({ rules }))} onClose={() => setPicking(false)} />}
+      {shelf && <Shelf store={store} onBring={(trophy) => onStore(() => ({ trophy }))} onClose={() => setShelf(false)} />}
       {how && <HowTo onClose={() => setHow(false)} />}
     </div>
   );

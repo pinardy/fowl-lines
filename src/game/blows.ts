@@ -16,6 +16,7 @@ import { repay } from "./rook";
 import { paysAs } from "./rush";
 import { HZ } from "./rounds";
 import { everyBird, isFlying, isUnder, isWinged, pushedBack } from "./state";
+import { blowBack, dropCarrot } from "./trophies";
 
 // Everything that can be done to a raider: hurting it, pushing it back, holding it up, and showing it to the birds.
 
@@ -46,6 +47,7 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0 || dmg <= 0 || isBelow(r)) return;
   if (r.spookUntil > g.tick) dmg *= SPOOKED;
   dmg *= litShare(g, r) * prickly(g, r, how.under);
+  blowBack(g, r);
   if (r.bucket > 0 && !how.through) {
     r.bucket = Math.max(0, r.bucket - dmg * (how.bucket ?? 1));
     r.flash = 3;
@@ -57,7 +59,10 @@ export function hurt(g: Game, r: Raider, dmg: number, how: Blow = {}) {
   if (r.hp <= 0) {
     const corn = pays(g, r);
     g.corn += corn;
-    if (!r.risen) g.seenOff++;
+    if (!r.risen) {
+      g.seenOff++;
+      dropCarrot(g, r);
+    }
     // She gets it even from under a raccoon's arm.
     const by = how.from ? everyBird(g).find((b) => b.id === how.from) : undefined;
     if (by && ++by.tally && STARS.includes(by.tally)) g.events.push({ t: "star", x: by.x, y: by.y, n: starsOf(by) });

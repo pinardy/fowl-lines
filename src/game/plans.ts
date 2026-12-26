@@ -416,6 +416,9 @@ const PLANS: readonly (Plan | undefined)[] = [undefined, MILL_POND, SHORT_CUT, T
 /** What a yard adds to the health of whoever comes there, as a share of it: all of that from the tenth round on. */
 export const hardyIn = (map: number, round: number): number => (PLANS[map]?.hardy ?? 0) * Math.min(1, round / 10);
 
+/** Who comes last in a yard. */
+export const lastBossOf = (map: number): RaiderId => PLANS[map]?.boss ?? "bruin";
+
 /** Nobody but a fox comes in a yard's first round or two, unless it is written down, and the numbers there are the script's. */
 const SAME_UNTIL = 2;
 /** Anybody faster than this is quick. That puts a fox with the quick, and a bucket fox with the slow. */

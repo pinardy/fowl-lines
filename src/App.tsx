@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game } from "./game/types";
+import { bring } from "./game/trophies";
 import { setMusicOn, startMusic } from "./audio/music";
 import { play, setMuted, unlockAudio } from "./audio/sounds";
 import { GameScreen } from "./ui/GameScreen";
@@ -50,7 +51,7 @@ export function App({ first }: { first: Store }) {
           onStore={change}
           onPlay={(map) => {
             picked();
-            start(PLAYS.yard.begin(store.rules, freshSeed(), map));
+            start(bring(PLAYS.yard.begin(store.rules, freshSeed(), map), store.trophy));
           }}
           onCarryOn={() => {
             picked();
@@ -60,7 +61,7 @@ export function App({ first }: { first: Store }) {
             picked();
             const kept = goingOn(way, store);
             if (!way.play) setAway(way);
-            else start(kept && !again ? carryOn(kept) : way.play.begin(store.rules, freshSeed(), 0));
+            else start(kept && !again ? carryOn(kept) : bring(way.play.begin(store.rules, freshSeed(), 0), store.trophy));
           }}
         />
       )}

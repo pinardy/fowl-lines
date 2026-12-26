@@ -6,6 +6,7 @@ import { Sheet, SureButton } from "./Bits";
 import { PerkList } from "./Market";
 import { MedalRow, Plates } from "./Medals";
 import { Score } from "./Score";
+import { Brought, Kept } from "./Trophies";
 
 /** The round being played, or the first and last of them if some were sent early. */
 export function roundName(g: Game, between: string = "–"): string {
@@ -29,6 +30,7 @@ export function PauseSheet({ g, onResume, onRestart, onHow, onQuit }: { g: Game;
         {g.eggs}
         {g.eggs === 1 ? " egg left." : " eggs left."}
         {g.rules.length > 0 && <Plates rules={g.rules} says="Playing with" />}
+        <Brought id={g.trophy} />
       </p>
       {g.perks.length > 0 && <PerkList perks={g.perks} />}
       <button className="big" onClick={onResume}>
@@ -69,6 +71,7 @@ export function EndSheet({ g, won, best, record, medals, fresh, onAgain, onQuit,
       <h2>{won ? g.way === "field" ? "The field is held" : isRush(g) ? "Every boss is seen off" : "The yard is held" : "The henhouse is empty"}</h2>
       <Score g={g} best={best} record={record} />
       {won && g.way === "yard" && <MedalRow medals={medals} fresh={fresh} />}
+      {won && <Kept g={g} fresh={fresh} />}
       <div className="end-row">
         {won && !isRush(g) && (
           <button className="big" onClick={onOnward}>

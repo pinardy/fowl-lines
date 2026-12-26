@@ -34,6 +34,7 @@ import { moveShots } from "./shots";
 import { everyBird, isWinged } from "./state";
 import { runTrain } from "./train";
 import { tickAbilities } from "./tricks";
+import { greet } from "./trophies";
 import { runBirds } from "./turns";
 
 // A game, moved on by one tick at a time, and the rounds it is made of. A game is plain data, so it can be saved as it
@@ -136,7 +137,7 @@ function clearAway(g: Game) {
 export function step(g: Game) {
   if (g.phase === "lost" || g.phase === "won") return;
   g.tick++;
-  while (g.queue.length && g.queue[0].at <= g.tick) spawn(g, g.queue.shift()!);
+  while (g.queue.length && g.queue[0].at <= g.tick) greet(g, spawn(g, g.queue.shift()!));
   if (g.phase === "wave") tickAbilities(g);
   // Lanterns first, so that everybody sees the same moles this tick.
   relight(g);

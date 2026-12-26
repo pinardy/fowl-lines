@@ -6,6 +6,7 @@ import { DARK, hayShare, inDark } from "./ground";
 import { handStats } from "./hands";
 import { onHay } from "./hay";
 import { hayOf, perkStats } from "./perks";
+import { trophyStats } from "./trophies";
 import { hostOf, perch, rideStats } from "./wren";
 
 /**
@@ -21,6 +22,7 @@ export function restat(g: Game) {
     if (onHay(g, b)) b.s.range *= hayShare(g.map, b, hayOf(g));
     friendStats(g, b);
     perkStats(g, b);
+    trophyStats(g, b);
     handStats(b);
     if (b.rider) {
       perch(b);
