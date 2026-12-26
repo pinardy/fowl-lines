@@ -645,7 +645,7 @@ export const FLOCK: Record<FlockId, FlockDef> = {
     cost: 260,
     ground: "grass",
     shot: null,
-    tip: "Raiders stop to stare at his tail, and are easier to hurt.",
+    tip: "Raiders stop to stare, and are easier to hurt.",
     blurb: "A peacock. Throws nothing. Raiders stop to stare at his tail, and take 40% more damage from everybody else.",
     colors: { body: "#2f6fb5", belly: "#1f8a86", wing: "#d8b98a", comb: "#24508c", beak: "#e9dcc0", leg: "#b39a86", tail: "#2f8f63", eye: INK },
     look: { comb: 0, wattle: 0, tail: "none" },

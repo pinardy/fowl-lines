@@ -207,7 +207,7 @@ export const ABILITIES: Partial<Record<FlockId, Ability>> = {
   },
   peacock: {
     name: "The full show",
-    blurb: "Everybody in the yard but a boss stops to stare for 3 seconds. It works once on each.",
+    blurb: "Stops every raider but a boss for 3 seconds, once each.",
     rest: 60,
     lasts: 4,
     reach: () => ALL_OVER,
