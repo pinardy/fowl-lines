@@ -675,7 +675,7 @@ function drawEverybody(ctx: Ctx, g: Game, view: View, tide: number) {
     if (isUnder(g, r)) drawRaiderAt(ctx, g, r, view);
     else if (isRiding(r)) add(r.y, () => drawRider(ctx, g, r, (as) => drawRaiderAt(ctx, g, as, view)));
     else
-      add(r.y + (isFlying(g, r) || r.leap ? 400 : 0), () => {
+      add(r.y + (isFlying(g, r) || r.leap ? 400 : inCostume(g, r) ? 4 : 0), () => {
         drawRaiderAt(ctx, g, r, view);
         if (r.bird) drawAfterHim(ctx, r, tick);
         if (tide) drawWading(ctx, g, r, SIZE[r.kind].nose * SIZE[r.kind].z * RAIDER_SCALE, tide, tick);

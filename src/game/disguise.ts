@@ -39,8 +39,8 @@ export const EVERY = 5;
 /** With this many of his kind in a round that is this far on, there are two of them. */
 const CROWD = 12;
 const BOLDER = 12;
-/** How far down the line of his kind he is, for one and for two of them. */
-const PLACES: readonly (readonly number[])[] = [[0.4], [0.3, 0.75]];
+/** How far down the line of his kind he is, for one and for two of them. One is always the last of it, and strolls along by himself where there is a chance of seeing him. */
+const PLACES: readonly (readonly number[])[] = [[1], [0.45, 1]];
 
 interface Dressed {
   kind: RaiderId;
@@ -57,7 +57,7 @@ function wearerIn(map: number, round: number): Dressed | null {
     // There is no telling a hen from a weasel up on a beam.
     if (RAIDERS[kind].climbs && YARDS[map].loft !== undefined) continue;
     const count = heads.find(([k]) => k === kind)?.[1] ?? 0;
-    if (count) return { kind, which: PLACES[count >= CROWD && round >= BOLDER ? 1 : 0].map((part) => Math.floor(count * part)) };
+    if (count) return { kind, which: PLACES[count >= CROWD && round >= BOLDER ? 1 : 0].map((part) => Math.floor((count - 1) * part)) };
   }
   return null;
 }

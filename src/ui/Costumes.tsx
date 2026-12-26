@@ -71,6 +71,8 @@ export function Costumes({ game, speed, onTap }: Props) {
               className="costume"
               ref={(el) => void (el ? buttons.current.set(r.id, el) : buttons.current.delete(r.id))}
               onClick={(e) => tap(r, e)}
+              // Enter and the space bar send the next round from anywhere else.
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && e.stopPropagation()}
               aria-label="Pull off the costume"
             />
           ),
