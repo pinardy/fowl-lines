@@ -21,7 +21,7 @@ import { BIRD_ROOM, YARDS, nearestLane, pathOf, pointAt } from "./yards";
 // boss does no more than slow down to look at her. Nobody can be herded for ever, any more than they can be crowed at.
 
 /** The sorts of game she is in. In the rest she is as good as not there. */
-const HERS: readonly Way[] = ["yard", "field", "rush"];
+const HERS: readonly Way[] = ["yard", "field", "rush", "team"];
 export const dogOf = (g: Game): Sheepdog | null => (HERS.includes(g.way) ? g.dog : null);
 
 /** How near her somebody has to be to be herded. */

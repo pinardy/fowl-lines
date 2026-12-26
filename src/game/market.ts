@@ -3,6 +3,7 @@ import { FLOCK, FLOCK_ORDER, canUpgrade } from "./flock";
 import { isFull } from "./honours";
 import { lastRound } from "./legs";
 import { MARKET_LATER, PERKS, isPerk, type Perk } from "./perks";
+import { cornFor } from "./purse";
 import { restat } from "./restat";
 import { isRush } from "./rush";
 import { everyBird, has } from "./state";
@@ -93,7 +94,7 @@ const fullCost = (g: Game, kind: FlockId): number => (has(g, "faces") && !g.had.
 export const birdCost = (g: Game, kind: FlockId): number => (g.gift === kind || g.puzzle?.hand.includes(kind) ? 0 : fullCost(g, kind));
 
 /** Whether there is corn for one more of a kind of bird, and room for her under the handicaps. */
-export const canBuy = (g: Game, kind: FlockId): boolean => g.corn >= birdCost(g, kind) && !isFull(g, kind);
+export const canBuy = (g: Game, kind: FlockId): boolean => cornFor(g, kind) >= birdCost(g, kind) && !isFull(g, kind);
 
 /** What a step on one of a bird's paths costs now. */
 export function stepCost(g: Game, kind: FlockId, path: number, i: number): number {
@@ -102,7 +103,7 @@ export function stepCost(g: Game, kind: FlockId, path: number, i: number): numbe
 }
 
 /** Whether a bird has a next step on one of her paths, and there is corn for it now. */
-export const canStep = (g: Game, b: Bird, path: number): boolean => !!FLOCK[b.kind].paths && canUpgrade(b.up, path) && g.corn >= stepCost(g, b.kind, path, b.up[path]);
+export const canStep = (g: Game, b: Bird, path: number): boolean => !!FLOCK[b.kind].paths && canUpgrade(b.up, path) && cornFor(g, b.kind) >= stepCost(g, b.kind, path, b.up[path]);
 
 /** What it would cost to have a bird like this one again. Nobody sells for more, or a perk would be a way to make corn. */
 export function costAgain(g: Game, b: Bird): number {

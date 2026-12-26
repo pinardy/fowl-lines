@@ -51,5 +51,5 @@ export const WAYS: readonly WayDef[] = [
   { id: "fox", name: "Be the fox", Picture: FoxPicture, line: foxLine, mark: ({ stolen }) => stolen.filter((n) => n > 0).length, Screen: FoxScreen },
   { id: "field", name: "Open field", Picture: FieldPicture, line: fieldLine, mark: ({ field }) => field.won || field.best, play: PLAYS.field },
   { id: "rush", name: "Boss rush", Picture: RushPicture, line: rushLine, mark: ({ rush }) => rush.won || rush.best, play: PLAYS.rush },
-  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: () => false, Screen: DuelScreen },
+  { id: "duel", name: "Two players", Picture: DuelPicture, line: duelLine, mark: ({ team }) => team.won || team.best, Screen: DuelScreen },
 ];

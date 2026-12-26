@@ -12,6 +12,7 @@ import { birdCost, costAgain, stepCost } from "./market";
 import { underSails } from "./mill";
 import { seatNow } from "./openfield";
 import { LOB } from "./pumpkins";
+import { cornFor, cornOf, ownerOf, pay } from "./purse";
 import { besideCrossing, onRails } from "./railway";
 import { restat } from "./restat";
 import { inFlood, inRiver, isAfloat, onBank } from "./river";
@@ -88,7 +89,7 @@ function startLate(b: Bird) {
 export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null {
   const def = FLOCK[kind];
   const cost = birdCost(g, kind);
-  if (g.phase === "lost" || g.corn < cost) return null;
+  if (g.phase === "lost" || cornFor(g, kind) < cost) return null;
   const spot = spotFor(g, kind, x, y);
   if (!spot.ok) return null;
   const s = statsOf(kind, [0, 0]);
@@ -109,7 +110,7 @@ export function place(g: Game, kind: FlockId, x: number, y: number): Bird | null
     s,
   };
   if (kind === "goldie" && g.phase === "wave") startLate(bird);
-  g.corn -= cost;
+  pay(g, kind, -cost);
   if (g.gift === kind) g.gift = null;
   const inHand = g.puzzle?.hand.indexOf(kind) ?? -1;
   if (inHand >= 0) g.puzzle!.hand.splice(inHand, 1);
@@ -133,8 +134,9 @@ export function sellPrice(b: Bird, g?: Game): number {
 /** A bird who has just been sold, just as she was, and what it takes to have her back. The screen holds on to it for a little while; it is never written down. */
 export interface Sold {
   bird: Bird;
-  /** The corn that was paid for her. */
+  /** The corn that was paid for her, and how much of it was for the Wren on her back, if that one went too. */
   paid: number;
+  back: number;
   /** The Wren who was on her back and has gone to somebody else, by number, or, if it is Wren who was sold, the bird she was on. 0 for neither. */
   other: number;
   /** The game she was in, and the last round that had been sent in it. */
@@ -142,15 +144,30 @@ export interface Sold {
   sent: number;
 }
 
-/** What comes in for a bird sold where she is: her price, and that of the Wren on her back if there is nobody else for that one to go to. */
-export const salePrice = (g: Game, b: Bird): number => sellPrice(b, g) + (b.rider && !nextFor(g, b) ? sellPrice(b.rider, g) : 0);
+/** What comes in for the Wren on a bird's back when the bird is sold, if there is nobody else for that one to go to. */
+const backPrice = (g: Game, b: Bird): number => (b.rider && !nextFor(g, b) ? sellPrice(b.rider, g) : 0);
+/** What comes in for a bird sold where she is, along with that. */
+export const salePrice = (g: Game, b: Bird): number => sellPrice(b, g) + backPrice(g, b);
+
+/** Pays for whoever has been sold, or takes it back again. Two players on the same side are each paid for their own. */
+function settleUp(g: Game, { bird, paid, back }: Pick<Sold, "bird" | "paid" | "back">, way: 1 | -1) {
+  pay(g, bird.kind, way * (paid - back));
+  if (back) pay(g, bird.rider!.kind, way * back);
+}
+
+/** Whether there is corn to take it back out of. */
+function canSettle(g: Game, { bird, paid, back }: Sold): boolean {
+  if (!g.team || !back) return cornFor(g, bird.kind) >= paid;
+  const [hers, wrens] = [ownerOf(g.team, bird.kind), ownerOf(g.team, bird.rider!.kind)];
+  return hers === wrens ? cornOf(g, hers) >= paid : cornOf(g, hers) >= paid - back && cornOf(g, wrens) >= back;
+}
 
 /** Sells a bird, and says who went and for how much, in case it is to be undone. */
 export function letGo(g: Game, id: number): Sold | null {
   const b = birdOf(g, id);
   if (!b || FLOCK[b.kind].once || g.rules.includes("keeps")) return null;
-  const paid = salePrice(g, b);
-  g.corn += paid;
+  const sale = { bird: b, paid: salePrice(g, b), back: backPrice(g, b) };
+  settleUp(g, sale, 1);
   const other = b.rider?.id ?? hostOf(g, b)?.id ?? 0;
   if (FLOCK[b.kind].ground === "back") hopOff(g, b);
   else {
@@ -160,21 +177,25 @@ export function letGo(g: Game, id: number): Sold | null {
   }
   // This does not touch her, so she still says who her friend was.
   restat(g);
-  return { bird: b, paid, other, from: g, sent: g.sent };
+  return { ...sale, other, from: g, sent: g.sent };
 }
 
 export const sell = (g: Game, id: number): boolean => letGo(g, id) !== null;
 
 /** Whether a sale can still be undone: in the same game, before the end of it, with the corn still there, and room for her both in her place and under the handicaps, and no other egg on the go if she has one. */
-export const canTakeBack = (g: Game, { bird, paid, other, from }: Sold): boolean =>
-  from === g &&
-  (g.phase === "build" || g.phase === "wave") &&
-  g.corn >= paid &&
-  !birdOf(g, bird.id) &&
-  !isFull(g, bird.kind) &&
-  !(bird.rider && isFull(g, bird.rider.kind)) &&
-  !(bird.sits > 0 && isHatching(g)) &&
-  (FLOCK[bird.kind].ground === "back" ? birdOf(g, other)?.rider === null : isFree(g, bird));
+export const canTakeBack = (g: Game, sold: Sold): boolean => {
+  const { bird, other, from } = sold;
+  return (
+    from === g &&
+    (g.phase === "build" || g.phase === "wave") &&
+    canSettle(g, sold) &&
+    !birdOf(g, bird.id) &&
+    !isFull(g, bird.kind) &&
+    !(bird.rider && isFull(g, bird.rider.kind)) &&
+    !(bird.sits > 0 && isHatching(g)) &&
+    (FLOCK[bird.kind].ground === "back" ? birdOf(g, other)?.rider === null : isFree(g, bird))
+  );
+};
 
 /** Whether her place is still there to come back to. In an open field, the path may be there by now. */
 function isFree(g: Game, bird: Bird): boolean {
@@ -190,7 +211,7 @@ export function takeBack(g: Game, sold: Sold): boolean {
   if (!canTakeBack(g, sold)) return false;
   const b = sold.bird;
   if (FLOCK[b.kind].ground === "back") {
-    g.corn -= sold.paid;
+    settleUp(g, sold, -1);
     hopOn(g, birdOf(g, sold.other)!, b);
     g.peak = Math.max(g.peak, everyBird(g).length);
     restat(g);
@@ -198,7 +219,7 @@ export function takeBack(g: Game, sold: Sold): boolean {
   }
   // One who stands on the path is on it still, if it has moved.
   Object.assign(b, seatNow(g, b));
-  g.corn -= sold.paid;
+  settleUp(g, sold, -1);
   // In the order they were bought, as they always are.
   g.towers = [...g.towers, b].sort((a, c) => a.id - c.id);
   // And the Wren who had to find somebody else comes back to her, if she is still about.
@@ -222,8 +243,8 @@ export function upgrade(g: Game, id: number, path: number): boolean {
   const paths = b && FLOCK[b.kind].paths;
   if (!b || !paths || !canUpgrade(b.up, path)) return false;
   const cost = stepCost(g, b.kind, path, b.up[path]);
-  if (g.corn < cost) return false;
-  g.corn -= cost;
+  if (cornFor(g, b.kind) < cost) return false;
+  pay(g, b.kind, -cost);
   b.spent += cost;
   const before = b.s.hp;
   b.up[path]++;

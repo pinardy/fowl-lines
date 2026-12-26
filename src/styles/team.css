@@ -1,0 +1,249 @@
+/* Two players on the same side. The panel down the side is the colour of whoever's hand is up. */
+.team,
+.give,
+.purses button,
+.team-end .half {
+  --mine: #b5392c;
+  --mine-deep: #7d2a22;
+}
+
+.team.blue,
+.give.blue,
+.purses .blue,
+.team-end .half.blue {
+  --mine: #3a6ea5;
+  --mine-deep: #24496f;
+}
+
+.team .side {
+  background: var(--mine);
+  box-shadow: inset 5px 0 0 var(--mine-deep);
+}
+
+/* The switch, where the corn would be: a half each, and the one that is up stands out. */
+.purses {
+  display: flex;
+  margin-top: -3px;
+  pointer-events: auto;
+}
+
+.purses button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 104px;
+  height: 46px;
+  padding: 0 12px;
+  background: var(--mine-deep);
+  color: #ffffffb8;
+  box-shadow: 0 3px #14080259;
+}
+
+.purses button:first-child {
+  border-radius: 23px 0 0 23px;
+}
+
+.purses button:last-child {
+  border-radius: 0 23px 23px 0;
+}
+
+.purses .on {
+  z-index: 1;
+  background: var(--mine);
+  color: var(--cream);
+  box-shadow:
+    0 0 0 4px var(--cream),
+    0 5px 0 3px #14080259;
+}
+
+/* All of the strip along the top is theirs. */
+.purses button::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 -26px;
+}
+
+.purses b {
+  min-width: 2em;
+  font-size: 23px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone .purses button {
+  min-width: 122px;
+  height: 56px;
+}
+
+.phone .purses button:first-child {
+  border-radius: 28px 0 0 28px;
+}
+
+.phone .purses button:last-child {
+  border-radius: 0 28px 28px 0;
+}
+
+.phone .purses b {
+  font-size: 29px;
+}
+
+/* The switch is wider than the one counter it is there for, so in winter the brazier goes without its name on a phone, and the weather can be seen for itself. */
+.phone .team .brazier-btn .name,
+.phone .team .brazier-btn ~ .piece {
+  display: none;
+}
+
+/* Half as many cards, and so bigger ones, with the price under the bird. They take what room there is. */
+.team .shop,
+.phone .team .shop,
+.phone.roomy .team .shop {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 488px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.team .card,
+.phone .team .card,
+.phone.roomy .team .card {
+  grid-template: "name" 26px "picture" minmax(0, 1fr) "cost" 25px / minmax(0, 1fr);
+  padding-bottom: 3px;
+}
+
+.team .card canvas,
+.phone .team .card canvas,
+.phone.roomy .team .card canvas {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+
+.team .card-name {
+  font-size: 18px;
+}
+
+.team .card-cost {
+  font-size: 19px;
+}
+
+.phone .team .card-name,
+.phone .team .card-cost {
+  font-size: 23px;
+}
+
+.phone.roomy .team .card-name,
+.phone.roomy .team .card-cost {
+  font-size: 25px;
+}
+
+/* It would be lost on Red's. */
+.team .sell {
+  background: var(--table-deep);
+  box-shadow: 0 3px #14080259;
+}
+
+/* Some corn for the other one. */
+.give {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 72px;
+  margin: 9px 0 9px 4px;
+  border-radius: 14px;
+  background: var(--mine);
+  color: var(--cream);
+  box-shadow:
+    inset 0 0 0 3px var(--cream),
+    0 3px 0 var(--mine-deep);
+}
+
+.give:active {
+  transform: translateY(2px);
+}
+
+.give b {
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+}
+
+.give > svg:last-of-type {
+  width: 34px;
+  fill: none;
+  stroke: var(--cream);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.give.poor > * {
+  opacity: 0.5;
+}
+
+/* Same side, or not. */
+.way-list.pick-sides {
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+
+.way-list.pick-sides button {
+  padding: 12px 12px 0;
+  border-radius: 26px;
+}
+
+.pick-sides .way-picture {
+  border-radius: 18px;
+}
+
+.pick-sides span,
+.phone .way-list.pick-sides span {
+  font-size: 36px;
+  line-height: 72px;
+}
+
+.way-list.pick-sides .medal,
+.way-list.pick-sides em {
+  right: 26px;
+  top: 26px;
+}
+
+.team-on {
+  margin-left: auto;
+}
+
+.phone .big.team-on {
+  height: 80px;
+  padding: 0 30px;
+  border-radius: 40px;
+  font-size: 28px;
+}
+
+/* How it ended, with a half for each of them. */
+.team-end .score .half {
+  flex: 1.7;
+  gap: 4px;
+  background: var(--mine);
+  box-shadow: inset 0 0 0 3px var(--mine-deep);
+}
+
+.team-end .who {
+  display: grid;
+  place-items: center;
+  width: 140px;
+  height: 124px;
+  border-radius: 50%;
+  background: #f7dfa6;
+}
+
+.team-end .half b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cream);
+}

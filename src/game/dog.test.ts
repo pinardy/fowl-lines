@@ -316,7 +316,7 @@ describe("the games she is in", () => {
   it("does not include puzzles, foxes or two players", () => {
     expect(dogOf(newPuzzle(PUZZLES[0]))).toBeNull();
     expect(dogOf(newNight(0).g)).toBeNull();
-    const ways: Record<Way, boolean> = { yard: true, field: true, rush: true, puzzle: false, fox: false, duel: false };
+    const ways: Record<Way, boolean> = { yard: true, field: true, rush: true, puzzle: false, fox: false, duel: false, team: true };
     for (const [way, there] of Object.entries(ways)) expect(!!dogOf({ ...newGame(0), way: way as Way })).toBe(there);
   });
 
