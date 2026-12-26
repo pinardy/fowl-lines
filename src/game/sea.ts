@@ -7,7 +7,7 @@ import { PATH_HALF, STEP as GAP, YARDS, layPath, nearestOn, pathOf, pathsOf, poi
 // once. Which it will be is written down with the yard, so it is the same every time.
 
 /** How far out Puddles can stand: her feet want something under them. Nearer in than `EDGE` she would be on the sand. */
-export const SHALLOWS = 66;
+const SHALLOWS = 66;
 /** And how far to the right, or she would be behind the trick buttons. */
 const RIGHT = 920;
 const EDGE = 14;
@@ -19,7 +19,7 @@ const CLEAR = 46;
 /** Gap between the points of the shore, once it has been smoothed. */
 const STEP = 6;
 
-export interface Shore {
+interface Shore {
   xs: Float32Array;
   ys: Float32Array;
   n: number;

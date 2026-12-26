@@ -39,7 +39,7 @@ export const DUEL_YARDS: Readonly<Record<string, number>> = {
 };
 
 /** To the nearest 10. */
-export const termsIn = (map: number): Terms => ({ ...LARDER, corn: CORN.map((corn) => Math.round((corn * (DUEL_YARDS[YARDS[map].name] ?? 1)) / 10) * 10) });
+const termsIn = (map: number): Terms => ({ ...LARDER, corn: CORN.map((corn) => Math.round((corn * (DUEL_YARDS[YARDS[map].name] ?? 1)) / 10) * 10) });
 
 /** Eggs in each henhouse. That is more than there usually are, so that there is hardly ever a last one. */
 export const EGGS = 40;

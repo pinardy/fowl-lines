@@ -5,6 +5,7 @@ import { DARES, secondsLeft } from "../game/dares";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 import { Corn, Icon } from "./Icons";
 import { HIGHEST, RIGHT, dareSeat } from "./dareSeat";
+import { useAfter } from "./useAfter";
 
 // A dare, before and during its round: a card beside the Send button, which folds away to a tag on the hedge once it is
 // taken; a small mark in the round's counter that says it is still good; and a word across the yard when it is won or lost.
@@ -120,7 +121,7 @@ const LAMP = over(
 );
 
 /** What a dare is, as a picture. */
-export function DarePicture({ map, dare }: { map: number; dare: Pick<Dare, "id" | "kind"> }) {
+function DarePicture({ map, dare }: { map: number; dare: Pick<Dare, "id" | "kind"> }) {
   const { id, kind } = dare;
   if (id === "sleep")
     return (
@@ -192,11 +193,7 @@ export function useLook(g: Game, small: boolean, hint: boolean, clear: boolean, 
   useEffect(() => {
     if (hand) look(false);
   }, [hand]);
-  useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => look(false), LOOK);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+  useAfter(open, LOOK, () => look(false));
   return [open, look];
 }
 

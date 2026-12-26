@@ -26,7 +26,7 @@ const DASH_EVERY = 7 * HZ;
 /** Bruin: how long he draws his paw back, the wait between swats, how far one reaches, and how long it stuns for. */
 const WINDUP = Math.round(1.2 * HZ);
 const SWAT_EVERY = 8 * HZ;
-export const SWAT_REACH = 135;
+const SWAT_REACH = 135;
 const SWAT_STUN = 4 * HZ;
 
 function reynard(g: Game, r: Raider) {

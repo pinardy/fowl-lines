@@ -103,7 +103,7 @@ const ticksFor = (far: number): number => (far / PACE) * HZ;
 /** Ticks from when it gets somewhere until the last of it is well by. */
 export const BY = ticksFor(LONG + 20);
 /** The tick of the timetable at which the last of it is out of the yard. */
-export const goneAt = (line: Line): number => DUE + ticksFor(line.long + LONG);
+const goneAt = (line: Line): number => DUE + ticksFor(line.long + LONG);
 
 /** How far along the line the front of the train is, or null if there is none in the yard. */
 export function frontOf(g: Pick<Game, "map" | "train">): number | null {

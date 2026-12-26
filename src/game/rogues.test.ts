@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Bird, FlockId, Game, GameEvent, Raider, RaiderId } from "./types";
+import type { Bird, FlockId, Game, Raider, RaiderId } from "./types";
 import { heldBack, tricksIn } from "./abilities";
 import { place, sell, sellPrice, setAim, spotFor, upgrade } from "./birds";
 import { hurt, stick, stun } from "./blows";
@@ -19,7 +19,7 @@ import { firstRound, warnings } from "./scout";
 import { carried, heading, progress } from "./state";
 import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, nearestLane, pathOf, pointAt } from "./yards";
-import { copy as out, run, until } from "./testing";
+import { copy as out, names, run, until } from "./testing";
 
 /** A round under way with nobody in it but these, each so far along a path. */
 function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number][]): Game {
@@ -33,7 +33,6 @@ function yard(map: number, ...raiders: [kind: RaiderId, d: number, lane?: number
   return g;
 }
 
-const names = (all: GameEvent[]) => all.map((e) => e.t);
 
 /** Puts a bird beside the path, as near as she can go, level with a place on it. She does not throw, unless told to. */
 function beside(g: Game, kind: FlockId, d: number, { gap = 44, lane = 0, idle = true } = {}): Bird {

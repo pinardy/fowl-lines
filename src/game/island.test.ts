@@ -15,13 +15,12 @@ import { isUnder } from "./state";
 import { ownRound, toughIn } from "./legs";
 import { newGame } from "./fresh";
 import { BOUNDS, HEIGHT, PATH_HALF, ROUNDS, WIDTH, YARDS, nearestOn, pathsOf, pointAt } from "./yards";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, upTo } from "./testing";
 
 const MAP = YARDS.findIndex((yard) => yard.sea);
 const paths = pathsOf(MAP);
 const LANES = paths.map((_, lane) => lane);
 const [NORTH, EAST, SOUTH] = LANES;
-const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const open = (n: number) => waysOpen(MAP, n, waysIn(MAP));
 const end = (lane: number, left: number) => ({ lane, d: paths[lane].length - left });
 

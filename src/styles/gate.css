@@ -1,5 +1,6 @@
-/* Over the sign by the gate at a fork in the path. The sign itself is part of the yard. */
-.gate {
+/* Over the sign by the gate at a fork in the path, and over a cuckoo's egg. The sign and the egg are part of the yard. */
+.gate,
+.cuckoo-egg {
   position: absolute;
   width: 88px;
   height: 88px;

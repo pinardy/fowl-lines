@@ -10,12 +10,12 @@ import { boutNow, calledOut, isRush, isShowGround } from "../game/rush";
 import { SET_PIECES, setPieceOf } from "../game/setpieces";
 import { YARDS } from "../game/yards";
 import type { Alarm } from "./alarm";
+import { SoundButtons } from "./Bits";
 import { BrazierButton, type Held } from "./Brazier";
 import { CornChip } from "./CornChip";
 import { DareMark } from "./Dare";
 import { Edges, Eggs } from "./Eggs";
 import { Rest } from "./Freeze";
-import { Icon } from "./Icons";
 import { MarketCorner } from "./Market";
 import { roundName } from "./Sheets";
 import type { Change, Store } from "./store";
@@ -45,7 +45,6 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
   const winter = isWinter(g.map);
   // The mark for it says as much.
   const murk = isTrying(g, "murk");
-  const music = store.music && !store.muted;
   return (
     <>
       <Edges alarm={alarm} />
@@ -73,16 +72,7 @@ export function TopBar({ g, store, onStore, alarm, robbed, lit, onPress, frozen,
         {g.cart && <div className="chip piece cart">{SET_PIECES.cart.name}</div>}
       </div>
       <div className={`hud right${frozen ? " frozen" : ""}`}>
-        <button
-          className={`round-btn${music ? "" : " off"}`}
-          onClick={() => onStore((s) => (s.muted ? { muted: false, music: true } : { music: !s.music }))}
-          aria-label={music ? "Music off" : "Music on"}
-        >
-          <Icon name="music" />
-        </button>
-        <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
-          <Icon name={store.muted ? "mute" : "sound"} />
-        </button>
+        <SoundButtons store={store} onStore={onStore} />
         <Rest busy={g.phase === "wave" && !g.rules.includes("nostop")} frozen={frozen} onFreeze={onFreeze} onMenu={onMenu} />
       </div>
     </>

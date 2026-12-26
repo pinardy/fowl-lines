@@ -93,7 +93,8 @@ export function nearestFence(at: Point): number {
 export const tidy = (fences: unknown): number[] =>
   Array.isArray(fences) ? [...new Set(fences.filter((id): id is number => Number.isInteger(id) && id >= 0 && id < FENCES))].sort((a, b) => a - b) : [];
 
-const KINDS: readonly KitId[] = ["pond", "mud", "hay", "gate"];
+/** Everything there is to put down besides fences, in the order they come. */
+export const KIT: readonly KitId[] = ["pond", "mud", "hay", "gate"];
 /** How far from the middle of a patch of mud the path is still muddy. */
 export const MUDDY = 60;
 
@@ -116,12 +117,12 @@ export function tidyKit(kit: unknown): Laid[] {
   if (!Array.isArray(kit)) return [];
   const out: Laid[] = [];
   for (const k of kit) {
-    if (!k || !KINDS.includes(k.kind) || !Number.isFinite(k.x) || !Number.isFinite(k.y)) continue;
+    if (!k || !KIT.includes(k.kind) || !Number.isFinite(k.x) || !Number.isFinite(k.y)) continue;
     const at = settleOn(k.kind, k);
     if (k.kind === "pond" && at.x === POND.x && at.y === POND.y) continue;
     if (!out.some((o) => o.kind === k.kind && (k.kind === "gate" || (o.x === at.x && o.y === at.y)))) out.push(at);
   }
-  return out.sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || a.x - b.x || a.y - b.y);
+  return out.sort((a, b) => KIT.indexOf(a.kind) - KIT.indexOf(b.kind) || a.x - b.x || a.y - b.y);
 }
 
 export const pondsWith = (kit: readonly Laid[]): Pond[] => [POND, ...kit.filter((k) => k.kind === "pond").map(({ x, y }) => ({ x, y, ...WET }))];
@@ -184,7 +185,7 @@ const far = (a: Point, b: Point): number => Math.sqrt((a.x - b.x) ** 2 + (a.y - 
  * The corners of the shortest way from the gap in the hedge to the henhouse, or null if there is none. Nobody who takes the
  * shortest way turns anywhere but at the corner of something, so those are the only places there are to look at.
  */
-export function wayRound(fences: readonly number[], kit: readonly Laid[] = []): [x: number, y: number][] | null {
+function wayRound(fences: readonly number[], kit: readonly Laid[] = []): [x: number, y: number][] | null {
   const blocks = blocksOf(fences, kit);
   const at: Point[] = [{ x: IN, y: GAP_Y }, { x: HOME, y: DOOR_Y }];
   for (const { x0, y0, x1, y1 } of blocks)

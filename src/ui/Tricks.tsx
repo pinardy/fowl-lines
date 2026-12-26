@@ -13,8 +13,7 @@ const keyOf = (kind: FlockId): string => TRICK_KEYS[FLOCK_ORDER.indexOf(kind)]?.
 
 const sweep = (share: number) => ({ "--rest": `${Math.round(share * 100)}%` }) as CSSProperties;
 
-/** The buttons beside the yard during a round: one for each kind of bird with a trick to do, always in the same place. */
-/** `spared` is while there is a dare on not to use them. */
+/** The buttons beside the yard during a round: one for each kind of bird with a trick to do, always in the same place. `spared` is while there is a dare on not to use them. */
 export function Tricks({ tricks, spared, onUse }: { tricks: TrickState[]; spared?: boolean; onUse(kind: FlockId): void }) {
   return (
     <div className={`tricks${spared ? " dared" : ""}`} role="group" aria-label="Tricks">

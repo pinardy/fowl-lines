@@ -36,7 +36,7 @@ const BRINGS = 0.5;
 const STARS = [0.25, 0.5, 0.8];
 
 /** Who can be sent: how many of them come at a tap, what that costs, and which raid they first turn up for. */
-export interface Bunch {
+interface Bunch {
   kind: RaiderId;
   many: number;
   cost: number;
@@ -85,10 +85,10 @@ export type Trick = "howl" | "boo";
 export const RESTS: Record<Trick, number> = { howl: 18 * HZ, boo: 12 * HZ };
 
 /** So many bunches of a kind to go one after another, or a wait. */
-export type Lot = { kind: RaiderId; n: number } | { kind: null; n: number };
+type Lot = { kind: RaiderId; n: number } | { kind: null; n: number };
 
 /** What came of a raid, to be told before the next. */
-export interface News {
+interface News {
   eggs: number;
   /** Shinies brought in. */
   won: number;

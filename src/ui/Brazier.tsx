@@ -2,7 +2,8 @@ import type { PointerEvent } from "react";
 import type { FlockId } from "../game/types";
 import { EMBERS } from "../game/braziers";
 import { BRAZIER } from "../game/frost";
-import { Corn, Icon } from "./Icons";
+import { PanelHead } from "./Bits";
+import { Corn } from "./Icons";
 import type { STRAWMAN } from "./Scarecrow";
 
 // The brazier, for a winter yard: the button it is taken from, and what is shown when one is tapped.
@@ -54,15 +55,7 @@ export function BrazierButton({ corn, out, held, onPress }: { corn: number; out:
 export function BrazierPanel({ keeps, onClose, onTake }: { keeps: boolean; onClose(): void; onTake(): void }) {
   return (
     <div className="panel brazier">
-      <div className="panel-head">
-        <Coals size={64} />
-        <div>
-          <b>Brazier</b>
-        </div>
-        <button className="round-btn small" onClick={onClose} aria-label="Close">
-          <Icon name="close" size={18} />
-        </button>
-      </div>
+      <PanelHead picture={<Coals size={64} />} name="Brazier" onClose={onClose} />
       <p className="blurb">Melts the ice and snow on the path near it.</p>
       {keeps ? (
         <p className="not-sold">For keeps: no selling.</p>

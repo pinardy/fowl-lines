@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { BOOKS, PUZZLES, TURNS_AT, isBookOpen, isOpen, solvedOf, yardOf, type Puzzle } from "../game/puzzles";
+import { CloseButton } from "./Bits";
 import { Medal } from "./Medals";
 import { BirdPicture, RaiderPicture, YardPicture } from "./Pictures";
-import { Icon } from "./Icons";
 import { sound } from "./noises";
 import { PuzzlePlay } from "./PuzzlePlay";
 import type { Store } from "./store";
@@ -89,9 +89,7 @@ export function PuzzleScreen({ store, onStore, onQuit }: WayProps) {
             </button>
           ))}
         </div>
-        <button className="round-btn" onClick={onQuit} aria-label="Back to the title">
-          <Icon name="close" size={26} />
-        </button>
+        <CloseButton onClose={onQuit} size={26} says="Back to the title" />
       </header>
       <div className="puzzle-list" role="group" aria-label={`Puzzles, book ${at + 1}`}>
         {book.map((p, i) => {

@@ -1,7 +1,10 @@
 import type { Game, MedalId, RuleId } from "../game/types";
+import { newField } from "../game/fencing";
+import { newGame } from "../game/fresh";
 import { isMedal, isRule } from "../game/honours";
 import { revive } from "../game/revive";
-import { heldSoFar, isOver } from "../game/season";
+import { heldSoFar, isOver, newSeason } from "../game/season";
+import { newRush } from "../game/showground";
 import { ROUNDS, YARDS } from "../game/yards";
 
 // What is kept in the browser between visits.
@@ -81,7 +84,7 @@ export function readStore(from?: unknown): Store {
     if (raw.field && typeof raw.field == "object") out.field = { best: Number(raw.field.best) || 0, won: !!raw.field.won };
     if (raw.rush && typeof raw.rush == "object") out.rush = { best: Number(raw.rush.best) || 0, won: !!raw.rush.won };
     out.herded = !!raw.herded;
-    for (const slot of ["game", "away", "open", "parade"] as const) {
+    for (const slot of SLOTS) {
       const game = raw[slot];
       if (!game || typeof game != "object" || !Array.isArray(game.towers) || !Array.isArray(game.raiders) || !(YARDS[game.map] || game.way === "field")) continue;
       const g = revive(game);
@@ -101,30 +104,65 @@ export function writeStore(store: Store) {
   }
 }
 
-/** Where a game is kept to be carried on with. A puzzle is not, nor a night as the fox: they are over too soon to be worth it. */
-export const slotOf = (g: Game): "game" | "away" | "open" | "parade" | null => (g.way === "yard" ? (g.season ? "away" : "game") : g.way === "field" ? "open" : g.way === "rush" ? "parade" : null);
-
-/** The most rounds that have ever been held of whatever a game is one of. */
-export const furthest = (s: Store, g: Game): number => (g.way === "field" ? s.field.best : g.way === "rush" ? s.rush.best : g.season ? s.season.best : (s.best[g.map] ?? 0));
-
-/** What a game adds to what is kept about its yard, or about seasons if it is part of one. It can be asked any number of times. */
-export function record(s: Store, g: Game): Partial<Store> {
-  if (g.way === "field") return { field: { best: Math.max(s.field.best, g.round), won: s.field.won || g.phase === "won" } };
-  if (g.way === "rush") return { rush: { best: Math.max(s.rush.best, g.round), won: s.rush.won || g.phase === "won" } };
-  if (g.way !== "yard") return {};
-  if (g.season) {
-    const { best, won, ruled } = s.season;
-    return { best: s.best, won: s.won, medals: s.medals, ruled: s.ruled, season: { best: Math.max(best, heldSoFar(g)), won: won || isOver(g), ruled: isOver(g) ? [...new Set([...ruled, ...g.rules])] : ruled } };
-  }
-  const here = <T,>(all: T[], make: (old: T) => T): T[] => all.map((old, map) => (map === g.map ? make(old) : old));
-  return {
-    best: here(s.best, (n) => Math.max(n, g.round)),
-    won: here(s.won, (won) => won || g.round >= ROUNDS),
-    medals: here(s.medals, (had) => [...new Set([...had, ...g.medals])]),
-    ruled: here(s.ruled, (had) => (g.medals.length ? [...new Set([...had, ...g.rules])] : had)),
-    season: s.season,
-  };
+/** Something to play that is written down, to be carried on with another day. */
+export interface Play {
+  /** Where it is kept. */
+  slot: "game" | "away" | "open" | "parade";
+  /** A new one. `map` is only for a yard, as the others have a ground of their own. */
+  begin(rules: readonly RuleId[], seed: number, map: number): Game;
+  /** The most rounds that have ever been held of one, and of the yard it is in if it is a yard. */
+  best(s: Store, map: number): number;
+  /** What one adds to what is kept about them. It can be asked any number of times. */
+  record(s: Store, g: Game): Partial<Store>;
+  /** Whether one that has been won is over for good, and not to be gone on with. */
+  ends(g: Game): boolean;
 }
+
+/** For those that keep no more than how far one has got, and whether that was all the way. */
+const tally = (of: "field" | "rush"): Pick<Play, "best" | "record"> => ({
+  best: (s) => s[of].best,
+  record: (s, g) => ({ [of]: { best: Math.max(s[of].best, g.round), won: s[of].won || g.phase === "won" } }),
+});
+
+/** All of those there are. A puzzle is not one, nor a night as the fox, nor two players: they are over too soon to be worth it. */
+export const PLAYS = {
+  yard: {
+    slot: "game",
+    begin: (rules, seed, map) => newGame(map, rules, seed),
+    best: (s, map) => s.best[map] ?? 0,
+    record(s, g) {
+      const here = <T,>(all: T[], make: (old: T) => T): T[] => all.map((old, map) => (map === g.map ? make(old) : old));
+      return {
+        best: here(s.best, (n) => Math.max(n, g.round)),
+        won: here(s.won, (won) => won || g.round >= ROUNDS),
+        medals: here(s.medals, (had) => [...new Set([...had, ...g.medals])]),
+        ruled: here(s.ruled, (had) => (g.medals.length ? [...new Set([...had, ...g.rules])] : had)),
+      };
+    },
+    ends: () => false,
+  },
+  season: {
+    slot: "away",
+    begin: newSeason,
+    best: (s) => s.season.best,
+    record({ season: { best, won, ruled } }, g) {
+      const over = isOver(g);
+      return { season: { best: Math.max(best, heldSoFar(g)), won: won || over, ruled: over ? [...new Set([...ruled, ...g.rules])] : ruled } };
+    },
+    ends: isOver,
+  },
+  field: { slot: "open", begin: newField, ...tally("field"), ends: () => false },
+  rush: { slot: "parade", begin: newRush, ...tally("rush"), ends: (g) => g.phase === "won" },
+} satisfies Record<string, Play>;
+
+/** Every place that a game is kept. */
+export const SLOTS = Object.values(PLAYS).map(({ slot }) => slot);
+
+/** Which of them a game is one of, if any. */
+export const playOf = (g: Game): Play | null => (g.season ? PLAYS.season : g.way === "yard" || g.way === "field" || g.way === "rush" ? PLAYS[g.way] : null);
+export const slotOf = (g: Game): Play["slot"] | null => playOf(g)?.slot ?? null;
+export const furthest = (s: Store, g: Game): number => playOf(g)?.best(s, g.map) ?? 0;
+export const record = (s: Store, g: Game): Partial<Store> => playOf(g)?.record(s, g) ?? {};
 
 /**
  * Whether a game has held more rounds than its yard ever had. By the end of one the store has its rounds in it already,
@@ -138,6 +176,9 @@ export const freshSeed = (): number => 1 + Math.floor(Math.random() * 0x7ffffffe
 
 /** The game on the screen, for the page's host to ask after when it reloads the page. */
 export const live: { game: (() => Game | null) | null } = { game: null };
+
+/** One that has been kept, to go on with. It is read again like one that was written down, so that an open field is laid out as its fences say. */
+export const carryOn = (g: Game): Game => revive(copyGame(g));
 
 /** A copy of a game as it stands, with nothing waiting to be shown. */
 export const copyGame = (g: Game): Game => JSON.parse(JSON.stringify({ ...g, events: [] }));

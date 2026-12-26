@@ -1,3 +1,4 @@
+import { MenuButton } from "./Bits";
 import { Icon } from "./Icons";
 
 // Stopping the yard to have a look round it, or to put somebody down in peace. A sheet stops the game too, but this leaves everything
@@ -13,12 +14,7 @@ interface Props {
 
 /** The last buttons along the top: the menu between rounds, a rest during one, and while the yard is stopped, both the menu and the way back. */
 export function Rest({ busy, frozen, onFreeze, onMenu }: Props) {
-  if (!busy)
-    return (
-      <button className="round-btn rest" onClick={onMenu} aria-label="Menu">
-        <Icon name="menu" />
-      </button>
-    );
+  if (!busy) return <MenuButton onMenu={onMenu} className="rest" />;
   return (
     <>
       {frozen && (

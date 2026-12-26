@@ -15,14 +15,13 @@ import { FREEZES, HOWLS, wake } from "./whitewolf";
 import { canSee } from "./trees";
 import { useAbility } from "./tricks";
 import { ROUNDS, YARDS, pathOf, pathsOf, pointAt } from "./yards";
-import { bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 import { spotFor } from "./birds";
 import { newGame } from "./fresh";
 
-const yard = (name: string) => YARDS.findIndex((one) => one.name === name);
-const ORCHARD = yard("Old Orchard");
-const FORD = yard("The Ford");
-const WINTER = yard("Winter Yard");
+const ORCHARD = yardOf("Old Orchard");
+const FORD = yardOf("The Ford");
+const WINTER = yardOf("Winter Yard");
 const HOMES: readonly (readonly [RaiderId, number])[] = [
   ["boar", ORCHARD],
   ["beaver", FORD],

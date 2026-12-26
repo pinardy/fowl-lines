@@ -12,7 +12,7 @@ import { pathOf } from "./yards";
 // end of the handcar, and he has to walk from the last crossing he went over.
 
 /** What `off` says while he is on his way down the line. Before that it says he is waiting in the tunnel. */
-export const RIDING = 2;
+const RIDING = 2;
 /** How fast the handcar goes, in units a second, how far up the tunnel it starts, and the time he likes to have in hand. */
 const RIDE = 105;
 const IN_TUNNEL = -60;

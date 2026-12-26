@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { GameEvent } from "../game/types";
+import { useAfter } from "./useAfter";
 
 // The alarm when the henhouse is an egg short. One that has been taken may yet be got back, so that only makes the counter
 // jump. One that is gone for good shakes it, and the edges of the yard go red. Styles are at the end of yard.css.
@@ -40,10 +41,6 @@ export function useAlarm(): [Alarm | null, (e: GameEvent) => void] {
     last.current = { what, at };
     setAlarm((was) => ({ n: (was?.n ?? 0) + 1, what }));
   }, []);
-  useEffect(() => {
-    if (!alarm) return;
-    const timer = window.setTimeout(() => setAlarm(null), LASTS);
-    return () => window.clearTimeout(timer);
-  }, [alarm]);
+  useAfter(alarm, LASTS, () => setAlarm(null));
   return [alarm, raise];
 }

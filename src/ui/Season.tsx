@@ -6,6 +6,7 @@ import { RULES } from "../game/honours";
 import { LEG } from "../game/legs";
 import { LONG, choices, eggsNext, heldSoFar, isOver, nextYard, routeOf } from "../game/season";
 import { YARDS } from "../game/yards";
+import { Sheet } from "./Bits";
 import { Egg } from "./Icons";
 import { Medal, Plate } from "./Medals";
 import { SETTLE } from "./Market";
@@ -78,47 +79,45 @@ export function LegSheet({ g, onGo, onQuit }: { g: Game; onGo(id: number): void;
   const next = YARDS[nextYard(g)];
   const opened = useRef(performance.now());
   return (
-    <div className="sheet-back">
-      <div className="sheet leg" role="dialog" aria-label="On to the next yard">
-        <h2>
-          {`${YARDS[g.map].name} is held`}
-          <span aria-label={`${eggsNext(g)} eggs`}>
-            <Egg size={40} gold={goldIs(g) === "home"} />
-            {g.eggs}
-            {eggsNext(g) > g.eggs && <em>{`+${eggsNext(g) - g.eggs}`}</em>}
-          </span>
-        </h2>
-        <Route g={g} />
-        {birds.length > 0 && <p>Pick one bird to bring along.</p>}
-        <div className="along" role="group" aria-label="Who comes along">
-          {birds.map(({ bird, fits }) => (
-            <button key={bird.id} className={bird.id === picked ? "on" : ""} disabled={!fits} aria-pressed={bird.id === picked} onClick={() => setPicked(bird.id)}>
-              <BirdPicture kind={bird.kind} w={88} h={74} />
-              <b>{FLOCK[bird.kind].name}</b>
-              {fits ? (
-                <span>
-                  <Steps up={bird.up} />
-                  <u aria-label={`${bird.tally} seen off`}>
-                    <RaiderPicture kind="fox" w={32} h={22} />
-                    {bird.tally}
-                  </u>
-                </span>
-              ) : (
-                <span>{FLOCK[bird.kind].ground === "water" ? "No water" : "No room"}</span>
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="end-row">
-          <button className="big" onClick={() => performance.now() - opened.current >= SETTLE && onGo(picked)}>
-            {`On to ${next.name}`}
+    <Sheet says="On to the next yard" className="leg">
+      <h2>
+        {`${YARDS[g.map].name} is held`}
+        <span aria-label={`${eggsNext(g)} eggs`}>
+          <Egg size={40} gold={goldIs(g) === "home"} />
+          {g.eggs}
+          {eggsNext(g) > g.eggs && <em>{`+${eggsNext(g) - g.eggs}`}</em>}
+        </span>
+      </h2>
+      <Route g={g} />
+      {birds.length > 0 && <p>Pick one bird to bring along.</p>}
+      <div className="along" role="group" aria-label="Who comes along">
+        {birds.map(({ bird, fits }) => (
+          <button key={bird.id} className={bird.id === picked ? "on" : ""} disabled={!fits} aria-pressed={bird.id === picked} onClick={() => setPicked(bird.id)}>
+            <BirdPicture kind={bird.kind} w={88} h={74} />
+            <b>{FLOCK[bird.kind].name}</b>
+            {fits ? (
+              <span>
+                <Steps up={bird.up} />
+                <u aria-label={`${bird.tally} seen off`}>
+                  <RaiderPicture kind="fox" w={32} h={22} />
+                  {bird.tally}
+                </u>
+              </span>
+            ) : (
+              <span>{FLOCK[bird.kind].ground === "water" ? "No water" : "No room"}</span>
+            )}
           </button>
-          <button className="big plain" onClick={onQuit}>
-            Save and leave
-          </button>
-        </div>
+        ))}
       </div>
-    </div>
+      <div className="end-row">
+        <button className="big" onClick={() => performance.now() - opened.current >= SETTLE && onGo(picked)}>
+          {`On to ${next.name}`}
+        </button>
+        <button className="big plain" onClick={onQuit}>
+          Save and leave
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -127,36 +126,34 @@ export function SeasonSheet({ g, best, before, onAgain, onQuit }: { g: Game; bes
   const won = isOver(g);
   const held = heldSoFar(g);
   return (
-    <div className="sheet-back">
-      <div className="sheet end season" role="dialog" aria-label={won ? "You held every yard" : "The henhouse is empty"}>
-        <h2>{won ? "Every yard is held" : "The henhouse is empty"}</h2>
-        <p className="end-yard">
-          {won ? "The long season" : `${YARDS[g.map].name}, round ${g.round + 1}`}
-          {RULES.filter((r) => g.rules.includes(r.id)).map((r) => (
-            <span key={r.id} role="img" aria-label={r.name} title={r.name}>
-              <Plate id={r.id} size={32} />
-            </span>
-          ))}
-          <Dares n={g.dares} />
-        </p>
-        <Route g={g} />
-        <ul className="score">
-          <Tile picture={HOUSE} n={`${held}/${g.season!.route.length * LEG}`} name="Rounds">
-            {held > before ? <em>New best</em> : best > held && <em className="old">{`Best ${best}`}</em>}
-          </Tile>
-          <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />
-          <Tile picture={CRACKED} n={g.eggsLost} name="Eggs lost" />
-          {won && goldIs(g) === "home" && <Tile picture={<Egg gold />} n="Kept" name="Golden egg" />}
-        </ul>
-        <div className="end-row">
-          <button className="big" onClick={onAgain}>
-            New season
-          </button>
-          <button className="big plain" onClick={onQuit}>
-            Back to the yards
-          </button>
-        </div>
+    <Sheet says={won ? "You held every yard" : "The henhouse is empty"} className="end season">
+      <h2>{won ? "Every yard is held" : "The henhouse is empty"}</h2>
+      <p className="end-yard">
+        {won ? "The long season" : `${YARDS[g.map].name}, round ${g.round + 1}`}
+        {RULES.filter((r) => g.rules.includes(r.id)).map((r) => (
+          <span key={r.id} role="img" aria-label={r.name} title={r.name}>
+            <Plate id={r.id} size={32} />
+          </span>
+        ))}
+        <Dares n={g.dares} />
+      </p>
+      <Route g={g} />
+      <ul className="score">
+        <Tile picture={HOUSE} n={`${held}/${g.season!.route.length * LEG}`} name="Rounds">
+          {held > before ? <em>New best</em> : best > held && <em className="old">{`Best ${best}`}</em>}
+        </Tile>
+        <Tile picture={<RaiderPicture kind="fox" w={60} h={44} />} n={g.seenOff} name="Seen off" />
+        <Tile picture={CRACKED} n={g.eggsLost} name="Eggs lost" />
+        {won && goldIs(g) === "home" && <Tile picture={<Egg gold />} n="Kept" name="Golden egg" />}
+      </ul>
+      <div className="end-row">
+        <button className="big" onClick={onAgain}>
+          New season
+        </button>
+        <button className="big plain" onClick={onQuit}>
+          Back to the yards
+        </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

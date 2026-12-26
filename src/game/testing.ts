@@ -4,6 +4,7 @@ import { place, spotFor, upgrade } from "./birds";
 import { sendRound, step } from "./engine";
 import { newGame } from "./fresh";
 import { revive } from "./revive";
+import { YARDS } from "./yards";
 
 // What the tests all need to set a yard up and see what happens in it. The game itself never uses this.
 
@@ -11,6 +12,13 @@ import { revive } from "./revive";
 export const bare = (map: number = 0, rules: Game["rules"] = []): Game => ({ ...newGame(map, rules), scarecrow: null, golden: false });
 /** The same with corn for anything, and whatever else is wanted different about it. */
 export const rich = (map: number = 0, change: Partial<Game> = {}): Game => ({ ...bare(map, change.rules), corn: 1e6, ...change });
+
+/** Where a yard is among all of them. */
+export const yardOf = (name: string): number => YARDS.findIndex((yard) => yard.name === name);
+/** 1, 2, 3 and so on, as far as this. */
+export const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
+/** What sort of thing each of them was, in order. */
+export const names = (all: readonly GameEvent[]): GameEvent["t"][] => all.map((e) => e.t);
 
 /** The same as it would come out of the browser: a copy with nothing in it that cannot be written down. */
 export const copy = <T,>(v: T): T => JSON.parse(JSON.stringify(v));

@@ -1,46 +1,40 @@
-import { useEffect, useReducer, useRef, useState } from "react";
-import type { Aim, Bird, FlockId, Game, GameEvent } from "../game/types";
-import { heldBack, tricksIn } from "../game/abilities";
-import { setAim, upgrade } from "../game/birds";
+import { useRef, useState } from "react";
+import type { Game, GameEvent } from "../game/types";
+import { tricksIn } from "../game/abilities";
 import { canLight } from "../game/braziers";
 import { sendRound } from "../game/engine";
-import { FLOCK, STEPS, canUpgrade } from "../game/flock";
-import { friendOf } from "../game/friends";
-import { isBuried } from "../game/frost";
-import { swing } from "../game/gate";
-import { inDark, onBale } from "../game/ground";
-import { birdCost, canBuy, stepCost } from "../game/market";
+import { FLOCK } from "../game/flock";
+import { birdCost, canBuy } from "../game/market";
 import { toGo } from "../game/mischief";
 import { headsLeft } from "../game/overlap";
 import { isBookOpen, type Puzzle } from "../game/puzzles";
-import { canPickUp, newPuzzle, pickUp } from "../game/puzzling";
+import { newPuzzle, pickUp } from "../game/puzzling";
 import { rainsIn } from "../game/river";
 import type { Heads } from "../game/rounds";
-import { birdOf, raiderOf, withRiders } from "../game/state";
-import { useAbility, useKind } from "../game/tricks";
+import { birdOf, raiderOf } from "../game/state";
 import { YARDS } from "../game/yards";
-import { holdMusic, setEnergy, startMusic } from "../audio/music";
-import { setMuted, unlockAudio } from "../audio/sounds";
-import { CREAM } from "../palette";
+import { unlockAudio } from "../audio/sounds";
 import { Particles } from "../render/particles";
 import { HIM } from "../render/scarecrow";
 import { useAlarm } from "./alarm";
+import { PuzzleBird, TakeBack } from "./BirdPanel";
+import { CloseButton, PanelHead, Sheet, SoundButtons } from "./Bits";
 import { BrazierButton, FIRE } from "./Brazier";
 import { Edges } from "./Eggs";
 import { GateButton } from "./Gate";
 import { Corn, Icon } from "./Icons";
 import { Medal } from "./Medals";
 import { hear, sound } from "./noises";
-import { tapped } from "./Pair";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 import { RaiderPanel } from "./RaiderPanel";
 import { STRAWMAN, ScarecrowPanel } from "./Scarecrow";
 import { copyGame, type Change, type Store } from "./store";
-import { TrickCard, Tricks } from "./Tricks";
+import { Tricks } from "./Tricks";
+import { useDeeds, useFlock } from "./useFlock";
 import { useHand } from "./useHand";
 import { useKeys } from "./useKeys";
-import { TOP_SPEED, useLoop } from "./useLoop";
-import { useTry } from "./useTry";
+import { useLoop } from "./useLoop";
+import { useMusic, useSpeed } from "./usePace";
 
 // A puzzle being played. It is a good deal less than a yard: what there is to put down, who is coming, and a button to try
 // again. The game is moved on and drawn by the same loop as any other.
@@ -50,112 +44,11 @@ const TRIES = 3;
 /** How often each has gone wrong since the page was opened, so that it still counts after a look at another one. */
 const wrong = new Map<string, number>();
 
-const AIMS: readonly [Aim, string][] = [
-  ["first", "First"],
-  ["last", "Last"],
-  ["strong", "Strong"],
-  ["close", "Close"],
-];
-
 /** Everybody who is coming, one kind at a time, in the order they do. */
 function headsOf(p: Puzzle): Heads[] {
   const all = new Map<Heads[0], number>();
   for (const [kind, n] of p.wave) all.set(kind, (all.get(kind) ?? 0) + n);
   return [...all];
-}
-
-/** A bird's panel: what can be done with her here, and no more. */
-function Panel({ g, b, steps, onClose, onChange, onTry, onTake, onTrick }: { g: Game; b: Bird; steps: boolean; onClose(): void; onChange(): void; onTry(path: number | null): void; onTake(): void; onTrick(id: number): void }) {
-  const def = FLOCK[b.kind];
-  const thinkOf = useTry(g, b, onTry);
-  const friend = friendOf(g, b);
-  const says = [onBale(g.map, b) && "On hay: long reach", inDark(g, b) && "In the dark: short reach", isBuried(g, b) && "Stuck under the snow"].filter(Boolean);
-  return (
-    <div className="panel">
-      <div className="panel-head">
-        <BirdPicture kind={b.kind} w={70} h={64} />
-        <div>
-          <b>{def.name}</b>
-          <span>{def.role}</span>
-        </div>
-        <button className="round-btn small" onClick={onClose} aria-label="Close">
-          <Icon name="close" size={18} />
-        </button>
-      </div>
-      {says.map((it) => (
-        <div key={`${it}`} className="footing">
-          {it}
-        </div>
-      ))}
-      {friend && (
-        <div className="friend" aria-label={`Friends with ${FLOCK[friend.bird.kind].name}: ${friend.says}`}>
-          <BirdPicture kind={friend.bird.kind} w={30} h={30} />
-          <span>{friend.says}</span>
-        </div>
-      )}
-      {(def.shot || def.goes) && (
-        <div className="aims" role="group" aria-label="Aims at">
-          {AIMS.map(([aim, name]) => (
-            <button
-              key={aim}
-              className={b.aim === aim ? "on" : ""}
-              onClick={() => {
-                sound("tick");
-                setAim(g, b.id, aim);
-                onChange();
-              }}
-              aria-pressed={b.aim === aim}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-      {(steps || heldBack(g, b) !== "unearned") && <TrickCard g={g} t={b} onUse={onTrick} />}
-      {steps && def.paths ? (
-        [0, 1].map((path) => {
-          const bought = b.up[path];
-          const next = def.paths![path][bought];
-          const it = next ?? def.paths![path][STEPS - 1];
-          const open = canUpgrade(b.up, path);
-          const cost = next ? stepCost(g, b.kind, path, bought) : 0;
-          const poor = g.corn < cost;
-          return (
-            <div key={path} className={`path p${path}${next && !open ? " shut" : ""}`} {...thinkOf(path)}>
-              <div className="pips" aria-label={`${path ? "Blue" : "Red"} rosette, ${bought} of ${STEPS}`}>
-                {Array.from({ length: STEPS }, (_, i) => (
-                  <i key={i} className={bought > i ? "on" : ""} />
-                ))}
-              </div>
-              <b>{it.name}</b>
-              <p>{it.blurb}</p>
-              {next && open && g.phase === "build" && (
-                <button
-                  className={`buy${poor ? " poor" : ""}`}
-                  onClick={() => {
-                    if (!upgrade(g, b.id, path)) sound("tick");
-                    onChange();
-                  }}
-                  aria-disabled={poor}
-                  aria-label={`${next.name}, ${cost} corn`}
-                >
-                  <Corn size={16} />
-                  {cost}
-                </button>
-              )}
-            </div>
-          );
-        })
-      ) : (
-        <p className="blurb">{def.tip}</p>
-      )}
-      {canPickUp(g, b.id) && (
-        <button className="big take" onClick={onTake}>
-          Take back
-        </button>
-      )}
-    </div>
-  );
 }
 
 interface Props {
@@ -170,15 +63,11 @@ interface Props {
 
 export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   const [first] = useState(() => newPuzzle(p));
-  const game = useRef(first);
+  const flock = useFlock(first);
+  const { game, canvas, particles, redraw, selected, setSelected, letBe, trying, setTrying, onTap } = flock;
   /** How it stood when they were sent, for another try. */
   const sent = useRef<Game | null>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const particles = useRef(new Particles());
-  const [, redraw] = useReducer((n) => n + 1, 0);
-  const [selected, setSelected] = useState(0);
-  const [trying, setTrying] = useState<number | null>(null);
-  const [speed, setSpeed] = useState(1);
+  const [speed, faster] = useSpeed();
   const [sheet, setSheet] = useState<"won" | "lost" | null>(null);
   const [told, setTold] = useState(false);
   /** Whether the second book was still shut, in case this is what opens it. */
@@ -190,14 +79,12 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
     game,
     particles,
     speed,
-    onHold: () => setSelected(0),
-    onTap(id) {
-      const who = tapped(game.current, id, selected);
-      if (who && who !== selected) sound("tap");
-      setSelected(who);
-    },
+    onHold: letBe,
+    onTap,
     onChange: redraw,
   });
+
+  const { doKind, doTrick, swingGate } = useDeeds(flock);
 
   const [alarm, raise] = useAlarm();
   const onEvent = (e: GameEvent) => {
@@ -213,16 +100,7 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
   };
   useLoop({ game, canvas, particles, pointer, sheet, frozen: false, speed, selected, placing, moving, trying, onEvent, onChange: redraw });
 
-  useEffect(() => {
-    if (selected && selected !== HIM && ![...withRiders(g.towers), ...g.braziers, ...g.raiders].some((b) => b.id === selected)) setSelected(0);
-  });
-  useEffect(() => setMuted(store.muted), [store.muted]);
-  useEffect(() => startMusic(YARDS[g.map].time), [g.map]);
-  useEffect(() => setEnergy(busy ? 1 : 0), [busy]);
-  useEffect(() => {
-    holdMusic(sheet !== null);
-    return () => holdMusic(false);
-  }, [sheet]);
+  useMusic(YARDS[g.map].time, busy, sheet !== null);
 
   const send = () => {
     unlockAudio();
@@ -242,34 +120,12 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
     setSheet(null);
     redraw();
   };
-  const trickDone = (done: boolean, bird: Bird | undefined) => {
-    if (!done) {
-      sound("tick");
-      if (bird && !heldBack(g, bird)) particles.current.word(bird.x, bird.y - 62, "Nobody in reach", CREAM, 17);
-    }
-    redraw();
-  };
-  const doKind = (kind: FlockId) =>
-    trickDone(
-      useKind(g, kind),
-      withRiders(g.towers).find((b) => b.kind === kind && !heldBack(g, b)),
-    );
-  const swingGate = () => {
-    unlockAudio();
-    if (g.gate && !swing(g)) sound("tick");
-    redraw();
-  };
   const takeBack = (id: number) => {
     if (!pickUp(g, id)) return;
     sound("crate");
     setSelected(0);
     redraw();
   };
-  const faster = () => {
-    sound("tick");
-    setSpeed((s) => (s >= TOP_SPEED ? 1 : s + 1));
-  };
-
   // What there is to put down: those handed over that are still in hand, and those that can be bought.
   const cards = [...new Set([...g.puzzle!.hand, ...(p.shop ?? [])])];
   useKeys({
@@ -284,7 +140,6 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
     onNext: send,
     onFaster: faster,
     onSell: () => selected && takeBack(selected),
-    onUndo() {},
     onBrazier: () => p.fires && canLight(g) && hold(placing === FIRE ? null : FIRE),
     onGate: swingGate,
     onCard: (kind) => cards.includes(kind) && canBuy(g, kind) && hold(placing === kind ? null : kind),
@@ -318,40 +173,25 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
         )}
       </div>
       <div className="hud right">
-        <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
-          <Icon name={store.muted ? "mute" : "sound"} />
-        </button>
-        <button className="round-btn" onClick={onBack} aria-label="Back to the puzzles">
-          <Icon name="close" />
-        </button>
+        <SoundButtons store={store} onStore={onStore} plain />
+        <CloseButton onClose={onBack} size={22} says="Back to the puzzles" />
       </div>
       {line && !sheet && <div className={`hint${tricks.length ? " beside" : ""}`}>{line}</div>}
       {tricks.length > 0 && <Tricks tricks={tricks} onUse={doKind} />}
       {!placing && <GateButton g={g} onSwing={swingGate} />}
       <aside className={`side${chosen || fire || quarry || straw ? " picked" : ""}`}>
         {chosen ? (
-          <Panel g={g} b={chosen} steps={!!p.steps} onClose={() => setSelected(0)} onChange={redraw} onTry={setTrying} onTake={() => takeBack(chosen.id)} onTrick={(id) => trickDone(useAbility(g, id), birdOf(g, id))} />
+          <PuzzleBird g={g} t={chosen} steps={!!p.steps} onClose={letBe} onChange={redraw} onTry={setTrying} onTake={takeBack} onTrick={doTrick} />
         ) : fire ? (
           <div className="panel brazier">
-            <div className="panel-head">
-              <div>
-                <b>Brazier</b>
-              </div>
-              <button className="round-btn small" onClick={() => setSelected(0)} aria-label="Close">
-                <Icon name="close" size={18} />
-              </button>
-            </div>
+            <PanelHead name="Brazier" onClose={letBe} />
             <p className="blurb">Melts the ice and snow near it.</p>
-            {canPickUp(g, fire.id) && (
-              <button className="big take" onClick={() => takeBack(fire.id)}>
-                Take back
-              </button>
-            )}
+            <TakeBack g={g} id={fire.id} onTake={takeBack} />
           </div>
         ) : quarry ? (
-          <RaiderPanel g={g} r={quarry} onClose={() => setSelected(0)} />
+          <RaiderPanel g={g} r={quarry} onClose={letBe} />
         ) : straw ? (
-          <ScarecrowPanel g={g} him={straw} onClose={() => setSelected(0)} onMove={() => hold(STRAWMAN)} />
+          <ScarecrowPanel g={g} him={straw} onClose={letBe} onMove={() => hold(STRAWMAN)} />
         ) : (
           <>
             <h2 className="puzzle-name">{p.name}</h2>
@@ -407,26 +247,24 @@ export function PuzzlePlay({ p, store, onStore, onBack, onNext }: Props) {
         </div>
       </aside>
       {sheet && (
-        <div className="sheet-back">
-          <div className={`sheet puzzle-end ${sheet}`} role="dialog" aria-label={sheet === "won" ? "Solved" : "Not this time"}>
-            {sheet === "won" ? <Medal id="held" size={84} /> : <RaiderPicture kind={p.face[1]} w={150} h={104} />}
-            <h2>{sheet === "won" ? "Solved!" : "Whoops!"}</h2>
-            {sheet === "won" && shut && isBookOpen(1, store.solved) && <p>Book 2 is open.</p>}
-            {sheet === "lost" && (
-              <button className="big" onClick={again} autoFocus>
-                Try again
-              </button>
-            )}
-            {sheet === "won" && onNext && (
-              <button className="big" onClick={onNext} autoFocus>
-                Next puzzle
-              </button>
-            )}
-            <button className="big plain" onClick={onBack}>
-              All puzzles
+        <Sheet says={sheet === "won" ? "Solved" : "Not this time"} className={`puzzle-end ${sheet}`}>
+          {sheet === "won" ? <Medal id="held" size={84} /> : <RaiderPicture kind={p.face[1]} w={150} h={104} />}
+          <h2>{sheet === "won" ? "Solved!" : "Whoops!"}</h2>
+          {sheet === "won" && shut && isBookOpen(1, store.solved) && <p>Book 2 is open.</p>}
+          {sheet === "lost" && (
+            <button className="big" onClick={again} autoFocus>
+              Try again
             </button>
-          </div>
-        </div>
+          )}
+          {sheet === "won" && onNext && (
+            <button className="big" onClick={onNext} autoFocus>
+              Next puzzle
+            </button>
+          )}
+          <button className="big plain" onClick={onBack}>
+            All puzzles
+          </button>
+        </Sheet>
       )}
     </div>
   );

@@ -7,7 +7,8 @@ import { RAIDERS } from "../game/raiders";
 import { beakful } from "../game/rook";
 import { bossTakes, isRush } from "../game/rush";
 import { bringFor } from "../game/scout";
-import { Corn, Egg, Icon } from "./Icons";
+import { CloseButton } from "./Bits";
+import { Corn, Egg } from "./Icons";
 import { BirdPicture, RaiderPicture } from "./Pictures";
 
 /** What each plight is called, for whoever cannot see the picture of it, and the picture. */
@@ -106,9 +107,7 @@ export function RaiderPanel({ g, r, onClose }: { g: Game; r: Raider; onClose(): 
       <div className="mugshot">
         {/* With his bucket off he is a fox like any other. */}
         <RaiderPicture kind={r.kind === "bucket" && r.bucket <= 0 ? "fox" : r.kind} w={132} h={98} />
-        <button className="round-btn" onClick={onClose} aria-label="Close">
-          <Icon name="close" size={24} />
-        </button>
+        <CloseButton onClose={onClose} size={24} />
         <b>{name}</b>
       </div>
       {r.bucketMax > 0 && (

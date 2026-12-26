@@ -3,10 +3,10 @@ import { canMove, move, place, upgrade } from "./birds";
 import { DUEL_RAIDS, DUEL_YARDS, EGGS, canGoBack, duelYards, goBack, goOn, gotIn, hoard, holderOf, newDuel, ownOf, partsOf, theirsOf, winnerOf, type Duel } from "./duel";
 import { add, letGo, nightIn, packOf, raidOf, stepNight, type Night } from "./fox";
 import { newGame } from "./fresh";
-import { copy } from "./testing";
+import { copy, yardOf } from "./testing";
 import { YARDS, nearestLane } from "./yards";
 
-const MEADOW = YARDS.findIndex((yard) => yard.name === "Long Meadow");
+const MEADOW = yardOf("Long Meadow");
 
 /** Sends whatever there is the money for, `pick` of the pack, and sees it through. */
 function raid(n: Night, pick: (i: number) => number = (i) => i) {

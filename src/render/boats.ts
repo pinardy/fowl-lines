@@ -163,7 +163,7 @@ function moor(g: Game): Fleet {
 }
 
 /** Where a boat is, how big, and how plain to see. */
-export function berth(map: number, lane: number, part: number): { x: number; y: number; z: number; alpha: number } {
+function berth(map: number, lane: number, part: number): { x: number; y: number; z: number; alpha: number } {
   const b = beachOf(map, lane);
   const out = GONE + (UP - GONE) * part;
   if (b.dy < -0.5) {

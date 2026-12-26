@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { MedalId, RuleId } from "../game/types";
 import { MEDALS, RULES } from "../game/honours";
 import { BARN, BARN_DEEP, CARROT, CREAM, CREAM_DEEP, INK, LEAF, STRAW, STRAW_DEEP } from "../palette";
+import { Sheet } from "./Bits";
 
 // Medals, which are rosettes off a farm show, and the little plates that stand for the handicaps.
 
@@ -120,7 +121,7 @@ export function Plate({ id, size }: { id: RuleId; size: number }) {
 
 /** Names strung together: "this, that and the other". */
 const list = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? ""));
-export const ruleNames = (rules: readonly RuleId[]): string => list(RULES.filter((r) => rules.includes(r.id)).map((r) => r.name));
+const ruleNames = (rules: readonly RuleId[]): string => list(RULES.filter((r) => rules.includes(r.id)).map((r) => r.name));
 
 /** What a yard has been won with, pinned to the corner of its picture on the title. */
 export function Pinned({ medals, ruled }: { medals: readonly MedalId[]; ruled: readonly RuleId[] }) {
@@ -180,29 +181,27 @@ export function MedalRow({ medals, fresh }: { medals: readonly MedalId[]; fresh:
 /** Where the handicaps are switched on and off, for the yards started after that. */
 export function Handicaps({ rules, onRules, onClose }: { rules: readonly RuleId[]; onRules(rules: RuleId[]): void; onClose(): void }) {
   return (
-    <div className="sheet-back">
-      <div className="sheet handicaps" role="dialog" aria-label="Handicaps">
-        <h2>Handicaps</h2>
-        <p>For when a yard has got too easy. They apply to every yard or season you start.</p>
-        <div className="rules">
-          {RULES.map((r) => {
-            const on = rules.includes(r.id);
-            return (
-              <button key={r.id} className={`rule${on ? " on" : ""}`} aria-pressed={on} onClick={() => onRules(on ? rules.filter((id) => id !== r.id) : [...rules, r.id])}>
-                <Plate id={r.id} size={44} />
-                <span>
-                  <b>{r.name}</b>
-                  {r.text}
-                </span>
-                <em>{on ? "On" : "Off"}</em>
-              </button>
-            );
-          })}
-        </div>
-        <button className="big" onClick={onClose}>
-          Done
-        </button>
+    <Sheet says="Handicaps" className="handicaps">
+      <h2>Handicaps</h2>
+      <p>For when a yard has got too easy. They apply to every yard or season you start.</p>
+      <div className="rules">
+        {RULES.map((r) => {
+          const on = rules.includes(r.id);
+          return (
+            <button key={r.id} className={`rule${on ? " on" : ""}`} aria-pressed={on} onClick={() => onRules(on ? rules.filter((id) => id !== r.id) : [...rules, r.id])}>
+              <Plate id={r.id} size={44} />
+              <span>
+                <b>{r.name}</b>
+                {r.text}
+              </span>
+              <em>{on ? "On" : "Off"}</em>
+            </button>
+          );
+        })}
       </div>
-    </div>
+      <button className="big" onClick={onClose}>
+        Done
+      </button>
+    </Sheet>
   );
 }

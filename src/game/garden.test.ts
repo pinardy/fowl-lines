@@ -12,10 +12,10 @@ import { revive } from "./revive";
 import { HZ, bedPay, roundPay } from "./rounds";
 import { USED_TO, hasMagpie, isGrass, standing } from "./scarecrow";
 import { MEAL, MOUTHFUL, SEATS, isMinded } from "./supper";
-import { bare, bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bare, bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 import { PATH_HALF, ROUNDS, YARDS, nearestLane, pathOf } from "./yards";
 
-const GARDEN = YARDS.findIndex((yard) => yard.name === "Kitchen Garden");
+const GARDEN = yardOf("Kitchen Garden");
 const BEDS = bedsOf(GARDEN);
 const BESIDE = besideBeds(GARDEN);
 /** Which bed is the first along the path, and one the scarecrow does not start beside. */

@@ -14,7 +14,7 @@ import { pathOf, pointAt } from "./yards";
 
 /** How far along the path he will leap to a bed, how long he crouches and is in the air, how long each plant takes him, and how soon he thinks of it again if he is put off. */
 export const SPIES = 130;
-export const CROUCHES = Math.round(1.1 * HZ);
+const CROUCHES = Math.round(1.1 * HZ);
 export const LEAPS = Math.round(0.6 * HZ);
 export const GULP = Math.round(0.25 * HZ);
 const PUT_OFF = 2 * HZ;

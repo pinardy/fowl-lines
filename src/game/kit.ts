@@ -11,7 +11,6 @@ import { BIRD_ROOM, BOUNDS } from "./yards";
 // that is taken up is there to be put down again. But it is one lot for all four kinds, so that each is instead of another,
 // and which it is to be is worth thinking over.
 
-export const KIT: readonly KitId[] = ["pond", "mud", "hay", "gate"];
 /** How many there are to begin with, and how many rounds have to be held for each one more. */
 export const FIRST_THINGS = 1;
 export const THINGS_EVERY = 4;
@@ -54,7 +53,7 @@ function whyNotHere(g: Game, fences: readonly number[], kit: readonly Laid[], th
 }
 
 /** What would come of putting something down, and where it would go. */
-export interface KitTrial extends Trial {
+interface KitTrial extends Trial {
   thing: Laid;
 }
 

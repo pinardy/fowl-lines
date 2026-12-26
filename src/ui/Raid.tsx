@@ -4,21 +4,23 @@ import { BOO_REACH, add, bestBoo, boo, drop, eggsOf, howl, letGo, nameOf, raidOf
 import { HZ } from "../game/rounds";
 import { birdOf } from "../game/state";
 import { HEIGHT, YARDS, pathOf } from "../game/yards";
-import { holdMusic, setEnergy, startMusic } from "../audio/music";
-import { setMuted, unlockAudio } from "../audio/sounds";
+import { unlockAudio } from "../audio/sounds";
 import { CREAM, STRAW } from "../palette";
 import { Particles } from "../render/particles";
+import { SoundButtons } from "./Bits";
 import { Foe, SAYS, Shiny } from "./FoxBits";
 import { FoxLine, FoxTricks, PackShop } from "./FoxPanel";
 import { Rest } from "./Freeze";
-import { Egg, Icon } from "./Icons";
+import { Egg } from "./Icons";
 import { hear, sound } from "./noises";
 import { BirdPicture } from "./Pictures";
 import { toStage, useFit } from "./stage";
 import type { Change, Store } from "./store";
+import { useAfter } from "./useAfter";
 import { birdAt } from "./useHand";
-import { useLatest } from "./useLatest";
-import { TOP_SPEED, useLoop } from "./useLoop";
+import { isHeld, useKeyDown } from "./useKeys";
+import { useLoop } from "./useLoop";
+import { useMusic, useSpeed } from "./usePace";
 
 // Raiding a yard: the raiders are lined up and paid for, sent, and helped along from the hedge. Both a night as the fox
 // (FoxNight.tsx) and two players (Duel.tsx) are made of these, and put their own sheets over it.
@@ -32,16 +34,6 @@ const SAID = 4500;
 const NEAR = 22;
 /** The most new birds there are pictures of at once. */
 const FACES = 5;
-
-/** Does something `ms` after `on` comes to be something, unless it changes first. */
-export function useTimer(on: unknown, ms: number, then: () => void) {
-  const latest = useLatest(then);
-  useEffect(() => {
-    if (!on) return;
-    const timer = window.setTimeout(() => latest.current(), ms);
-    return () => window.clearTimeout(timer);
-  }, [on, ms, latest]);
-}
 
 interface Props {
   n: Night;
@@ -75,7 +67,10 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
   const pointer = useRef({ x: 0, y: 0, show: false });
   const fit = useFit();
   const [, redraw] = useReducer((k) => k + 1, 0);
-  const [speed, setSpeed] = useState(pace?.current ?? BRISK);
+  const [speed, faster] = useSpeed(pace?.current ?? BRISK);
+  useEffect(() => {
+    if (pace) pace.current = speed;
+  }, [pace, speed]);
   const [stopped, setStopped] = useState(false);
   const [selected, setSelected] = useState(0);
   const [banner, setBanner] = useState(0);
@@ -124,16 +119,9 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
   };
   useLoop({ game, canvas, particles, pointer, sheet, frozen, speed, selected, placing: null, moving: 0, trying: null, onTick, onEvent, onChange: redraw });
 
-  useTimer(banner, BANNER, () => setBanner(0));
-  useTimer(told, SAID, () => setTold(null));
-  useEffect(() => setMuted(store.muted), [store.muted]);
-  useEffect(() => startMusic(YARDS[map].time), [map]);
-  useEffect(() => setEnergy(busy ? 1 : 0), [busy]);
-  const hushed = frozen || (sheet !== null && sheet !== "how");
-  useEffect(() => {
-    holdMusic(hushed);
-    return () => holdMusic(false);
-  }, [hushed]);
+  useAfter(banner, BANNER, () => setBanner(0));
+  useAfter(told, SAID, () => setTold(null));
+  useMusic(YARDS[map].time, busy, frozen || (sheet !== null && sheet !== "how"));
 
   const line = (kind: RaiderId | null) => {
     unlockAudio();
@@ -154,12 +142,6 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
     unlockAudio();
     sound("tap");
     setStopped(!frozen);
-  };
-  const faster = () => {
-    sound("tick");
-    const next = speed >= TOP_SPEED ? 1 : speed + 1;
-    if (pace) pace.current = next;
-    setSpeed(next);
   };
   /** `id` is the bird who was tapped, if it was not the button. */
   const trick = (what: Trick, id: number = 0) => {
@@ -197,9 +179,8 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
     if (id) sound("tap");
   };
 
-  const keys = useLatest((e: KeyboardEvent) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    const key = e.key.toLowerCase();
+  useKeyDown((key, e) => {
+    if (isHeld(e)) return;
     if (key === "escape") return onMenu(!sheet);
     if (sheet) return;
     if (key === " ") {
@@ -209,18 +190,9 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
     } else if (key === "f") faster();
     else if (key === "h") trick("howl");
     else if (key === "b") trick("boo");
-    else if (key === "backspace" && !busy) undo();
+    else if (key === "backspace" && !busy && drop(n, n.line.length - 1)) redraw();
   });
-  const undo = () => {
-    if (drop(n, n.line.length - 1)) redraw();
-  };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => keys.current(e);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [keys]);
 
-  const music = store.music && !store.muted;
   const foe = birdOf(g, selected);
   const { news } = n;
   const lining = !busy && !n.over && !done;
@@ -237,12 +209,7 @@ export function Raid({ n, store, onStore, sheet, onMenu, onHeld, onChange, done,
         </div>
       </div>
       <div className={`hud right${frozen ? " frozen" : ""}`}>
-        <button className={`round-btn${music ? "" : " off"}`} onClick={() => onStore((s) => (s.muted ? { muted: false, music: true } : { music: !s.music }))} aria-label={music ? "Music off" : "Music on"}>
-          <Icon name="music" />
-        </button>
-        <button className="round-btn" onClick={() => onStore((s) => ({ muted: !s.muted }))} aria-label={store.muted ? "Sound on" : "Sound off"}>
-          <Icon name={store.muted ? "mute" : "sound"} />
-        </button>
+        <SoundButtons store={store} onStore={onStore} />
         <Rest busy={busy} frozen={frozen} onFreeze={freeze} onMenu={() => onMenu(true)} />
       </div>
       {banner > 0 && busy && (

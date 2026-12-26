@@ -13,7 +13,7 @@ import { isOn } from "./overlap";
 import { RAIDERS } from "./raiders";
 import { HZ, kindsIn, queueFor } from "./rounds";
 import { newSeason, nextLeg } from "./season";
-import { bare, bring, copy, put, rich, round, run, saved, until } from "./testing";
+import { bare, bring, copy, put, rich, round, run, saved, until, yardOf } from "./testing";
 import { useKind } from "./tricks";
 import { YARDS, pathsOf } from "./yards";
 
@@ -340,7 +340,7 @@ describe("each of them", () => {
 
   it("fog: everybody sees less far until it lifts, and indoors the lanterns go out", () => {
     for (const [name, piece] of [["Long Meadow", "fog"], ["The Barn", "lamps"]] as const) {
-      const g = rich(YARDS.findIndex((y) => y.name === name));
+      const g = rich(yardOf(name));
       g.towers.push(copy(put(rich(0), "henrietta", 800, 300)));
       const b = g.towers[0];
       const { range } = b.s;

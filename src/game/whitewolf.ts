@@ -9,8 +9,8 @@ import { onFoot } from "./state";
 
 /** How long he howls, the wait between howls, or after one he was stopped in, and how long the path behind him stays frozen. */
 export const HOWLS = Math.round(1.2 * HZ);
-export const HOWL_EVERY = 8 * HZ;
-export const HUSHED = 3 * HZ;
+const HOWL_EVERY = 8 * HZ;
+const HUSHED = 3 * HZ;
 export const FREEZES = 10 * HZ;
 /** How far back along the path it freezes. */
 const BEHIND = 360;

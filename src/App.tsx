@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Game } from "./game/types";
-import { newGame } from "./game/fresh";
-import { newSeason } from "./game/season";
 import { setMusicOn, startMusic } from "./audio/music";
 import { play, setMuted, unlockAudio } from "./audio/sounds";
 import { GameScreen } from "./ui/GameScreen";
 import { Stage } from "./ui/stage";
-import { copyGame, freshSeed, writeStore, type Change, type Store } from "./ui/store";
+import { PLAYS, carryOn, freshSeed, writeStore, type Change, type Store } from "./ui/store";
 import { Title } from "./ui/Title";
-import type { WayDef } from "./ui/ways";
+import { goingOn, type WayDef } from "./ui/ways";
 
 export function App({ first }: { first: Store }) {
   const [store, setStore] = useState(first);
   const [playing, setPlaying] = useState<{ game: Game; n: number } | null>(null);
   /** The other thing being played, if it has a screen of its own. */
-  const [away, setAway] = useState<{ way: WayDef; again: boolean } | null>(null);
+  const [away, setAway] = useState<WayDef | null>(null);
   const change = useCallback<Change>((make) => {
     setStore((old) => {
       const next = { ...old, ...make(old) };
@@ -34,37 +32,35 @@ export function App({ first }: { first: Store }) {
     for (const w of wakers) window.addEventListener(w, unlockAudio);
     return () => wakers.forEach((w) => window.removeEventListener(w, unlockAudio));
   }, []);
-  const start = (game: Game) => {
+  const start = (game: Game) => setPlaying((old) => ({ game, n: (old?.n ?? 0) + 1 }));
+  /** For what the title starts, whichever it is. */
+  const picked = () => {
     unlockAudio();
     play("pick");
-    setPlaying((old) => ({ game, n: (old?.n ?? 0) + 1 }));
   };
-  const Screen = away?.way.Screen;
   return (
     <Stage>
-      {Screen ? (
-        <Screen store={store} onStore={change} onQuit={() => setAway(null)} again={away!.again} />
+      {away?.Screen ? (
+        <away.Screen store={store} onStore={change} onQuit={() => setAway(null)} />
       ) : playing ? (
         <GameScreen key={playing.n} first={playing.game} store={store} onStore={change} onQuit={() => setPlaying(null)} />
       ) : (
         <Title
           store={store}
-          onPlay={(map) => start(newGame(map, store.rules, freshSeed()))}
-          onCarryOn={() => store.game && start(copyGame(store.game))}
+          onStore={change}
+          onPlay={(map) => {
+            picked();
+            start(PLAYS.yard.begin(store.rules, freshSeed(), map));
+          }}
+          onCarryOn={() => {
+            picked();
+            if (store.game) start(carryOn(store.game));
+          }}
           onWay={(way, again) => {
-            if (!way.Screen) return start(store.away && !again ? copyGame(store.away) : newSeason(store.rules, freshSeed()));
-            unlockAudio();
-            play("pick");
-            setAway({ way, again });
-          }}
-          onRules={(rules) => change(() => ({ rules }))}
-          onMute={() => {
-            unlockAudio();
-            change((s) => ({ muted: !s.muted }));
-          }}
-          onMusic={() => {
-            unlockAudio();
-            change((s) => (s.muted ? { muted: false, music: true } : { music: !s.music }));
+            picked();
+            const kept = goingOn(way, store);
+            if (!way.play) setAway(way);
+            else start(kept && !again ? carryOn(kept) : way.play.begin(store.rules, freshSeed(), 0));
           }}
         />
       )}

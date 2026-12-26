@@ -1,11 +1,13 @@
-import { useEffect, useRef, type PointerEvent } from "react";
-import type { Game, KitId } from "../game/types";
+import type { PointerEvent } from "react";
+import type { Game } from "../game/types";
 import { fencesLeft } from "../game/fencing";
-import { KIT, nextThing, thingsLeft } from "../game/kit";
+import { nextThing, thingsLeft } from "../game/kit";
+import { KIT } from "../game/openfield";
 import { canSwing } from "../game/wicket";
 import { YARDS } from "../game/yards";
 import { drawThingPicture, signAt } from "../render/kit";
 import { Hurdle, type Tool } from "./Fences";
+import { Drawing } from "./Pictures";
 
 // What there is to lay an open field out with: the tray, which has the shop's place for as long as it is open, and the gate
 // in the yard, once there is one. What a finger does with it all is in Fences.tsx.
@@ -20,19 +22,7 @@ const FOR: Record<Tool, string> = {
   gate: "Tap it to open or shut the short way.",
 };
 
-const PICTURE = { w: 96, h: 66, sharp: 2 };
-
-function Picture({ kind }: { kind: KitId }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(PICTURE.sharp, 0, 0, PICTURE.sharp, 0, 0);
-    ctx.clearRect(0, 0, PICTURE.w, PICTURE.h);
-    drawThingPicture(ctx, kind, PICTURE.w, PICTURE.h);
-  }, [kind]);
-  return <canvas ref={ref} width={PICTURE.w * PICTURE.sharp} height={PICTURE.h * PICTURE.sharp} aria-hidden="true" />;
-}
+const PICTURE = { w: 96, h: 66 };
 
 interface Hands {
   onPointerDown(e: PointerEvent): void;
@@ -56,7 +46,7 @@ export function Tray({ g, tool, onTile, onDone }: { g: Game; tool: Tool; onTile(
       <div className="tiles">
         {KIT.map((kind) => (
           <button key={kind} {...tile(kind, things)} aria-label={`${NAMES[kind]}. ${FOR[kind]}`}>
-            <Picture kind={kind} />
+            <Drawing {...PICTURE} sharp={2} loose of={kind} paint={(ctx) => drawThingPicture(ctx, kind, PICTURE.w, PICTURE.h)} />
             <span>{NAMES[kind]}</span>
           </button>
         ))}
