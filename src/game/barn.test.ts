@@ -224,9 +224,9 @@ describe("Queenie", () => {
   });
 });
 
-it("has its lanterns go out instead of any weather, and the cart on the floor", () => {
+it("has its lanterns go out instead of any weather, and the cart and the chick on the floor", () => {
   const all = Array.from({ length: ROUNDS + 60 }, (_, i) => setPieceOf(BARN, i + 1)).filter(Boolean);
-  expect(new Set(all)).toEqual(new Set(["lamps", "cart"]));
+  expect(new Set(all)).toEqual(new Set(["lamps", "cart", "chick"]));
   const dark = [...Array(ROUNDS).keys()].find((n) => setPieceOf(BARN, n) === "lamps")!;
   for (let n = 1; n <= ROUNDS; n++) expect(cartLane(BARN, n)).toBe(0);
   const g = Object.assign(newGame(BARN), { round: dark - 1, corn: 1e6 });

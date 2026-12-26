@@ -16,7 +16,7 @@ import { firstRound, warnings } from "./scout";
 import { HEAD_START, type SetPieceId, cartLane, moonPace, setPieceOf } from "./setpieces";
 import { heading } from "./state";
 import { ROUNDS, YARDS, pathOf } from "./yards";
-import { bring, run, saved, upTo } from "./testing";
+import { bring, run, saved, upTo, yardOf } from "./testing";
 
 const MAPS = YARDS.map((_, map) => map);
 const [, MILL, SHORT, GAPS, ORCHARD, FORD, WINTER] = MAPS;
@@ -144,11 +144,12 @@ describe("set piece rounds", () => {
 });
 
 describe("fog", () => {
-  const FOG = when(0, "fog");
+  const FOGGY = yardOf("The Ford");
+  const FOG = when(FOGGY, "fog");
   const whole = statsOf("henrietta", [0, 0]).range;
   /** A Henrietta by a Dot, one on her own, and a Rusty, with a foggy round next. */
   function yard() {
-    const g = before(0, FOG);
+    const g = before(FOGGY, FOG);
     const [dot, near, far, rusty] = (
       [["dot", 800, 300], ["henrietta", 740, 270], ["henrietta", 200, 400], ["rusty", 300, 420]] as [FlockId, number, number][]
     ).map(([kind, x, y]) => place(g, kind, x, y)!);
@@ -380,14 +381,16 @@ describe("the corn cart", () => {
   });
 
   it("is brought straight home if there is another behind it", () => {
-    const g = before(0, CART);
+    const map = yardOf("Old Orchard");
+    const first = when(map, "cart");
+    const g = before(map, first);
     sendRound(g);
-    clear(g, CART);
+    clear(g, first);
     step(g);
-    g.round = when(0, "cart", CART + 1) - 1;
+    g.round = when(map, "cart", first + 1) - 1;
     const corn = g.corn;
     sendRound(g);
-    expect(g.corn).toBe(corn + LOAD);
+    expect(g.corn).toBe(corn + loadOf(first));
     expect(g.cart).toMatchObject({ round: g.sent, d: 0 });
   });
 
